@@ -2,6 +2,10 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.2.2 (2026-12-28)
+
+- Fixed: Started at the end of the setup, the window opened behind the setup and other windows. It now comes to the front.
+
 ## v0.2.1 (2026-12-28)
 
 - New: Installer for Windows (MSI) with a German setup wizard and a Start menu entry. .NET does not need to be installed.

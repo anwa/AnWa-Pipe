@@ -31,7 +31,7 @@ public partial class App : Application
         L.SetLanguage(Settings.Language);
         _themes.Apply(Enum.Parse<ThemePreference>(Settings.Theme.ToString()));
         _library = PartLibrary.Load(PartLibrary.DefaultFolder);
-        ShowMainWindow();
+        ShowMainWindow(atStart: true);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -58,10 +58,25 @@ public partial class App : Application
         _store.Save(settings);
     }
 
-    private void ShowMainWindow()
+    private static void OnFirstRendered(object? sender, EventArgs e)
+    {
+        var window = (Window)sender!;
+        window.ContentRendered -= OnFirstRendered;
+        window.Activate();
+        window.Topmost = false;
+    }
+
+    private void ShowMainWindow(bool atStart = false)
     {
         // The application ends with its main window, so the new one is set before the old one closes.
         MainWindow = new MainWindow(_themes, _library!);
+        if (atStart)
+        {
+            // The window brings itself to the front once, also when another process (for example the setup) started it.
+            MainWindow.Topmost = true;
+            MainWindow.ContentRendered += OnFirstRendered;
+        }
+
         MainWindow.Show();
     }
 }
