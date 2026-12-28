@@ -1,0 +1,26 @@
+# Deployment
+
+## Build Recipe
+
+The installer is built from the tagged commit in a clean, detached worktree outside the repository. The restore needs the package `AnWaSoft.Design.Wpf` from the local feed in `nuget.config`.
+
+```powershell
+git worktree add --detach <scratch>\release-vX.Y.Z vX.Y.Z
+cd <scratch>\release-vX.Y.Z
+dotnet build -warnaserror
+dotnet test
+pwsh tools/Build-Installer.ps1
+```
+
+The script writes `dist\installer\AnWaPipe-Setup-X.Y.Z.msi` and its `.sha256` file. It does not overwrite an MSI of the same version without `-Force`.
+
+Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, which installs nothing, and start `AnWa-Pipe.exe --settings <folder>` from it. The window opens with the expected version, the library shows its parts and the example page creates a drawing.
+
+Then copy the MSI and its `.sha256` file into the git-ignored `dist\installer\` of the repository, compare the SHA-256 and remove the worktree.
+
+The MSI is not signed, so Windows shows an unknown publisher. Settings in `%LOCALAPPDATA%\AnWa-Pipe` stay on uninstall.
+
+## Build Records
+
+| Version | Commit | Date | SDK | MSI SHA-256 | Result |
+|---|---|---|---|---|---|
