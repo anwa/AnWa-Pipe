@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
+using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Planning;
@@ -80,6 +81,11 @@ internal static class SceneBuilder
             elements.Add(Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), tag));
         }
 
+        if (selection.Device is int shown && plan.FindDevice(shown) is { Space: not null } served)
+        {
+            elements.AddRange(PlanCheck.Spaces(served).Select(FreeBox));
+        }
+
         if (plan.Pool is { } pool)
         {
             // Last, so that everything behind the water is drawn already.
@@ -101,6 +107,15 @@ internal static class SceneBuilder
 
             return element;
         }
+    }
+
+    /// <summary>Space that a device needs for its maintenance.</summary>
+    private static MeshGeometryModel3D FreeBox(Box3 box)
+    {
+        var builder = new MeshBuilder();
+        Vec3 size = box.Max - box.Min;
+        builder.AddBox(ToVector((box.Min + box.Max) * 0.5), (float)size.X, (float)size.Y, (float)size.Z);
+        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_free, IsTransparent = true, IsHitTestVisible = false };
     }
 
     private static MeshGeometryModel3D Floor(Vec3 size)

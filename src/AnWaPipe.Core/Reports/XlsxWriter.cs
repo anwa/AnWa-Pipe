@@ -17,6 +17,7 @@ public static class XlsxWriter
     private const int BoldMoney = 7;
     private const int Attention = 8;
     private const int AttentionLength = 9;
+    private const int Decimals = 10;
 
     private static readonly XNamespace s_main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace s_relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -156,6 +157,7 @@ public static class XlsxWriter
     private static XElement Cell(object? cell, ColumnKind kind, bool attention) => cell switch
     {
         decimal money => Number(money, Money),
+        double number when kind == ColumnKind.Number => Number((decimal)Math.Round(number, 2), Decimals),
         double length => Number((decimal)length, attention ? AttentionLength : Length),
         int number => Number(number, attention ? Attention : 0),
         _ => Text(cell as string ?? string.Empty, kind == ColumnKind.Link ? Link : attention ? Attention : 0)
@@ -187,8 +189,8 @@ public static class XlsxWriter
             new XElement(s_main + "cellStyleXfs", new XAttribute("count", 1), new XElement(s_main + "xf")),
             new XElement(
                 s_main + "cellXfs",
-                new XAttribute("count", 10),
-                Style(0, 0, 0), Style(0, 1, 0), Style(0, 2, 2), Style(164, 0, 0), Style(165, 0, 0), Style(0, 3, 0), Style(0, 4, 0), Style(164, 4, 0), Style(0, 0, 3), Style(165, 0, 3)));
+                new XAttribute("count", 11),
+                Style(0, 0, 0), Style(0, 1, 0), Style(0, 2, 2), Style(164, 0, 0), Style(165, 0, 0), Style(0, 3, 0), Style(0, 4, 0), Style(164, 4, 0), Style(0, 0, 3), Style(165, 0, 3), Style(2, 0, 0)));
 
         static XElement Format(int id, string code) => new(s_main + "numFmt", new XAttribute("numFmtId", id), new XAttribute("formatCode", code));
 

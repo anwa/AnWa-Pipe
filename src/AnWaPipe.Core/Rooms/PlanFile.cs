@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 2;
+    private const int FormatVersion = 3;
 
     private static readonly JsonSerializerOptions s_options = new()
     {
@@ -31,7 +31,7 @@ public static class PlanFile
     /// <exception cref="PlanException">The file is not a valid plan.</exception>
     public static RoomPlan Load(string path) => Read(File.ReadAllText(path));
 
-    public static string Write(RoomPlan plan) => JsonSerializer.Serialize(new Document(NeedsNewFormat(plan) ? FormatVersion : 1, plan), s_options);
+    public static string Write(RoomPlan plan) => JsonSerializer.Serialize(new Document(NeededVersion(plan), plan), s_options);
 
     public static RoomPlan Read(string json)
     {
@@ -62,6 +62,7 @@ public static class PlanFile
             || plan.Devices.Any(d => d?.Name is null || d.Ports is null || !IsSize(d.Size.X) || !IsSize(d.Size.Y) || !IsSize(d.Size.Z)
                 || (d.Head is { } head && (!IsSize(head.Diameter) || !IsSize(head.Height) || head.Height >= d.Size.Z))
                 || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction) || p.SocketDepth is < 0 or > 1000))
+            || plan.Devices.Any(d => !IsHydraulics(d.Hydraulics) || !IsSpace(d.Space))
             || !IsSize(plan.Room.WallThickness)
             || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
             || plan.Devices.Any(d => d.Mount is { } mount && (!Enum.IsDefined(mount.Side) || !IsNumber(mount.Along) || !IsNumber(mount.Offset) || (mount.OnPool ? plan.Pool is null : mount.Side == MountSide.Floor)))
@@ -83,9 +84,32 @@ public static class PlanFile
                 && plan.FindRoute(branch.Route)!.Axis(branch.Section) != branch.Direction.MainAxis()));
     }
 
-    /// <summary>Older versions of AnWa-Pipe would lose the pool, hoses and 45° elbows, so they refuse such a plan.</summary>
-    private static bool NeedsNewFormat(RoomPlan plan) =>
-        plan.Pool is not null || plan.Devices.Any(d => d.Mount is not null) || plan.Routes.Any(r => r.Hose is not null || r.Bevels is not null);
+    /// <summary>
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 3 the functions of the
+    /// devices and closed valves, with 2 the pool, hoses and 45° elbows.
+    /// </summary>
+    private static int NeededVersion(RoomPlan plan)
+    {
+        if (plan.Devices.Any(d => d.Hydraulics is not null || d.Space is not null || d.Ports.Any(p => p.Flow != PortFlow.None || p.HasUnion))
+            || plan.Routes.Any(r => r.Parts.Any(p => p.IsClosed)))
+        {
+            return FormatVersion;
+        }
+
+        return plan.Pool is not null || plan.Devices.Any(d => d.Mount is not null) || plan.Routes.Any(r => r.Hose is not null || r.Bevels is not null) ? 2 : 1;
+    }
+
+    private static bool IsHydraulics(DeviceHydraulics? hydraulics) => hydraulics is null
+        || ((hydraulics.Curve is null || IsCurve(hydraulics.Curve))
+            && new[] { hydraulics.Kv, hydraulics.LeastFlow, hydraulics.MostFlow }.All(v => v is null or (> 0 and <= 10_000)));
+
+    /// <summary>True for at least two points that begin at no flow, with rising flow and falling head.</summary>
+    public static bool IsCurve(IReadOnlyList<CurvePoint> curve) =>
+        curve.Count >= 2 && curve.All(p => p is { Flow: >= 0 and <= 10_000, Head: >= 0 and <= 1_000 }) && curve[0].Flow == 0
+        && Enumerable.Range(1, curve.Count - 1).All(i => curve[i].Flow > curve[i - 1].Flow && curve[i].Head < curve[i - 1].Head);
+
+    private static bool IsSpace(ServiceSpace? space) =>
+        space is null || new[] { space.Left, space.Right, space.Front, space.Back, space.Above, space.Below }.All(v => v is >= 0 and <= 100_000);
 
     private static bool IsNumber(double value) => Math.Abs(value) <= 100_000;
 

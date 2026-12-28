@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 
+using AnWaPipe.Core.Checks;
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Purchasing;
@@ -283,6 +285,6 @@ public sealed class PurchasingTests
     private static Report ExampleReport()
     {
         var plan = PlanTemplates.Example();
-        return PlanReport.Create(plan, PlanModel.Create(plan, s_library), Purchase(plan));
+        return PlanReport.Create(plan, PlanModel.Create(plan, s_library), Purchase(plan), PlanCheck.Create(plan, PlanModel.Create(plan, s_library), s_library, new FlowSettings()));
     }
 }

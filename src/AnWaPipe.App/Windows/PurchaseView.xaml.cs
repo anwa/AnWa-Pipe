@@ -106,7 +106,7 @@ public partial class PurchaseView : UserControl
         }
 
         _outdated = false;
-        _report = PlanReport.Create(session.Plan, session.Model, purchase);
+        _report = PlanReport.Create(session.Plan, session.Model, purchase, session.Check);
         PlanName.Text = session.Plan.Name;
         TotalText.Text = PartDetails.Price(purchase.Total);
         PipeText.Text = L.F($"{purchase.Cutting.Pipes.Count} pipes and rolls for {purchase.Pieces.Count} pieces");

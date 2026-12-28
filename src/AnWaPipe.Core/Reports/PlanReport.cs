@@ -1,3 +1,5 @@
+using AnWaPipe.Core.Checks;
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Purchasing;
@@ -10,8 +12,11 @@ public static class PlanReport
 {
     private static readonly string[] s_axes = ["X", "Y", "Z"];
 
-    public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase) =>
-        new(plan.Name, Notes(model, purchase), [Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase)]);
+    public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase, PlanCheck check) =>
+        new(plan.Name, Notes(model, purchase),
+        [
+            Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase), Flow(plan, model, check), Checks(plan, model, check)
+        ]);
 
     private static List<string> Notes(PlanModel model, PurchasePlan purchase)
     {
@@ -142,6 +147,59 @@ public static class PlanReport
                 ],
                 chain.FitPipe))
         ]);
+
+    private static ReportTable Flow(RoomPlan plan, PlanModel model, PlanCheck check) => new(
+        L.T("Water flow"),
+        [
+            new(L.T("Pipe run"), ColumnKind.Text, 24),
+            new(L.T("Sections"), ColumnKind.Text, 10),
+            new(L.T("Side"), ColumnKind.Text, 14),
+            new(L.T("Flow in m³/h"), ColumnKind.Number, 13),
+            new(L.T("Velocity in m/s"), ColumnKind.Number, 13),
+            new(L.T("Loss of head in m"), ColumnKind.Number, 15)
+        ],
+        [
+            .. check.Flow.Pumps.Count == 0 ? [] : check.Flow.Runs.Select(run => new ReportRow(
+                [
+                    plan.FindRoute(run.Route)!.Name, Sections(run), run.IsSuction ? L.T("Suction side") : L.T("Pressure side"),
+                    Math.Abs(run.Flow), run.Velocity, run.Loss
+                ],
+                PipeOf(model, run.Route, run.FirstSection)))
+        ]);
+
+    /// <summary>The sections of a stretch as the user counts them.</summary>
+    public static string Sections(RunFlow run) =>
+        run.FirstSection == run.LastSection ? $"{run.FirstSection + 1}" : $"{run.FirstSection + 1}–{run.LastSection + 1}";
+
+    private static ReportTable Checks(RoomPlan plan, PlanModel model, PlanCheck check) => new(
+        L.T("Checks"),
+        [
+            new(L.T("Type"), ColumnKind.Text, 10),
+            new(L.T("Place"), ColumnKind.Text, 20),
+            new(L.T("Result"), ColumnKind.Text, 70)
+        ],
+        [
+            .. model.Problems.Concat(check.Problems).OrderByDescending(p => p.IsError).Select(p => new ReportRow(
+                [
+                    p.IsError ? L.T("Error") : L.T("Hint"),
+                    p.Device is int device ? plan.FindDevice(device)!.Name : p.Route is int route ? plan.FindRoute(route)!.Name : string.Empty,
+                    p.Message
+                ],
+                p.Route is int id ? PipeOf(model, id, p.Section ?? 0) : null,
+                p.IsError)),
+            .. check.Flow.Pumps.Select(p => new ReportRow(
+                [
+                    L.T("Information"), plan.FindDevice(p.Device)!.Name,
+                    L.F($"The pump delivers {p.Flow.ToString("0.0", L.Culture)} m³/h at a head of {p.Head.ToString("0.0", L.Culture)} m.")
+                ])),
+            .. check.Notes.Select(n => new ReportRow([L.T("Information"), string.Empty, n]))
+        ]);
+
+    private static int? PipeOf(PlanModel model, int route, int section)
+    {
+        int index = model.Pipes.ToList().FindIndex(p => p.Route == route && p.Section == section);
+        return index < 0 ? null : index;
+    }
 
     private static double Rounded(double length) => Math.Round(length, 1, MidpointRounding.AwayFromZero);
 

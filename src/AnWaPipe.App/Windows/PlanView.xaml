@@ -133,6 +133,11 @@
             </StackPanel>
           </ScrollViewer>
         </TabItem>
+        <TabItem Header="{w:Text 'Flow'}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <w:FlowPanel x:Name="Water" Margin="16,12,20,16" />
+          </ScrollViewer>
+        </TabItem>
       </TabControl>
     </Grid>
   </DockPanel>

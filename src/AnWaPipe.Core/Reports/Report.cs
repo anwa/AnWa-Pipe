@@ -13,6 +13,9 @@ public enum ColumnKind
 
     Money,
 
+    /// <summary>A measured or calculated value with two decimals.</summary>
+    Number,
+
     /// <summary>A web address.</summary>
     Link
 }
@@ -36,6 +39,7 @@ public sealed record Report(string Title, IReadOnlyList<string> Notes, IReadOnly
     {
         null => string.Empty,
         decimal money => PartDetails.Price(money),
+        double number when kind == ColumnKind.Number => number.ToString("0.00", L.Culture),
         double length => length.ToString("0.#", L.Culture),
         IFormattable number => number.ToString(null, L.Culture),
         string address when kind == ColumnKind.Link => address.Replace("https://", string.Empty, StringComparison.Ordinal),
