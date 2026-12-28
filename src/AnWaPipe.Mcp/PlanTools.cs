@@ -367,6 +367,23 @@ public sealed class PlanTools(PlanStore store)
         return missing.Count == 0 ? text : $"Not done:\n{string.Join('\n', missing)}\n\n{text}";
     }
 
+    [McpServerTool(Name = "find_offsets", ReadOnly = true)]
+    [Description("Finds small offsets between connections that cost extra elbows, and which device would have to move. Ask the user before moving a device with update_device.")]
+    public string FindOffsets([Description(FileText)] string file)
+    {
+        RoomPlan plan = PlanStore.Load(file);
+        IReadOnlyList<AlignmentOffer> offers = Alignment.BestOffers(plan, store.Library, 10);
+        return offers.Count == 0 ? "No small offset costs extra elbows." : string.Join('\n', offers.Select(o =>
+        {
+            Device moved = Find(o.Plan, o.Device);
+            string place = moved.Mount is { } mount
+                ? string.Create(CultureInfo.InvariantCulture, $"along {mount.Along:0.#}, offset {mount.Offset:0.#}")
+                : string.Create(CultureInfo.InvariantCulture, $"{"xyz"[o.Axis]} {moved.Position[o.Axis]:0.#}");
+            string others = o.Others.Count == 0 ? "" : $"; also changes {string.Join(", ", o.Others)}";
+            return string.Create(CultureInfo.InvariantCulture, $"Device {o.Device} \"{moved.Name}\": {o.Distance:0.#} mm along {"XYZ"[o.Axis]} to {place}, saves {o.Saved} elbows{others}");
+        }));
+    }
+
     [McpServerTool(Name = "compare_plans", ReadOnly = true)]
     [Description("Compares the figures of several plan files, for example different places for the devices.")]
     public string ComparePlans([Description("Absolute paths of the plans.")] string[] files) =>

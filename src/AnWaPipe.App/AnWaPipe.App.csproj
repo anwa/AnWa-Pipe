@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Resources\AppIcon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="..\..\docs\manual\*.html;..\..\docs\manual\images\*.png" LinkBase="Manual" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -33,4 +37,21 @@
     <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />
     <ProjectReference Include="..\AnWaPipe.Mcp\AnWaPipe.Mcp.csproj" />
   </ItemGroup>
+
+  <!-- Build information for the About window: commit of the application and build date. Without Git the commit stays empty. -->
+  <Target Name="AddBuildInfo" BeforeTargets="GetAssemblyAttributes">
+    <Exec Command="git rev-parse --short HEAD 2&gt;nul" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true" WorkingDirectory="$(MSBuildThisFileDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SourceCommit" />
+    </Exec>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>SourceCommit</_Parameter1>
+        <_Parameter2>$(SourceCommit)</_Parameter2>
+      </AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>BuildDate</_Parameter1>
+        <_Parameter2>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
 </Project>

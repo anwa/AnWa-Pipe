@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Windows;
 
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Settings;
 
 using AnWaSoft.Design.Wpf.Controls;
 using AnWaSoft.Design.Wpf.Status;
@@ -62,7 +63,36 @@ public partial class MainWindow : ChromeWindow
     {
         Planning.ApplyTheme(dark);
         Library.View.ApplyTheme(dark);
+        UpdateThemeButton();
     }
+
+    private void UpdateThemeButton()
+    {
+        ThemeIcon.Kind = ThemeService.IconFor(_themes.Preference);
+        ThemeButton.ToolTip = _themes.Preference switch
+        {
+            ThemePreference.Light => L.T("Theme: light (click for dark)"),
+            ThemePreference.Dark => L.T("Theme: dark (click for the theme of Windows)"),
+            _ => _themes.IsDark ? L.T("Theme: like Windows, now dark (click for light)") : L.T("Theme: like Windows, now light (click for light)")
+        };
+    }
+
+    private void OnTheme(object sender, RoutedEventArgs e)
+    {
+        var app = (App)Application.Current;
+        try
+        {
+            app.Apply(app.Settings with { Theme = Enum.Parse<ThemeChoice>(ThemeService.Next(_themes.Preference).ToString()) });
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageDialog.Show(this, exception.Message, L.T("The settings could not be saved"), StatusKind.Error, L.T("OK"));
+        }
+
+        UpdateThemeButton();
+    }
+
+    private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
 
     /// <summary>Opens the manual that comes with the program in the browser.</summary>
     private void OnManual(object sender, RoutedEventArgs e)
@@ -77,5 +107,9 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
-    private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow { Owner = this }.ShowDialog();
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        new SettingsWindow { Owner = this }.ShowDialog();
+        UpdateThemeButton();
+    }
 }

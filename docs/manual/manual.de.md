@@ -35,14 +35,15 @@ So entsteht dein eigener Plan:
 6. Miss die Teile mit unbestätigten Maßen und trage die Werte in der Teilebibliothek ein.
 7. Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.
 
-Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist.
+Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. **Röntgenblick** macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.
 
 | Taste | Wirkung |
 |---|---|
 | Strg+O, Strg+S | Öffnen, Speichern |
 | Strg+Z, Strg+Y | Rückgängig, Wiederholen |
-| Entf | Auswahl löschen |
-| Esc | Begonnene Verbindung abbrechen |
+| Entf | Auswahl löschen, in der Stückliste die gewählten Teile entfernen |
+| Eingabe | Vorschau einer Leitung übernehmen |
+| Esc | Begonnene Verbindung oder Vorschau abbrechen |
 | F1 | Dieses Handbuch |
 
 ## Raum und Pool
@@ -64,11 +65,18 @@ Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführun
 - **Funktion**, bei der Pumpe die **Kennlinie** aus dem Datenblatt, bei anderen Geräten den **Kv-Wert** und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.
 - **Freiraum für die Wartung:** der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.
 
+Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
+
 Unter **Fertige Module** setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.
 
 ## Leitungen
 
-Klicke auf einen grünen Anschluss und danach auf einen zweiten. Das Programm schlägt einen Weg vor und setzt Winkel, Übergänge und Muffen ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.
+Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine Vorschau, und rechts stehen bis zu sechs Wege mit Ecken und Länge. **Anderer Weg** zeigt den nächsten, **Übernehmen** legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.
+
+![Vorschau einer Leitung](images/course.de.png)
+
+- **Fluchten:** Unter **Beide Anschlüsse fluchten** steht für jede Richtung der Abstand. Klicke auf das Gerät, das du verschieben willst.
+- **Kleinen Versatz beseitigen** erscheint, wenn die Anschlüsse fast fluchten. Das Programm nennt, wie viele Winkel im ganzen Plan wegfallen und welche Leitungen sich mit ändern.
 
 - **Verschieben:** Ziehe einen Abschnitt in der Zeichnung.
 - **Hindernis:** Wähle den Abschnitt und dann **Das Rohr um ein Hindernis führen**.
@@ -77,15 +85,25 @@ Klicke auf einen grünen Anschluss und danach auf einen zweiten. Das Programm sc
 - **Teil einsetzen:** Kugelhahn, Verschraubung, Rückschlagventil, Elektrodenhalter, Anbohrschelle und andere Teile kommen in einen geraden Abschnitt.
 - **Module für die ganze Leitung:** Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.
 
+### Stückliste
+
 Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.
+
+- **Auswählen:** Mehrere Teile wählst du mit Strg oder Umschalt. Sie werden in der 3D-Ansicht und in der Zeichnung hervorgehoben. Der Pfeil vor gleichen Teilen zeigt sie einzeln.
+- **Löschen:** Entf entfernt Teile, die du eingesetzt hast, zum Beispiel einen Kugelhahn. Die Rohre davor und dahinter werden zu einem Rohr. Winkel, T-Stücke und Übergänge ergeben sich aus dem Weg der Leitung und lassen sich nicht einzeln entfernen.
+- **Verbrauchsmaterial** wie Kleber und Reiniger ist gekennzeichnet, weil es nicht eingebaut wird.
 
 ## Leitungen automatisch verlegen
 
-Der Zauberstab in der Werkzeugleiste verlegt alle Leitungen des Kreislaufs: Skimmer und Bodenabläufe, Pumpe, Filter, Wasseraufbereitung, Einläufe. Die Geräte bleiben dort, wo du sie hingestellt hast. Vorher brauchen sie eine Funktion.
+Der Zauberstab in der Werkzeugleiste verlegt alle Leitungen des Kreislaufs: Skimmer und Bodenabläufe, Pumpe, Filter, Wasseraufbereitung, Einläufe. Vorher brauchen die Geräte eine Funktion.
 
 ![Varianten vergleichen](images/variants.de.png)
 
-Du siehst mehrere Varianten mit Preis, Klebestellen, Durchfluss und Hinweisen neben deinem bisherigen Plan. Vorhandene Leitungen lassen sich behalten, Kugelhähne und Bypässe auf Wunsch einsetzen. Was nicht verbunden werden konnte, steht bei der Variante. **Rückgängig** stellt die bisherigen Leitungen wieder her.
+Du siehst mehrere Varianten mit Preis, Klebestellen, Durchfluss und Hinweisen neben deinem bisherigen Plan. Vorhandene Leitungen lassen sich behalten, Kugelhähne und Bypässe auf Wunsch einsetzen. Was nicht verbunden werden konnte, steht bei der Variante.
+
+Kein Gerät bewegt sich ohne deine Zustimmung. Braucht ein kleiner Versatz zusätzliche Winkel, nennt das Programm das Gerät und die Strecke. Ein Klick darauf verschiebt es und berechnet die Varianten neu.
+
+**Rückgängig** stellt die bisherigen Leitungen wieder her.
 
 ## Strömung und Prüfungen
 
@@ -157,7 +175,7 @@ Speichere deine Änderungen vorher, damit Claude sie sieht. Ist der Plan im Prog
 
 Pläne sind Dateien mit der Endung `.anwapipe`. Speichere sie, wo du möchtest. Einstellungen, eigene Teile, Preise und gemessene Maße liegen in `%LOCALAPPDATA%\AnWa-Pipe` und bleiben bei Updates und beim Deinstallieren erhalten. Sichere diesen Ordner zusammen mit deinen Plänen. Ein Plan enthält eigene Teile nicht: Gib sie als exportierte Datei mit, wenn jemand anderes den Plan öffnen soll.
 
-Sprache und helles oder dunkles Design änderst du über das Zahnrad oben rechts.
+Die Sprache änderst du über das Zahnrad oben rechts. Der Knopf daneben wechselt zwischen hellem Design, dunklem Design und dem Design von Windows. **Über AnWa-Pipe** zeigt Version und Ordner; **Kopieren** übernimmt die Angaben für eine Fehlermeldung.
 
 ## Wenn etwas nicht klappt
 

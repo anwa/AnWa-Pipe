@@ -108,7 +108,7 @@ public sealed class RoomPlanTests
     [Fact]
     public void A_section_that_is_too_short_is_reported_with_the_missing_length()
     {
-        RoomPlan plan = PlanEditor.MoveSection(UShape(), 1, 1, 2, 1040);
+        RoomPlan plan = Run([new(1000, 1000, 1000), new(1000, 1000, 1040), new(1500, 1000, 1040), new(1500, 1000, 1000)]);
 
         PlanModel model = PlanModel.Create(plan, s_library);
 

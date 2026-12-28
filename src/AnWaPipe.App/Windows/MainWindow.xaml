@@ -16,11 +16,17 @@
   </Window.CommandBindings>
   <aw:ChromeWindow.TitleBarContent>
     <StackPanel Orientation="Horizontal">
+      <Button Click="OnSettings" Style="{StaticResource AnWaSoft.TitleBarButton}" ToolTip="{w:Text 'Settings'}" AutomationProperties.Name="{w:Text 'Settings'}">
+        <materialDesign:PackIcon Kind="CogOutline" Width="22" Height="22" />
+      </Button>
+      <Button x:Name="ThemeButton" Click="OnTheme" Style="{StaticResource AnWaSoft.TitleBarButton}" AutomationProperties.Name="{w:Text 'Theme'}">
+        <materialDesign:PackIcon x:Name="ThemeIcon" Kind="ThemeLightDark" Width="22" Height="22" />
+      </Button>
       <Button Click="OnManual" Style="{StaticResource AnWaSoft.TitleBarButton}" ToolTip="{w:Text 'Manual (F1)'}" AutomationProperties.Name="{w:Text 'Manual (F1)'}">
         <materialDesign:PackIcon Kind="HelpCircleOutline" Width="22" Height="22" />
       </Button>
-      <Button Click="OnSettings" Style="{StaticResource AnWaSoft.TitleBarButton}" ToolTip="{w:Text 'Settings'}" AutomationProperties.Name="{w:Text 'Settings'}">
-        <materialDesign:PackIcon Kind="CogOutline" Width="22" Height="22" />
+      <Button Click="OnAbout" Style="{StaticResource AnWaSoft.TitleBarButton}" ToolTip="{w:Text 'About AnWa-Pipe'}" AutomationProperties.Name="{w:Text 'About AnWa-Pipe'}">
+        <materialDesign:PackIcon Kind="InformationOutline" Width="22" Height="22" />
       </Button>
     </StackPanel>
   </aw:ChromeWindow.TitleBarContent>

@@ -88,12 +88,15 @@
         <Border x:Name="Hint" Style="{StaticResource AnWaSoft.StatusBanner}" Margin="0,8,0,8" aw:StatusAssist.Kind="Neutral">
           <DockPanel>
             <Button x:Name="CancelConnection" DockPanel.Dock="Right" Click="OnCancelConnection" Content="{w:Text 'Cancel'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+            <Button x:Name="AcceptConnection" DockPanel.Dock="Right" Click="OnAcceptConnection" Content="{w:Text 'Accept'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignRaisedButton}" />
+            <Button x:Name="NextCourse" DockPanel.Dock="Right" Click="OnNextCourse" Content="{w:Text 'Other course'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
             <TextBlock x:Name="HintText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
           </DockPanel>
         </Border>
         <w:PartScene x:Name="Scene" Grid.Row="1" />
         <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource AnWaSoft.Brush.RowAlternate}" />
         <w:PlanDrawing x:Name="Drawing" Grid.Row="3" AutomationProperties.Name="{w:Text 'Drawing'}" />
+        <CheckBox x:Name="XRay" Grid.Row="4" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0" Content="{w:Text 'X-ray view'}" ToolTip="{w:Text 'Shows the pipes inside fittings and devices'}" Checked="OnXRay" Unchecked="OnXRay" />
         <CheckBox x:Name="RoomOnly" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Content="{w:Text 'Room only'}" Checked="OnRoomOnly" Unchecked="OnRoomOnly" />
         <ListBox x:Name="Views" Grid.Row="4" Style="{StaticResource MaterialDesignChoiceChipListBox}" HorizontalAlignment="Center" SelectionChanged="OnViewSelected" SelectedIndex="0" AutomationProperties.Name="{w:Text 'View'}">
           <ListBoxItem Content="{w:Text 'Floor plan'}" />
@@ -109,30 +112,40 @@
           </ScrollViewer>
         </TabItem>
         <TabItem Header="{w:Text 'Parts list'}">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="16,12,20,16">
-              <Border x:Name="Unconfirmed" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,0,0,12">
-                <TextBlock Text="{w:Text 'Some cut lengths depend on placeholders or unconfirmed dimensions. Do not cut pipes with them yet.'}" TextWrapping="Wrap" />
-              </Border>
-              <ItemsControl x:Name="Parts">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Grid Margin="0,4">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="40" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding Quantity, StringFormat={}{0} ×}" Style="{StaticResource AnWaSoft.Text.Value}" />
-                      <StackPanel Grid.Column="1">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding ArticleNumber}" Style="{StaticResource AnWaSoft.Text.Muted}" />
-                      </StackPanel>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </ScrollViewer>
+          <DockPanel Margin="8,12,8,12">
+            <Border x:Name="Unconfirmed" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="8,0,12,12">
+              <TextBlock Text="{w:Text 'Some cut lengths depend on placeholders or unconfirmed dimensions. Do not cut pipes with them yet.'}" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Margin="8,0,12,8" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Text="{w:Text 'Choose several parts with Ctrl or Shift. Del removes parts that you have inserted.'}" />
+            <ListBox x:Name="Parts" SelectionMode="Extended" SelectionChanged="OnPartsSelected" PreviewKeyDown="OnPartsKey" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{w:Text 'Parts list'}">
+              <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                  <Setter Property="Padding" Value="4" />
+                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                  <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                </Style>
+              </ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="28" />
+                      <ColumnDefinition Width="36" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Click="OnExpand" Visibility="{Binding ExpandVisibility}" Style="{StaticResource MaterialDesignIconButton}" Width="24" Height="24" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Top" Focusable="False" ToolTip="{Binding ExpandTip}" AutomationProperties.Name="{Binding ExpandTip}">
+                      <materialDesign:PackIcon Kind="{Binding ExpandIcon}" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding Quantity}" Style="{StaticResource AnWaSoft.Text.Value}" />
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
         </TabItem>
         <TabItem Header="{w:Text 'Flow'}">
           <ScrollViewer VerticalScrollBarVisibility="Auto">

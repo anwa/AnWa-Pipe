@@ -53,7 +53,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(24, tools.Count);
+        Assert.Equal(25, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);
@@ -100,6 +100,16 @@ public sealed class McpTests : IAsyncLifetime
         Assert.NotEqual(before, File.ReadAllText(Plan));
 
         await Call("undo", new() { ["file"] = Plan });
+        Assert.Equal(before, File.ReadAllText(Plan));
+    }
+
+    [Fact]
+    public async Task NamesSmallOffsetsAndMovesNothing()
+    {
+        await Call("create_plan", new() { ["file"] = Plan, ["template"] = "ExampleRoom" });
+        string before = File.ReadAllText(Plan);
+
+        Assert.Contains("saves 1 elbows", await Call("find_offsets", new() { ["file"] = Plan }), StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllText(Plan));
     }
 

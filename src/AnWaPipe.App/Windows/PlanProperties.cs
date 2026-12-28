@@ -27,9 +27,13 @@ public sealed class PlanProperties : StackPanel
     private PlanSession? _session;
     private PlanSelection? _shown;
     private int? _openPort;
+    private (int? Device, int? Route, bool IsNew, bool IsSeveral) _page;
     private bool _refreshing;
 
     private RoomPlan Plan => _session!.Plan;
+
+    /// <summary>Removes the pieces that are chosen in the parts list.</summary>
+    public Action? DeletePieces { get; set; }
 
     public void Start(PlanSession session)
     {
@@ -101,7 +105,20 @@ public sealed class PlanProperties : StackPanel
 
         _shown = selection;
         Children.Clear();
-        if (selection.Device is int device && Plan.FindDevice(device) is { } found)
+        if (_session.Proposal is { } proposal)
+        {
+            ShowProposal(proposal);
+        }
+        else if (_session.Pieces.Count > 1)
+        {
+            Title(L.F($"{_session.Pieces.Count} parts chosen"));
+            Note(L.T("They are highlighted in the 3D view and in the drawing."));
+            if (_session.Pieces.Any(p => p.CanRemove))
+            {
+                Children.Add(Action(L.T("Remove the chosen parts"), () => DeletePieces?.Invoke()));
+            }
+        }
+        else if (selection.Device is int device && Plan.FindDevice(device) is { } found)
         {
             ShowDevice(found);
         }
@@ -112,6 +129,14 @@ public sealed class PlanProperties : StackPanel
         else
         {
             ShowRoom();
+        }
+
+        // Another subject begins at the top; the same one keeps its place.
+        (int?, int?, bool, bool) page = (selection.Device, selection.Route, _session.Proposal is not null, _session.Pieces.Count > 1);
+        if (page != _page)
+        {
+            _page = page;
+            (Parent as ScrollViewer)?.ScrollToTop();
         }
 
         if (!string.IsNullOrEmpty(focused))
@@ -125,6 +150,89 @@ public sealed class PlanProperties : StackPanel
 
     private static IEnumerable<FrameworkElement> Descendants(DependencyObject parent) =>
         LogicalTreeHelper.GetChildren(parent).OfType<FrameworkElement>().SelectMany(c => Descendants(c).Prepend(c));
+
+    /// <summary>The courses of a new pipe run, and what a movement of its devices would change.</summary>
+    private void ShowProposal(ConnectionProposal proposal)
+    {
+        PipeRoute route = proposal.Route;
+        Title(L.T("New pipe run"));
+        Note($"{EndName(route.Start)} → {EndName(route.End)}");
+        Section(L.T("Courses"));
+        var list = new ListBox { Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetAutomationId(list, "courses");
+        AutomationProperties.SetName(list, L.T("Courses"));
+        foreach ((int index, RoomPlan plan) in proposal.Plans.Index())
+        {
+            PipeRoute course = plan.Routes[^1];
+            list.Items.Add(new ListBoxItem { Content = L.F($"{index + 1}: {course.Points.Count - 2} corners, {Number(Math.Round(Enumerable.Range(0, course.SectionCount).Sum(course.Length)))} mm"), Padding = new Thickness(8, 4, 8, 4) });
+        }
+
+        list.SelectedIndex = proposal.Index;
+        list.SelectionChanged += (_, _) => _session!.ShowProposal(list.SelectedIndex);
+        Children.Add(list);
+        Children.Add(Action(L.T("Accept"), () => _session!.AcceptProposal()));
+        Children.Add(Action(L.T("Cancel"), () => _session!.CancelProposal()));
+
+        ShowOffers([route], null);
+        if (proposal is not { From: PortTarget from, To: PortTarget to } || from.Device == to.Device)
+        {
+            return;
+        }
+
+        Section(L.T("Align the two connections"));
+        Vec3 distance = Plan.FindDevice(to.Device)!.PortPoint(to.Port) - Plan.FindDevice(from.Device)!.PortPoint(from.Port);
+        foreach (int axis in Axes())
+        {
+            if (Math.Abs(distance[axis]) < 0.01)
+            {
+                Note(L.F($"{AxisName(axis)}: aligned"));
+                continue;
+            }
+
+            Note(L.F($"{AxisName(axis)}: {Number(Math.Abs(distance[axis]))} mm apart. Move which device?"));
+            Children.Add(Columns([.. new[] { (Moving: from, Other: to), (Moving: to, Other: from) }.Select(pair =>
+            {
+                Device device = Plan.FindDevice(pair.Moving.Device)!;
+                RoomPlan? moved = Alignment.Align(Plan, pair.Moving, pair.Other, axis);
+                Button button = Small(device.Name, L.F($"Move {device.Name} along {AxisName(axis)}"), () => _session!.Adjust(moved!.FindDevice(device.Id)!));
+                button.IsEnabled = moved is not null;
+                return button;
+            })]));
+        }
+    }
+
+    /// <summary>Movements of a device that remove a short offset. The user decides which device moves, or that none does.</summary>
+    /// <param name="device">The only device that may move, or null for both ends.</param>
+    private void ShowOffers(IReadOnlyList<PipeRoute> routes, int? device)
+    {
+        AlignmentOffer[] offers = [.. routes.SelectMany(r => Alignment.Offers(Plan, _session!.Library, r.Id)).Where(o => device is null || o.Device == device).DistinctBy(o => (o.Device, o.Axis, Math.Round(o.Distance, 2)))];
+        if (offers.Length == 0)
+        {
+            return;
+        }
+
+        Section(L.T("Remove a small offset"));
+        Note(L.T("The connections are nearly aligned. If a device moves, elbows are no longer needed. Nothing moves without your choice."));
+        foreach (AlignmentOffer offer in offers)
+        {
+            Children.Add(Action(Describe(offer, Plan), () =>
+            {
+                if (_session!.Proposal is not null)
+                {
+                    _session.Adjust(offer.Plan.FindDevice(offer.Device)!);
+                }
+                else
+                {
+                    Change(offer.Plan);
+                }
+            }));
+            string saved = offer.Saved > 0 ? L.F($"Elbows saved in the whole plan: {offer.Saved}") : L.T("Another pipe run then needs more elbows, so the plan saves none.");
+            Note(offer.Others.Count == 0 ? saved : $"{saved}{Environment.NewLine}{L.F($"Also changes: {string.Join(", ", offer.Others)}")}");
+        }
+    }
+
+    internal static string Describe(AlignmentOffer offer, RoomPlan plan) =>
+        L.F($"{plan.FindDevice(offer.Device)!.Name}: {Number(Math.Abs(offer.Distance))} mm {WayName(Vec3.Along(offer.Axis, offer.Distance))}");
 
     private void ShowRoom()
     {
@@ -239,6 +347,7 @@ public sealed class PlanProperties : StackPanel
         confirmed.Click += (_, _) => ChangeDevice(id, d => d with { IsPlaceholder = confirmed.IsChecked != true });
         Children.Add(confirmed);
 
+        ShowOffers([.. Plan.Routes.Where(r => r.Start is PortEnd a && a.Device == id || r.End is PortEnd b && b.Device == id)], id);
         ShowModules(device);
         ShowHydraulics(device);
         ShowSpace(device);
@@ -456,6 +565,7 @@ public sealed class PlanProperties : StackPanel
             }
         }
 
+        ShowOffers([route], null);
         ShowHose(route);
         Section(L.T("Sections"));
         var list = new ListBox { Margin = new Thickness(0, 0, 0, 4) };
@@ -688,6 +798,16 @@ public sealed class PlanProperties : StackPanel
         (1, false) => L.T("Front"),
         (_, true) => L.T("Up"),
         _ => L.T("Down")
+    };
+
+    private static string WayName(Vec3 direction) => (direction.MainAxis(), direction[direction.MainAxis()] > 0) switch
+    {
+        (0, true) => L.T("to the right"),
+        (0, false) => L.T("to the left"),
+        (1, true) => L.T("to the back"),
+        (1, false) => L.T("to the front"),
+        (_, true) => L.T("upwards"),
+        _ => L.T("downwards")
     };
 
     private static string WallName(Wall wall) => wall switch

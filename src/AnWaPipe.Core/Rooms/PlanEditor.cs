@@ -175,6 +175,37 @@ public static class PlanEditor
             : throw new PlanException(L.T("No course was found between these connections."));
     }
 
+    /// <summary>
+    /// The plan with every useful course between two targets, the best one first. The new run is the last one of each plan.
+    /// </summary>
+    /// <exception cref="PlanException">The targets cannot be connected.</exception>
+    public static IReadOnlyList<RoomPlan> Proposals(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null)
+    {
+        const int Most = 6;
+        RoomPlan simple = Connect(plan, start, end, hose);
+        int id = simple.Routes[^1].Id;
+        List<(PipeRoute Route, double Cost)> found = [];
+        foreach (RouteEnd a in Ends(plan, start))
+        {
+            foreach (RouteEnd b in Ends(plan, end))
+            {
+                (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
+                (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
+                List<IReadOnlyList<Vec3>> searched = [];
+                if (hose is null && GridRouter.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, new RouteStyle()) is var (points, cost) && double.IsFinite(cost))
+                {
+                    searched.Add(points);
+                }
+
+                found.AddRange(RouteFinder.FindAll(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose, searched)
+                    .Select(c => (simple.Routes[^1] with { Start = a, End = b, Points = c.Points }, c.Cost)));
+            }
+        }
+
+        // Without a course that can be built, the user sees what is wrong with the simple one.
+        return found.Count == 0 ? [simple] : [.. found.OrderBy(f => f.Cost).Take(Most).Select(f => plan with { Routes = [.. plan.Routes, f.Route] })];
+    }
+
     public static RoomPlan Rename(RoomPlan plan, int route, string name) => Replace(plan, plan.FindRoute(route)! with { Name = name });
 
     /// <summary>Discards the course of a pipe run and proposes a new one.</summary>
@@ -234,12 +265,56 @@ public static class PlanEditor
             to++;
         }
 
-        for (int i = from; i <= to; i++)
+        RoomPlan moved = Reshape(plan, old, At(coordinate));
+        if (IsCramped(plan, old) || moved.FindRoute(route) is not { } result || !IsCramped(moved, result))
         {
-            points[i] = points[i].With(axis, coordinate);
+            return moved;
         }
 
-        return Reshape(plan, old, points);
+        // Between two elbows there is room for both or for none: the section stops at the nearest place that can be built.
+        double[] neighbours = [points[from - 1][axis], points[to + 1][axis]];
+        foreach (double place in neighbours.SelectMany(n => new[] { 0, 0.5, 1 }.SelectMany(f => new[] { n - (f * RouteFinder.ShortestSection), n + (f * RouteFinder.ShortestSection) })).OrderBy(p => Math.Abs(p - coordinate)))
+        {
+            IReadOnlyList<Vec3> course = RouteFinder.Simplify(At(place));
+            if (plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end && RouteFinder.Leaves(course, start.Direction, end.Direction)
+                && Reshape(plan, old, course) is var stopped && stopped.FindRoute(route) is { } possible && !IsCramped(stopped, possible))
+            {
+                return stopped;
+            }
+        }
+
+        return moved;
+
+        Vec3[] At(double place) => [.. points.Select((p, i) => i >= from && i <= to ? p.With(axis, place) : p)];
+    }
+
+    /// <summary>True for a pipe with a section that is too short for the elbows at its ends.</summary>
+    internal static bool IsCramped(RoomPlan plan, PipeRoute route)
+    {
+        const double Elbow = RouteFinder.ShortestSection / 2;
+        if (route.Hose is not null || route.SectionCount == 1)
+        {
+            return false;
+        }
+
+        if (PipeCourse.Legs(route) is null)
+        {
+            return true;
+        }
+
+        for (int section = 0; section < route.SectionCount; section++)
+        {
+            // The pipe goes into the socket of a device, so only the elbow needs room there.
+            bool socket = section == 0 && IsSocket(route.Start) || section == route.SectionCount - 1 && IsSocket(route.End);
+            if (route.Setback(section) == 0 && route.Setback(section + 1) == 0 && route.Length(section) < (socket ? Elbow : 2 * Elbow) - 0.01)
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        bool IsSocket(RouteEnd end) => end is PortEnd port && plan.FindDevice(port.Device) is { } device && device.Ports[port.Port].Type == PortType.Socket;
     }
 
     /// <summary>Shortest section with room for the four elbows of a detour.</summary>
@@ -454,11 +529,15 @@ public static class PlanEditor
             }
 
             Vec3[] points = Follow(route, start.Point, end.Point);
-            bool valid = RouteFinder.Leaves(points, start.Direction, end.Direction)
+            bool valid = RouteFinder.Leaves(RouteFinder.Simplify(points), start.Direction, end.Direction)
                 && !IsAlong(plan, route.Start) && !IsAlong(plan, route.End);
 
             // A hose whose end was moved gets a new course when it can no longer bend; a section that the user moved stays.
             valid = valid && (IsTight(route) || !IsTight(route with { Points = points }));
+
+            // The same for a pipe whose elbows would no longer fit between its moved ends.
+            bool cramped = valid && !points.SequenceEqual(route.Points) && WithCourse(plan, route, points) is var follows && IsCramped(follows, follows.FindRoute(id)!);
+            valid = valid && !cramped;
             if (valid)
             {
                 plan = WithCourse(plan, route, points);
@@ -481,7 +560,12 @@ public static class PlanEditor
                 }
             }
 
-            if (double.IsFinite(best.Cost))
+            if (cramped && best.Cost >= RouteFinder.ShortCost)
+            {
+                // No better course: the user's own one stays, and the plan reports the section.
+                plan = WithCourse(plan, route, points);
+            }
+            else if (double.IsFinite(best.Cost))
             {
                 plan = WithCourse(plan, route, best.Points);
                 plan = Replace(plan, plan.FindRoute(id)! with { Start = best.Start, End = best.End });

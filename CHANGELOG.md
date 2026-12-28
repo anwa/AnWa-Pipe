@@ -2,6 +2,36 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.1.0 (2026-12-28)
+
+Aligning devices, choosing between pipe runs and editing the parts list. It completes milestone M10 that was introduced with v1.0.1 and v1.0.2:
+
+- A new pipe run starts as a preview with several courses.
+- Devices snap to guide lines, and the program asks which device to move so that two connections are aligned.
+- Parts are chosen, highlighted and removed in the parts list.
+- Moving a device no longer pushes elbows into each other.
+- The title bar has buttons for the theme and for information about the program.
+- Known limits: Pipes, elbows, tees and adapters follow from the course and cannot be removed one by one. As before, dimensions of the shop are not binding; measure samples before cutting pipes. The setup is not signed, so Windows shows an unknown publisher.
+
+## v1.0.2 (2026-12-28)
+
+- New: A button in the title bar switches between the light theme, the dark theme and the theme of Windows.
+- New: The window "About AnWa-Pipe" shows version, build, runtime and folders, and copies them for a problem report.
+
+## v1.0.1 (2026-12-28)
+
+Preview of aligning devices and editing the parts list (milestone M10):
+
+- New: A new pipe run starts as a preview with up to six courses. You accept one, choose another or cancel.
+- New: Guide lines while dragging a device. Its connections snap in when they are aligned with other connections or pipes.
+- New: Two connections can be aligned in every direction. The program asks which device to move, and names small offsets that cost extra elbows, also when it lays pipes automatically. No device moves without your choice.
+- New: Several parts can be chosen in the parts list with Ctrl and Shift. They are highlighted in the 3D view and in the drawing, equal parts can be listed one by one, and Del removes inserted parts and joins their pipes. Glue and cleaner are marked as consumables.
+- New: X-ray view of the pipes inside devices and fittings.
+- New: Claude can ask for small offsets in a plan.
+- Changed: The properties of another device or pipe run begin at the top of the page.
+- Fixed: Moving a device or a section could push elbows into each other. The pipe run now gets a new course, and a section stops where the fittings still fit. Places that remain too short are red.
+- Known limits: Elbows, tees and adapters follow from the course and cannot be removed one by one.
+
 ## v1.0.0 (2026-12-28)
 
 First complete version, also for other users. It completes own parts, price updates and the manual (milestone M9) that were introduced with v0.8.1:
