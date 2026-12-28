@@ -634,5 +634,21 @@
   "downwards": "nach unten",
   "Moved in this window: {0}": "In diesem Fenster verschoben: {0}",
   "Small offsets need extra elbows. May a device move?": "Kleine Versätze brauchen zusätzliche Winkel. Darf ein Gerät verschoben werden?",
-  "elbows {0}": "Winkel {0}"
+  "elbows {0}": "Winkel {0}",
+  "About AnWa-Pipe": "Über AnWa-Pipe",
+  "Theme: light (click for dark)": "Design: hell (klicken für dunkel)",
+  "Theme: dark (click for the theme of Windows)": "Design: dunkel (klicken für das Design von Windows)",
+  "Theme: like Windows, now dark (click for light)": "Design: wie Windows, derzeit dunkel (klicken für hell)",
+  "Theme: like Windows, now light (click for light)": "Design: wie Windows, derzeit hell (klicken für hell)",
+  "Close": "Schließen",
+  "MIT License": "MIT-Lizenz",
+  "Build": "Build",
+  "Runtime": "Laufzeit",
+  "Installation": "Installation",
+  "Data": "Daten",
+  "Settings, own parts, prices and measured dimensions": "Einstellungen, eigene Teile, Preise und gemessene Maße",
+  "Project": "Projekt",
+  "Author: {0}": "Autor: {0}",
+  "Copied to the clipboard.": "In die Zwischenablage kopiert.",
+  "Another program is using the clipboard. Try again.": "Ein anderes Programm verwendet die Zwischenablage. Versuche es noch einmal."
 }

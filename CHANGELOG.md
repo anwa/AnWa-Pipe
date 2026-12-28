@@ -2,6 +2,11 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.0.2 (2026-12-28)
+
+- New: A button in the title bar switches between the light theme, the dark theme and the theme of Windows.
+- New: The window "About AnWa-Pipe" shows version, build, runtime and folders, and copies them for a problem report.
+
 ## v1.0.1 (2026-12-28)
 
 Preview of aligning devices and editing the parts list (milestone M10):

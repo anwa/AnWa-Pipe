@@ -175,7 +175,7 @@ Save your changes first, so that Claude sees them. If the plan is open in the pr
 
 Plans are files with the extension `.anwapipe`. Save them wherever you like. Settings, own parts, prices and measured dimensions are in `%LOCALAPPDATA%\AnWa-Pipe` and stay after updates and after uninstalling. Back up this folder together with your plans. A plan does not contain own parts: add them as an exported file if someone else should open the plan.
 
-Change the language and the light or dark theme with the cog at the top right.
+Change the language with the cog at the top right. The button beside it switches between the light theme, the dark theme and the theme of Windows. **About AnWa-Pipe** shows the version and the folders; **Copy** takes these details for a problem report.
 
 ## Troubleshooting
 

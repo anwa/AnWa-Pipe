@@ -23,6 +23,9 @@ public partial class App : Application
 
     public AppSettings Settings { get; private set; } = new();
 
+    /// <summary>Folder of the preferences, own parts, prices and measured dimensions.</summary>
+    public string DataFolder { get; private set; } = SettingsStore.DefaultFolder;
+
     /// <summary>All parts with the dimensions of their suppliers, without what the user has measured.</summary>
     public PartLibrary? ShopLibrary { get; private set; }
 
@@ -36,6 +39,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         string folder = Program.SettingsFolder(e.Args);
+        DataFolder = folder;
         _store = new SettingsStore(folder);
         _catalogStore = new CatalogStore(folder);
         Settings = _store.Load();

@@ -175,7 +175,7 @@ Speichere deine Änderungen vorher, damit Claude sie sieht. Ist der Plan im Prog
 
 Pläne sind Dateien mit der Endung `.anwapipe`. Speichere sie, wo du möchtest. Einstellungen, eigene Teile, Preise und gemessene Maße liegen in `%LOCALAPPDATA%\AnWa-Pipe` und bleiben bei Updates und beim Deinstallieren erhalten. Sichere diesen Ordner zusammen mit deinen Plänen. Ein Plan enthält eigene Teile nicht: Gib sie als exportierte Datei mit, wenn jemand anderes den Plan öffnen soll.
 
-Sprache und helles oder dunkles Design änderst du über das Zahnrad oben rechts.
+Die Sprache änderst du über das Zahnrad oben rechts. Der Knopf daneben wechselt zwischen hellem Design, dunklem Design und dem Design von Windows. **Über AnWa-Pipe** zeigt Version und Ordner; **Kopieren** übernimmt die Angaben für eine Fehlermeldung.
 
 ## Wenn etwas nicht klappt
 
