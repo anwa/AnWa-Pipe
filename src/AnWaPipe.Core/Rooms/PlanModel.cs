@@ -31,9 +31,16 @@ public sealed class PlanModel
     /// <summary>A shorter piece next to a coupling cannot be handled well.</summary>
     private const double ShortestPiece = 200;
 
+    /// <summary>A hose is cut longer by this length and shortened on site, because its course is never exact.</summary>
+    public const double HoseReserve = 100;
+
+    /// <summary>Visible pipe between a fitting and the socket of a hose clamp.</summary>
+    private const double StubLength = 20;
+
     private readonly RoomPlan _plan;
     private readonly PartLibrary _library;
     private readonly Part _pipe;
+    private readonly Part _hose;
     private readonly List<PlannedFitting> _fittings = [];
     private readonly List<PlannedPipe> _pipes = [];
     private readonly List<PlanProblem> _problems = [];
@@ -44,6 +51,7 @@ public sealed class PlanModel
         _plan = plan;
         _library = library;
         _pipe = library[PlanParts.Pipe];
+        _hose = library[PlanParts.Hose];
     }
 
     public IReadOnlyList<PlannedFitting> Fittings => _fittings;
@@ -126,35 +134,141 @@ public sealed class PlanModel
             return;
         }
 
-        Side from = AtEnd(route, atStart: true, start.Point, start.Direction);
-        for (int section = 0; section < route.SectionCount; section++)
+        if (route.Hose is { } hose)
         {
-            Vec3 direction = route.Direction(section);
+            PlaceHoses(route, hose, joints, start, end);
+            return;
+        }
+
+        if (PipeCourse.Legs(route) is not { } legs)
+        {
+            _problems.Add(new PlanProblem(true, L.F($"{route.Name}: the 45° elbows do not fit into the sections."), Route: route.Id));
+            return;
+        }
+
+        Side from = AtEnd(route, atStart: true, start.Point, start.Direction);
+        for (int i = 0; i < legs.Count; i++)
+        {
+            Leg leg = legs[i];
             Side? next = null;
             Side last;
-            if (section == route.SectionCount - 1)
+            if (i == legs.Count - 1)
             {
                 last = AtEnd(route, atStart: false, end.Point, end.Direction);
             }
             else
             {
-                Vec3 corner = route.Points[section + 1];
-                Vec3 onwards = route.Direction(section + 1);
-                int elbow = Add(_library[PlanParts.Elbow], new Placement(corner, -direction, onwards), route.Id, section, null);
-                last = SideOf(elbow, -direction);
+                Vec3 onwards = legs[i + 1].Direction;
+                double straight = leg.Direction.Dot(onwards);
+                if (Math.Abs(straight) > 1e-6 && Math.Abs(straight - Math.Sqrt(0.5)) > 1e-6)
+                {
+                    _problems.Add(new PlanProblem(true, L.F($"{route.Name}, section {leg.Section + 1}: there is no elbow for this angle between two diagonals."), Route: route.Id, Section: leg.Section));
+                    return;
+                }
+
+                Part part = _library[Math.Abs(straight) > 1e-6 ? PlanParts.Elbow45 : PlanParts.Elbow];
+                int elbow = Add(part, new Placement(leg.End, -leg.Direction, onwards - (leg.Direction * straight)), route.Id, leg.Section, null);
+                last = SideOf(elbow, -leg.Direction);
                 next = SideOf(elbow, onwards);
             }
 
-            foreach (Joint joint in joints[section].OrderBy(j => j.Position))
+            foreach (Joint joint in joints[leg.Section].Where(_ => !leg.IsDiagonal).OrderBy(j => j.Position))
             {
-                PlacePipe(route, section, direction, from, joint.TowardsStart);
+                PlacePipe(route, leg.Section, leg.Direction, from, joint.TowardsStart);
                 from = joint.TowardsEnd;
             }
 
-            PlacePipe(route, section, direction, from, last);
-            CheckClips(route, section);
+            PlacePipe(route, leg.Section, leg.Direction, from, last);
             from = next ?? last;
         }
+
+        for (int section = 0; section < route.SectionCount; section++)
+        {
+            CheckClips(route, section);
+            if (joints[section].Count > 0 && !legs.Any(l => l.Section == section && !l.IsDiagonal))
+            {
+                _problems.Add(new PlanProblem(true, L.F($"{route.Name}, section {section + 1}: the 45° elbows leave no room for the parts in it."), Route: route.Id, Section: section));
+            }
+        }
+    }
+
+    /// <summary>A hose runs from fitting to fitting without elbows; tees and parts are only possible where it is straight.</summary>
+    private void PlaceHoses(PipeRoute route, HoseRun hose, List<Joint>[] joints, (Vec3 Point, Vec3 Direction) start, (Vec3 Point, Vec3 Direction) end)
+    {
+        if (hose.BendRadius < _hose["bendRadius"])
+        {
+            _problems.Add(new PlanProblem(true, L.F($"{route.Name}: the hose must not be bent tighter than a radius of {_hose["bendRadius"]} mm."), Route: route.Id));
+            return;
+        }
+
+        int lastSection = route.SectionCount - 1;
+        Side from = AtEnd(route, atStart: true, start.Point, start.Direction);
+        int fromSection = 0;
+        for (int section = 0; section <= lastSection; section++)
+        {
+            foreach (Joint joint in joints[section].OrderBy(j => j.Position))
+            {
+                PlaceHose(route, hose, fromSection, from, section, joint.TowardsStart);
+                (from, fromSection) = (joint.TowardsEnd, section);
+            }
+        }
+
+        PlaceHose(route, hose, fromSection, from, lastSection, AtEnd(route, atStart: false, end.Point, end.Direction));
+        for (int section = 0; section < route.SectionCount; section++)
+        {
+            CheckClips(route, section);
+        }
+    }
+
+    private void PlaceHose(PipeRoute route, HoseRun hose, int fromSection, Side from, int toSection, Side to)
+    {
+        Vec3 first = route.Direction(fromSection);
+        Vec3 last = route.Direction(toSection);
+        (IReadOnlyList<CurvePiece> pieces, double missing, int narrow) = PipeCourse.Curve(
+            route, hose.BendRadius, fromSection, from.Reference + (first * from.Connection.RimDistance), toSection, to.Reference - (last * to.Connection.RimDistance));
+        if (missing > 0)
+        {
+            _problems.Add(new PlanProblem(true, L.F($"{route.Name}, section {narrow + 1}: {Math.Ceiling(missing)} mm too short for the bends of the hose."), Route: route.Id, Section: narrow));
+            return;
+        }
+
+        // The straight ends in the sockets belong to the hose.
+        double before = from.Connection.Depth;
+        double after = to.Connection.Depth;
+        List<CurvePiece> course = [.. pieces];
+        if (course.Count > 0 && course[0].Centre is null)
+        {
+            course[0] = new CurvePiece(course[0].Start - (first * before), first, course[0].Length + before);
+        }
+        else
+        {
+            course.Insert(0, new CurvePiece(from.Reference + (first * from.Connection.StopDistance), first, before));
+        }
+
+        if (course[^1].Centre is null && (course[^1].Direction - last).Length < 1e-6)
+        {
+            course[^1] = course[^1] with { Length = course[^1].Length + after };
+        }
+        else
+        {
+            course.Add(new CurvePiece(course[^1].End, last, after));
+        }
+
+        double cut = course.Sum(p => p.Length);
+        double longest = _hose.Data.Articles.Max(a => a.LengthMm ?? 0) - HoseReserve;
+        if (cut > longest)
+        {
+            _problems.Add(new PlanProblem(true, L.F($"{route.Name}: the hose is longer than the longest roll."), Route: route.Id));
+            return;
+        }
+
+        var placement = Placement.Along(course[0].Start, first);
+        CurvePiece[] local =
+        [
+            .. course.Select(p => p with { Start = placement.Local(p.Start), Direction = placement.LocalDirection(p.Direction), Centre = p.Centre is { } centre ? placement.Local(centre) : null })
+        ];
+        var placed = new PlacedPipe(_hose, new CutLength(cut, cut - before - after), placement, from.Fitting, to.Fitting, local);
+        _pipes.Add(new PlannedPipe(placed, route.Id, fromSection, from.IsConfirmed, to.IsConfirmed));
     }
 
     private void PlacePipe(PipeRoute route, int section, Vec3 direction, Side from, Side to)
@@ -204,7 +318,20 @@ public sealed class PlanModel
             Vec3 centre = route.PointAt(section, inline.Coordinate);
             bool fits = _pipes.Any(p =>
             {
-                if (p.Route != route.Id || p.Section != section)
+                if (p.Route != route.Id)
+                {
+                    return false;
+                }
+
+                if (p.Pipe.IsHose)
+                {
+                    // On a straight piece; the ends in the sockets count as well, because their length is not much.
+                    Vec3 local = p.Pipe.Placement.Local(centre);
+                    return p.Pipe.Course.Any(c => c.Centre is null && (local - c.Start).Dot(c.Direction) is double along && along >= half && along <= c.Length - half
+                        && (c.At(along).Point - local).Length < 1);
+                }
+
+                if (p.Section != section || Math.Abs(p.Pipe.Placement.XAxis.Dot(route.Direction(section))) < 0.99)
                 {
                     return false;
                 }
@@ -221,6 +348,33 @@ public sealed class PlanModel
     }
 
     private Side AtEnd(PipeRoute route, bool atStart, Vec3 point, Vec3 direction)
+    {
+        if (route.Hose is not { } hose || !(atStart ? hose.ClampStart : hose.ClampEnd))
+        {
+            return AtSocket(route, atStart, point, direction);
+        }
+
+        int section = atStart ? 0 : route.SectionCount - 1;
+        if ((atStart ? route.Start : route.End) is PortEnd port && _plan.FindDevice(port.Device)!.Ports[port.Port].Type == PortType.Thread112)
+        {
+            Part threaded = _library[PlanParts.ClampThread112];
+            Connection thread = threaded.Connections.First(c => c.Type == ConnectionType.MaleThread);
+            return SideOf(Add(threaded, Placement.Along(point + (direction * thread.StopDistance), direction), route.Id, section, null), direction, ConnectionType.Clamp);
+        }
+
+        // The spigot of the clamp is too large for a 50 mm socket, so a short pipe leads into the socket inside it.
+        Side side = AtSocket(route, atStart, point, direction);
+        Part clamp = _library[PlanParts.ClampSocket];
+        Connection socket = clamp.Connections.First(c => c.Type == ConnectionType.Socket);
+        Vec3 centre = side.Reference + (direction * (side.Connection.RimDistance + StubLength + socket.RimDistance));
+        int fitting = Add(clamp, Placement.Along(centre, direction), route.Id, section, null);
+        Side inner = SideOf(fitting, -direction);
+        PlacePipe(route, section, atStart ? direction : -direction, atStart ? side : inner, atStart ? inner : side);
+        return SideOf(fitting, direction, ConnectionType.Clamp);
+    }
+
+    /// <summary>The socket at an end of a pipe run: of a device, a tee or an adapter for a thread.</summary>
+    private Side AtSocket(PipeRoute route, bool atStart, Vec3 point, Vec3 direction)
     {
         RouteEnd end = atStart ? route.Start : route.End;
         if (end is BranchEnd)
@@ -255,12 +409,12 @@ public sealed class PlanModel
         return new Joint(position, SideOf(fitting, -direction), SideOf(fitting, direction));
     }
 
-    /// <summary>The socket of a fitting that opens in a direction.</summary>
-    private Side SideOf(int fitting, Vec3 direction)
+    /// <summary>The socket or clamp of a fitting that opens in a direction.</summary>
+    private Side SideOf(int fitting, Vec3 direction, ConnectionType type = ConnectionType.Socket)
     {
         PlacedFitting placed = _fittings[fitting].Fitting;
         int index = Enumerable.Range(0, placed.Fitting.Connections.Count)
-            .First(i => placed.Fitting.Connections[i].Type == ConnectionType.Socket && (placed.Direction(i) - direction).Length < 1e-6);
+            .First(i => placed.Fitting.Connections[i].Type == type && (placed.Direction(i) - direction).Length < 1e-6);
         return new Side(placed.Placement.Origin, placed.Fitting.Connections[index], fitting, !placed.Fitting.CutLengthIsUnconfirmed);
     }
 
@@ -284,13 +438,12 @@ public sealed class PlanModel
 
     private void CheckRoom()
     {
-        Box3 room = _plan.Room.Bounds;
         for (int i = 0; i < _plan.Devices.Count; i++)
         {
             Device device = _plan.Devices[i];
-            if (!room.Contains(device.Bounds))
+            if (device.Mount is null)
             {
-                _problems.Add(new PlanProblem(false, L.F($"{device.Name} is partly outside the room."), Device: device.Id));
+                CheckPlace(device.Bounds, 0, new PlanProblem(false, device.Name, Device: device.Id));
             }
 
             foreach (Device other in _plan.Devices.Skip(i + 1).Where(o => o.Boxes.Any(a => device.Boxes.Any(b => a.Intersects(b)))))
@@ -302,24 +455,54 @@ public sealed class PlanModel
         double radius = _pipe["pipeDiameter"] / 2;
         foreach (PipeRoute route in _plan.Routes)
         {
-            for (int section = 0; section < route.SectionCount; section++)
+            foreach (IGrouping<int, (Vec3 From, Vec3 To, int Section)> lines in PipeCourse.Lines(route).GroupBy(l => l.Section))
             {
-                Vec3 a = route.Points[section];
-                Vec3 b = route.Points[section + 1];
-                Box3 axis = Box3.Around(a, b);
-                double margin = section > 0 && section < route.SectionCount - 1 ? radius : 0;
-                if (!room.Contains(Box3.Around(a, b, margin)))
-                {
-                    _problems.Add(new PlanProblem(false, L.F($"{route.Name}, section {section + 1} is outside the room."), Route: route.Id, Section: section));
-                }
-
                 // The sections at the ends touch their own device, so only the axis counts there.
-                Box3 pipe = margin > 0 ? Box3.Around(a, b, margin) : Box3.Around(axis.Min, axis.Max, 1);
-                foreach (Device device in _plan.Devices.Where(d => d.Boxes.Any(b => b.Intersects(pipe, 1.5))))
+                int section = lines.Key;
+                double margin = section > 0 && section < route.SectionCount - 1 ? radius : 0;
+                var name = new PlanProblem(false, L.F($"{route.Name}, section {section + 1}"), Route: route.Id, Section: section);
+                Box3[] axes = [.. lines.Select(l => Box3.Around(l.From, l.To))];
+                _ = axes.Any(axis => CheckPlace(axis, margin, name));
+                Box3[] pipes = [.. axes.Select(a => Box3.Around(a.Min, a.Max, margin > 0 ? margin : 1))];
+                foreach (Device device in _plan.Devices.Where(d => d.Boxes.Any(b => pipes.Any(p => b.Intersects(p, 1.5)))))
                 {
-                    _problems.Add(new PlanProblem(false, L.F($"{route.Name}, section {section + 1} runs through {device.Name}."), Route: route.Id, Section: section));
+                    _problems.Add(name with { Message = L.F($"{name.Message} runs through {device.Name}.") });
                 }
             }
         }
+
+        // One covered drain can hold a swimmer fast; which protection is needed depends on the pump and the drain.
+        int[] drains = [.. _plan.Devices.Where(d => d.Mount is { OnPool: true, Side: MountSide.Floor }).Select(d => d.Id)];
+        int[] connected = [.. drains.Where(d => _plan.Routes.Any(r => r.Start is PortEnd a && a.Device == d || r.End is PortEnd b && b.Device == d))];
+        if (connected.Length == 1)
+        {
+            _problems.Add(new PlanProblem(false, L.T("Only one floor drain is connected. A person can block a single drain and be held by the suction. Two drains far apart or a drain certified against it are usual; have it checked by a specialist."), Device: connected[0]));
+        }
+    }
+
+    /// <summary>Reports the first reason why something cannot be where it is; the message of the problem is its name.</summary>
+    private bool CheckPlace(Box3 box, double margin, PlanProblem named)
+    {
+        Box3 wide = Box3.Around(box.Min, box.Max, margin);
+        string? message = null;
+        if (_plan.Pool is not { } pool)
+        {
+            message = _plan.Room.Bounds.Contains(wide) ? null : L.F($"{named.Message} is outside the room.");
+        }
+        else if (!_plan.Room.Bounds.Contains(wide) && _plan.Room.Outside.Intersects(wide))
+        {
+            message = L.F($"{named.Message} runs into a wall or the floor of the room. A wall passage leads a pipe outside.");
+        }
+        else if (pool.FreeSpace.Intersects(wide))
+        {
+            message = L.F($"{named.Message} is in the pool or above it.");
+        }
+
+        if (message is not null)
+        {
+            _problems.Add(named with { Message = message });
+        }
+
+        return message is not null;
     }
 }

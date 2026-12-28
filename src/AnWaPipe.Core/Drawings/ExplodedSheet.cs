@@ -20,7 +20,7 @@ public sealed record ExplodedPart(string Name, string Description, PlacedPipe? P
     internal IEnumerable<PaperStroke> Strokes(ViewDirection view)
     {
         PaperPoint shift = view.Project(Shift);
-        IEnumerable<PaperStroke> strokes = Pipe is not null ? [Outline.Stroke(Pipe, view)] : Outline.Strokes(Fitting!, view);
+        IEnumerable<PaperStroke> strokes = Pipe is not null ? Outline.Strokes(Pipe, view) : Outline.Strokes(Fitting!, view);
         return strokes.Select(s => s with { From = s.From + shift, To = s.To + shift });
     }
 
@@ -35,9 +35,7 @@ public sealed record ExplodedPart(string Name, string Description, PlacedPipe? P
     {
         if (Pipe is not null)
         {
-            Vec3 end = Pipe.Placement.Point(Vec3.UnitX * Pipe.Length.Cut);
-            double diameter = Pipe.Pipe["pipeDiameter"];
-            return view.Rim(Pipe.Placement.Origin, Pipe.Placement.XAxis, diameter).Concat(view.Rim(end, Pipe.Placement.XAxis, diameter));
+            return view.Rim(Pipe.Placement.Origin, Pipe.Placement.XAxis, Pipe.Diameter).Concat(view.Rim(Pipe.End, Pipe.EndDirection, Pipe.Diameter));
         }
 
         if (Fitting!.Fitting.Data.Kind == PartKind.PipeClip)
@@ -118,7 +116,8 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
             PlacedFitting? before = Take(pipe.StartFitting);
             PlacedFitting[] around = [.. clips.Where(c => Holds(pipe, c))];
             clips.RemoveAll(around.Contains);
-            string description = L.F($"Cut piece {pieces[i].Number}: {Math.Round(pipe.Length.Cut, 1, MidpointRounding.AwayFromZero).ToString("0.#", L.Culture)} mm");
+            string length = Math.Round(pipe.Length.Cut, 1, MidpointRounding.AwayFromZero).ToString("0.#", L.Culture);
+            string description = pipe.IsHose ? L.F($"Hose {pieces[i].Number}: {length} mm") : L.F($"Cut piece {pieces[i].Number}: {length} mm");
             if (pieces[i].IsCutToFit)
             {
                 description += ", " + L.T("measure on site");
@@ -145,9 +144,8 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
     /// <summary>True when a part around the pipe sits on this pipe.</summary>
     private static bool Holds(PlacedPipe pipe, PlacedFitting clip)
     {
-        Vec3 from = clip.Placement.Origin - pipe.Placement.Origin;
-        double along = from.Dot(pipe.Placement.XAxis);
-        return along >= 0 && along <= pipe.Length.Cut && (from - (pipe.Placement.XAxis * along)).Length < 1;
+        Vec3 local = pipe.Placement.Local(clip.Placement.Origin);
+        return pipe.Course.Any(p => p.Centre is null && (local - p.Start).Dot(p.Direction) is double along && along >= 0 && along <= p.Length && (p.At(along).Point - local).Length < 1);
     }
 
     private static List<ExplodedSheet> Create(RoomPlan plan, PipeRoute route, List<Link> links)
@@ -210,8 +208,7 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
         foreach (Link link in links)
         {
             AddFitting(link.Before, shift);
-            Vec3 step = link.Pipe.Placement.XAxis * gap;
-            shift += step;
+            shift += link.Pipe.Placement.XAxis * gap;
             parts.Add(new ExplodedPart(PieceName(link.Number), link.Description, link.Pipe, null, shift));
             foreach (PlacedFitting clip in link.Around)
             {
@@ -219,7 +216,7 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
                 AddFitting(clip, shift - (clip.Placement.ZAxis * (gap + clip.Fitting.Connections[0].RimDiameter)));
             }
 
-            shift += step;
+            shift += link.Pipe.EndDirection * gap;
             AddFitting(link.After, shift);
         }
 
@@ -264,7 +261,7 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
         // The two edge points that are farthest from the other end of the first or last pipe.
         LabelTarget[] Ends(int part, PlacedPipe pipe, bool atStart)
         {
-            Vec3 from = pipe.Placement.Point(Vec3.UnitX * (atStart ? pipe.Length.Cut : 0));
+            Vec3 from = atStart ? pipe.End : pipe.Placement.Origin;
             return [.. Targets(part).OrderByDescending(t => Math.Round((t.Edge - from).Length)).Take(2)];
         }
     }

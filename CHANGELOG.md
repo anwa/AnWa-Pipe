@@ -2,6 +2,30 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.6.0 (2026-12-28)
+
+First version for the whole plant. It completes the pool side (milestone M6) that was introduced with v0.5.1:
+
+- A rectangular or round pool beside the room, with skimmer, inlets and floor drains in its walls and floor, and wall passages into the room.
+- Pipe runs of flexible hose with bend radius, glued or clamped ends, a cutting reserve and the rolls of the shop.
+- Two 45° elbows instead of one 90° elbow, and a diagonal pipe for small offsets.
+- Four more drawing sheets for the room with the pool and the pool side.
+- Known limits: only 50 mm pipes and hoses, no hydraulic calculation, no check for collisions between pipes. Skimmer, inlets and floor drains are placeholders, and the insertion depth of the clamps is not confirmed; measure samples before cutting. The hint about a single floor drain does not replace a check by a specialist.
+- Plans with a pool, hose or 45° elbows cannot be opened with versions before 0.5.1.
+
+## v0.5.1 (2026-12-28)
+
+Preview of the pool side (milestone M6):
+
+- New: A plan can have a rectangular or round pool beside the room. Skimmer, inlets and floor drains sit in its walls and its floor and move with it; wall passages connect both sides of a room wall. A second example shows a complete plant.
+- New: Pipe runs can be flexible hose with a bend radius. Corners become bends, small offsets an S-bend. The ends are glued or clamped, and the clamps and short pipes they need are added automatically.
+- New: A corner can have two 45° elbows instead of one 90° elbow, and a small offset can become one diagonal pipe.
+- New: Hose pieces are in the cutting list with a reserve of 100 mm and are distributed over the rolls of the shop. The shopping list contains clamps and the gel cement for glued hose.
+- New: With a pool, the drawings have four more sheets: the room with the pool and three dimensioned views of the pool side.
+- New: A hint appears if only one floor drain is connected, and if a pipe runs through a wall or the pool.
+- Changed: The thickness of the room walls can be set. It is 240 mm by default; the drawings used 60 mm before.
+- Plans with a pool, hose or 45° elbows cannot be opened with older versions.
+
 ## v0.5.0 (2026-12-28)
 
 First version with drawings of your own plans. It completes the drawings (milestone M5) that were introduced with v0.4.1:

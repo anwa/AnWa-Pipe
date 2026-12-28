@@ -148,7 +148,8 @@ public sealed class PlanSession(PartLibrary parts)
     {
         try
         {
-            RoomPlan plan = PlanEditor.Connect(Plan, from, to);
+            // Beside the pool hoses are usual, in the room pipes.
+            RoomPlan plan = PlanEditor.Connect(Plan, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null);
             ConnectFrom = null;
             Change(plan, new PlanSelection(Route: plan.Routes[^1].Id, Section: 0));
         }
@@ -156,6 +157,18 @@ public sealed class PlanSession(PartLibrary parts)
         {
             Refused?.Invoke(exception.Message);
         }
+    }
+
+    private bool IsOutside(PlanTarget target)
+    {
+        if (target is PipeTarget pipe)
+        {
+            return Plan.FindRoute(pipe.Route)!.Hose is not null;
+        }
+
+        var port = (PortTarget)target;
+        Vec3 point = Plan.FindDevice(port.Device)!.PortPoint(port.Port);
+        return Plan.IsOutside(Box3.Around(point, point));
     }
 
     private void Refresh()

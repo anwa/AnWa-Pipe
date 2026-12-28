@@ -80,6 +80,18 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Vereinfachungen:** Geräte erscheinen als Quader oder Zylinder, die Wanddicke von 60 mm ist angenommen, Freiflächen fehlen.
 - **Noch nicht enthalten:** Schnitte und Einzelheiten. In dichten Plänen kann ein Text oder eine Hinweislinie auf den Raumblättern eine Linie kreuzen.
 
+## Ergebnis von M6
+
+- **Pool:** Rechteckig oder rund, mit Innenmaßen und Lage zum Raum. Skimmer, Einläufe und Bodenabläufe sind Platzhalter nach Datenblatt und bleiben an ihrer Wand, auch wenn sich der Pool ändert. Beim runden Pool sitzen Einbauteile nur in der Mitte der vier Seiten.
+- **Wanddurchführung:** Sie verbindet Rohr innen mit Rohr oder Schlauch außen und ist so lang, wie die Wand dick ist.
+- **45°-Winkel:** Zwei davon ersetzen auf Wunsch einen 90°-Winkel. Ein kleiner Versatz, für den zwei 90°-Winkel zu lang sind, wird zu einem schrägen Rohr. Der Weg einer Leitung bleibt sonst parallel zu den Wänden.
+- **Flexschlauch:** Eine Leitung ist ganz aus Rohr oder ganz aus Schlauch. Ecken werden zu Bögen mit 250 mm Radius (mindestens 215 mm laut Shop), kleine Versätze zu einem S-Bogen. T-Stücke und Ventile brauchen ein gerades Stück.
+- **Schlauchenden:** Geklebt steckt der Schlauch direkt in der 50-mm-Muffe. Geklemmt sitzt am Gewinde die Klemme mit 1 1/2" AG, an einer Muffe ein kurzes Rohr mit Klemme. Die Einstecktiefe der Klemmen ist nicht bestätigt.
+- **Zuschnitt von Schlauch:** Jedes Stück bekommt 100 mm Zugabe und wird vor Ort abgelängt. Eine Toleranzkette gibt es für Schlauch nicht, weil er Abweichungen ausgleicht.
+- **Zeichnungen:** Vier weitere Blätter zeigen Raum mit Pool und die Poolseite in drei Ansichten. Das Beispiel mit Pool ergibt 21 Blätter in etwa 30 s. Von einem Bogen misst SolidCraft nur die geraden Enden.
+- **Sicherheit:** Ist nur ein Bodenablauf angeschlossen, erscheint ein Hinweis auf die Ansauggefahr. Er ersetzt keine Prüfung durch eine Fachkraft.
+- **Noch nicht enthalten:** 45°-T-Stücke, Teile in schrägen Rohren, Gefälle, Erdreich und Schlauch in anderen Größen.
+
 ## Ablauf für den Anwender
 
 1. **Raum:** Maße des Technikraums, Türen, Wanddurchbrüche und die Lage des Pools eingeben. Gesperrte Bereiche wie Türschwenkbereich und Wartungsfreiraum werden als Volumen dargestellt.
@@ -242,13 +254,13 @@ Ergebnis: kompletter Zeichnungssatz
 - [x] Explosionszeichnung über mehrere Blätter, Positionsnummern ohne Überschneidung
 - [x] Export als STEP und `.sc`
 
-### M6 – Poolseite
+### M6 – Poolseite (abgeschlossen, v0.6.0)
 
 Ergebnis: ganze Anlage
 
-- [ ] Skimmer, Einläufe und Bodenabläufe
-- [ ] Flexschlauch mit Biegeradius und Klemmfittings
-- [ ] 45°-Winkel
+- [x] Skimmer, Einläufe und Bodenabläufe
+- [x] Flexschlauch mit Biegeradius und Klemmfittings
+- [x] 45°-Winkel
 
 ### M7 – Hydraulik und Prüfungen
 

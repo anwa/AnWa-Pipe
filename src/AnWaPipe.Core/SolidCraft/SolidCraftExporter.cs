@@ -243,7 +243,7 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
         {
             foreach (MeasuredPoint[] chunk in points.Chunk(MostTargets))
             {
-                commands.Add(new SolidCraftCommand("drawing.dimension.add", new JsonObject
+                var dimension = new JsonObject
                 {
                     ["view"] = view,
                     ["kind"] = new JsonObject
@@ -258,7 +258,14 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
                         }
                     },
                     ["decimals"] = 0
-                }));
+                };
+                if (sheet.MeasuresBesideRoom)
+                {
+                    // Negative: below and on the right, where only the empty room is crossed.
+                    dimension["offset_mm"] = -10;
+                }
+
+                commands.Add(new SolidCraftCommand("drawing.dimension.add", dimension));
             }
         }
 
@@ -332,9 +339,11 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
             return edge;
         }
 
-        Vec3 from = edge - pipe.Placement.Origin;
-        Vec3 radial = from - (pipe.Placement.XAxis * from.Dot(pipe.Placement.XAxis));
-        return edge + (radial * (pipe.Length.Cut * 0.0008 / radial.Length));
+        // A bent hose is smaller than it is long.
+        Vec3[] seams = [.. pipe.Seams.Select(s => s.Point)];
+        double size = seams.Max(a => seams.Max(b => (a - b).Length));
+        Vec3 radial = edge - seams.MinBy(s => (edge - s).Length);
+        return edge + (radial * (size * 0.0008 / radial.Length));
     }
 
     private static List<SolidCraftCommand> ExplodedViews(ExplodedSheet sheet, int[] occurrences)
@@ -436,6 +445,7 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
         BodyKind.Floor => "#d9d9d6",
         BodyKind.Wall => "#ecebe6",
         BodyKind.Device => "#9db4d6",
+        BodyKind.Pool => "#bfe0ea",
         BodyKind.Fitting => "#3d4149",
         _ => "#6b717c"
     };

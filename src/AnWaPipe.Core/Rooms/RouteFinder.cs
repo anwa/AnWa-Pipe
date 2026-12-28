@@ -13,23 +13,44 @@ internal static class RouteFinder
 
     /// <summary>Two 90° elbows of 58 mm each need this distance between their axes.</summary>
     private const double ShortestSection = 116;
+
+    private static readonly Vec3 s_clearance = new(Clearance, Clearance, Clearance);
     private const double CornerCost = 300;
     private const double CrossingCost = 5_000;
     private const double ShortCost = 100_000;
     private const double BlockedCost = 1_000_000;
 
     private static readonly double[] s_leads = [130, 200, 300];
+
+    /// <summary>Length between a port and the point where its hose can bend: the adapter for a thread, or also a clamp with its short pipe.</summary>
+    internal static double HoseEnd(bool clamped) => clamped ? 210 : 60;
+
     private static readonly (int First, int Second, int Third)[] s_orders = [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)];
 
     /// <summary>The best course from one end to the other. The directions point away from the ends.</summary>
-    public static (IReadOnlyList<Vec3> Points, double Cost) Find(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
+    public static (IReadOnlyList<Vec3> Points, double Cost) Find(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose = null)
     {
         List<Box3> obstacles = [.. plan.Devices.SelectMany(d => d.Boxes)];
+        Box3? inside = new Box3(plan.Room.Bounds.Min + s_clearance, plan.Room.Bounds.Max - s_clearance);
+        if (plan.Pool is { } pool)
+        {
+            // Next to the pool a pipe may be anywhere outside; between inside and outside it needs a wall passage.
+            obstacles.Add(pool.FreeSpace);
+            bool startsInside = plan.Room.Bounds.Contains(new Box3(start, start));
+            bool endsInside = plan.Room.Bounds.Contains(new Box3(end, end));
+            inside = startsInside && endsInside ? inside : null;
+            if (!startsInside && !endsInside)
+            {
+                obstacles.Add(plan.Room.Outside);
+            }
+        }
+
+        var limits = new Limits(inside, hose is null ? ShortestSection : 2 * hose.BendRadius, Lead(hose?.ClampStart), Lead(hose?.ClampEnd));
         List<Box3> pipes = [.. plan.Routes.Where(r => r.Id != route)
             .SelectMany(r => Enumerable.Range(0, r.SectionCount).Select(s => Box3.Around(r.Points[s], r.Points[s + 1], Clearance)))];
         IReadOnlyList<Vec3> best = [start, end];
         double cost = double.PositiveInfinity;
-        foreach (Vec3[] course in Courses(plan, obstacles, start, startDirection, end, endDirection))
+        foreach (Vec3[] course in Courses(plan, obstacles, limits, start, startDirection, end, endDirection))
         {
             IReadOnlyList<Vec3> points = Simplify(course);
             if (!Leaves(points, startDirection, endDirection))
@@ -37,7 +58,7 @@ internal static class RouteFinder
                 continue;
             }
 
-            double candidate = Cost(plan.Room, obstacles, pipes, points);
+            double candidate = Cost(limits, obstacles, pipes, points);
             if (candidate < cost - 1e-6)
             {
                 (best, cost) = (points, candidate);
@@ -45,7 +66,15 @@ internal static class RouteFinder
         }
 
         return (best, cost);
+
+        double Lead(bool? clamped) => hose is null ? 0 : hose.BendRadius + HoseEnd(clamped == true);
     }
+
+    /// <param name="Inside">The space for the pipe, or null without a limit.</param>
+    /// <param name="Section">Shortest section between two corners.</param>
+    /// <param name="Start">Shortest first section with a corner; 0 to use the usual lengths of a pipe.</param>
+    /// <param name="End">The same for the last section.</param>
+    private sealed record Limits(Box3? Inside, double Section, double Start, double End);
 
     /// <summary>True when a course consists of sections parallel to the axes and leaves both ends in their direction.</summary>
     public static bool Leaves(IReadOnlyList<Vec3> points, Vec3 startDirection, Vec3 endDirection)
@@ -98,13 +127,13 @@ internal static class RouteFinder
         return result;
     }
 
-    private static IEnumerable<Vec3[]> Courses(RoomPlan plan, List<Box3> obstacles, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
+    private static IEnumerable<Vec3[]> Courses(RoomPlan plan, List<Box3> obstacles, Limits limits, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
     {
         yield return [start, end];
-        foreach (double startLead in s_leads)
+        foreach (double startLead in Leads(limits.Start))
         {
             Vec3 a = start + (startDirection * startLead);
-            foreach (double endLead in s_leads)
+            foreach (double endLead in Leads(limits.End))
             {
                 Vec3 b = end + (endDirection * endLead);
                 foreach ((int first, int second, int third) in s_orders)
@@ -117,7 +146,7 @@ internal static class RouteFinder
                 {
                     int second = (axis + 1) % 3;
                     int third = (axis + 2) % 3;
-                    foreach (double level in Levels(plan, obstacles, axis, a, b))
+                    foreach (double level in Levels(plan, obstacles, limits, axis, a, b))
                     {
                         Vec3 p = a.With(axis, level);
                         Vec3 q = b.With(axis, level);
@@ -129,8 +158,10 @@ internal static class RouteFinder
         }
     }
 
+    private static double[] Leads(double shortest) => shortest == 0 ? s_leads : [shortest, shortest + 150, shortest + 400];
+
     /// <summary>Positions between the ends, beside every device and next to the ceiling.</summary>
-    private static IEnumerable<double> Levels(RoomPlan plan, List<Box3> obstacles, int axis, Vec3 a, Vec3 b)
+    private static IEnumerable<double> Levels(RoomPlan plan, List<Box3> obstacles, Limits limits, int axis, Vec3 a, Vec3 b)
     {
         const double Gap = 80;
         yield return (a[axis] + b[axis]) / 2;
@@ -140,16 +171,25 @@ internal static class RouteFinder
             yield return box.Max[axis] + Gap;
         }
 
+        if (limits.Start > 0)
+        {
+            // A hose needs room for two bends, also where a direct course would be too short.
+            foreach (double end in new[] { a[axis], b[axis] })
+            {
+                yield return end - limits.Section;
+                yield return end + limits.Section;
+            }
+        }
+
         if (axis == 2)
         {
             yield return plan.Room.Height - Gap;
         }
     }
 
-    private static double Cost(Room room, List<Box3> obstacles, List<Box3> pipes, IReadOnlyList<Vec3> points)
+    private static double Cost(Limits limits, List<Box3> obstacles, List<Box3> pipes, IReadOnlyList<Vec3> points)
     {
         double cost = (points.Count - 2) * CornerCost;
-        Box3 inside = new(room.Bounds.Min + new Vec3(Clearance, Clearance, Clearance), room.Bounds.Max - new Vec3(Clearance, Clearance, Clearance));
         for (int i = 0; i + 1 < points.Count; i++)
         {
             Vec3 a = points[i];
@@ -158,12 +198,13 @@ internal static class RouteFinder
             bool first = i == 0;
             bool last = i + 2 == points.Count;
             cost += length;
-            if (length < ShortestSection)
+            double shortest = points.Count == 2 ? ShortestSection : first ? Math.Max(ShortestSection, limits.Start) : last ? Math.Max(ShortestSection, limits.End) : limits.Section;
+            if (length < shortest)
             {
                 cost += ShortCost;
             }
 
-            if (!first && !inside.Contains(new Box3(a, a)))
+            if (!first && limits.Inside is { } inside && !inside.Contains(new Box3(a, a)))
             {
                 cost += BlockedCost;
             }

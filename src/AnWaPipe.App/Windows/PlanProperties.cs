@@ -133,6 +133,7 @@ public sealed class PlanProperties : StackPanel
             SizeField("length", L.T("Length X"), room.Length, v => ChangeRoom(r => r with { Length = v })),
             SizeField("width", L.T("Width Y"), room.Width, v => ChangeRoom(r => r with { Width = v })),
             SizeField("height", L.T("Height Z"), room.Height, v => ChangeRoom(r => r with { Height = v }))));
+        Children.Add(SizeField("wallThickness", L.T("Thickness of the walls"), room.WallThickness, v => ChangeRoom(r => r with { WallThickness = v })));
         Section(L.T("Doors and openings"));
         for (int i = 0; i < room.Openings.Count; i++)
         {
@@ -151,7 +152,62 @@ public sealed class PlanProperties : StackPanel
 
         Children.Add(Action(L.T("Add a door"), () => ChangeRoom(r => r with { Openings = [.. r.Openings, new Opening(Wall.Front, 100, 800, 0, 2000)] })));
         Children.Add(Action(L.T("Add a wall opening"), () => ChangeRoom(r => r with { Openings = [.. r.Openings, new Opening(Wall.Back, 100, 300, 1000, 300)] })));
+        ShowPool();
     }
+
+    private void ShowPool()
+    {
+        Section(L.T("Pool"));
+        if (Plan.Pool is not { } pool)
+        {
+            Children.Add(Action(L.T("Add a pool"), () => Change(PlanEditor.SetPool(Plan, PlanTemplates.PoolBeside(Plan.Room)))));
+            return;
+        }
+
+        Children.Add(Choice("poolShape", L.T("Shape"), Enum.GetValues<PoolShape>(), shape => shape == PoolShape.Round ? L.T("Round") : L.T("Rectangular"), pool.Shape,
+            v => ChangePool(p => v == PoolShape.Round ? p with { Shape = v, Width = p.Length } : p with { Shape = v })));
+        if (pool.Shape == PoolShape.Round)
+        {
+            Children.Add(Columns(
+                SizeField("poolLength", L.T("Diameter"), pool.Length, v => ChangePool(p => p with { Length = v, Width = v })),
+                SizeField("poolDepth", L.T("Depth"), pool.Depth, v => ChangePool(p => p with { Depth = v }))));
+        }
+        else
+        {
+            Children.Add(Columns(
+                SizeField("poolLength", L.T("Length X"), pool.Length, v => ChangePool(p => p with { Length = v })),
+                SizeField("poolWidth", L.T("Width Y"), pool.Width, v => ChangePool(p => p with { Width = v })),
+                SizeField("poolDepth", L.T("Depth"), pool.Depth, v => ChangePool(p => p with { Depth = v }))));
+        }
+
+        Note(L.T("Front left corner of the pool, measured from the front left corner of the room, and height of the rim above the floor of the room. Negative values are left of, in front of or below the room."));
+        Children.Add(Columns([.. Axes().Select(axis => NumberField(
+            $"poolPosition{axis}", axis == 2 ? L.T("Rim Z") : AxisName(axis), pool.Position[axis], v => ChangePool(p => p with { Position = p.Position.With(axis, v) })))]));
+        Children.Add(Action(L.T("Remove the pool with its built-in parts"), () => Change(PlanEditor.SetPool(Plan, null))));
+    }
+
+    /// <summary>The place in a wall of the room or the pool.</summary>
+    private void ShowMount(Device device, Mount mount)
+    {
+        int id = device.Id;
+        bool floor = mount.Side == MountSide.Floor;
+        IEnumerable<MountSide> sides = Enum.GetValues<MountSide>().Where(s => mount.OnPool || s != MountSide.Floor);
+        Children.Add(Choice("side", mount.OnPool ? L.T("Side of the pool") : L.T("Wall"), sides, side => SideName(mount.OnPool, side), mount.Side, v => ChangeMount(id, m => m with { Side = v })));
+        Children.Add(Columns(
+            NumberField("along", floor ? L.T("From the left side") : L.T("From the left or front end"), mount.Along, v => ChangeMount(id, m => m with { Along = v })),
+            NumberField("offset", floor ? L.T("From the front side") : mount.OnPool ? L.T("Centre below the rim") : L.T("Centre above the floor"), mount.Offset, v => ChangeMount(id, m => m with { Offset = v }))));
+    }
+
+    private void ChangeMount(int id, Func<Mount, Mount> change) => ChangeDevice(id, d => d with { Mount = change(d.Mount!) });
+
+    private static string SideName(bool pool, MountSide side) => side switch
+    {
+        MountSide.Front => pool ? L.T("Front side") : L.T("Front wall"),
+        MountSide.Back => pool ? L.T("Back side") : L.T("Back wall"),
+        MountSide.Left => pool ? L.T("Left side") : L.T("Left wall"),
+        MountSide.Right => pool ? L.T("Right side") : L.T("Right wall"),
+        _ => L.T("Floor of the pool")
+    };
 
     private void ShowDevice(Device device)
     {
@@ -160,9 +216,21 @@ public sealed class PlanProperties : StackPanel
         Children.Add(TextField("name", L.T("Name"), device.Name, v => ChangeDevice(id, d => d with { Name = v })));
         Children.Add(Choice("shape", L.T("Shape"), Enum.GetValues<DeviceShape>(), ShapeName, device.Shape, v => ChangeDevice(id, d => d with { Shape = v })));
         Children.Add(Columns(Axes().Select(axis => SizeField($"size{axis}", SizeName(axis), device.Size[axis], v => Change(PlanEditor.Resize(Plan, id, Plan.FindDevice(id)!.Size.With(axis, v))))).ToArray()));
-        Note(L.T("Position of the centre, height of the underside"));
-        Children.Add(Columns(Axes().Select(axis => NumberField($"position{axis}", AxisName(axis), device.Position[axis], v => ChangeDevice(id, d => d with { Position = d.Position.With(axis, v) }))).ToArray()));
-        Children.Add(Action(L.T("Turn by 90°"), () => ChangeDevice(id, d => d with { Turns = (d.Turns + 1) % 4 })));
+        if (device.Mount is { } mount)
+        {
+            ShowMount(device, mount);
+        }
+        else
+        {
+            Note(L.T("Position of the centre, height of the underside"));
+            Children.Add(Columns(Axes().Select(axis => NumberField($"position{axis}", AxisName(axis), device.Position[axis], v => ChangeDevice(id, d => d with { Position = d.Position.With(axis, v) }))).ToArray()));
+        }
+
+        if (device.Mount is null or { Side: MountSide.Floor })
+        {
+            Children.Add(Action(L.T("Turn by 90°"), () => ChangeDevice(id, d => d with { Turns = (d.Turns + 1) % 4 })));
+        }
+
         var confirmed = new CheckBox { Content = new TextBlock { Text = L.T("Dimensions are from a data sheet or measured"), TextWrapping = TextWrapping.Wrap }, IsChecked = !device.IsPlaceholder, Margin = new Thickness(0, 12, 0, 0) };
         AutomationProperties.SetAutomationId(confirmed, "confirmed");
         AutomationProperties.SetName(confirmed, L.T("Dimensions are from a data sheet or measured"));
@@ -243,6 +311,7 @@ public sealed class PlanProperties : StackPanel
         Children.Add(TextField("name", L.T("Name"), route.Name, v => Change(PlanEditor.Rename(Plan, id, v))));
         Note($"{EndName(route.Start)} → {EndName(route.End)}");
 
+        ShowHose(route);
         Section(L.T("Sections"));
         var list = new ListBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetAutomationId(list, "sections");
@@ -257,9 +326,9 @@ public sealed class PlanProperties : StackPanel
         list.SelectionChanged += (_, _) => _session!.Select(new PlanSelection(Route: id, Section: list.SelectedIndex));
         Children.Add(list);
 
-        double[] cuts = [.. _session!.Model.Pipes.Where(p => p.Route == id && p.Section == section).Select(p => p.Pipe.Length.Cut)];
+        double[] cuts = [.. _session!.Model.Pipes.Where(p => p.Route == id && (p.Pipe.IsHose || p.Section == section)).Select(p => p.Pipe.Length.Cut)];
         Section(L.F($"Section {section + 1}"));
-        Note(cuts.Length == 0 ? L.T("No pipe fits into this section.") : L.F($"Cut lengths: {string.Join(" + ", cuts.Select(Number))} mm"));
+        Note(route.Hose is not null && cuts.Length > 0 ? L.F($"Hose pieces of the whole pipe run: {string.Join(" + ", cuts.Select(Number))} mm") : cuts.Length == 0 ? L.T("No pipe fits into this section.") : L.F($"Cut lengths: {string.Join(" + ", cuts.Select(Number))} mm"));
         UIElement[] positions = [.. Axes().Where(axis => PlanEditor.CanMove(Plan, route, section, axis))
             .Select(axis => NumberField($"section{axis}", L.F($"Position {AxisName(axis)}"), route.Points[section][axis], v => Change(PlanEditor.MoveSection(Plan, id, section, axis, v))))];
         if (positions.Length > 0)
@@ -267,6 +336,7 @@ public sealed class PlanProperties : StackPanel
             Children.Add(Columns(positions));
         }
 
+        ShowCorner(route, section);
         if (route.Length(section) >= PlanEditor.ShortestDetour)
         {
             Note(L.T("Lead the pipe around something"));
@@ -282,6 +352,55 @@ public sealed class PlanProperties : StackPanel
         Section(L.T("Whole pipe run"));
         Children.Add(Action(L.T("Propose a new course"), () => Change(PlanEditor.ProposeAgain(Plan, id), new PlanSelection(Route: id, Section: 0))));
         Children.Add(Action(L.T("Delete the pipe run"), () => _session!.Change(PlanEditor.RemoveRoute(Plan, id), new PlanSelection())));
+    }
+
+    private void ShowHose(PipeRoute route)
+    {
+        int id = route.Id;
+        Children.Add(Choice("material", L.T("Material"), [false, true], hose => hose ? L.T("Flexible hose 50 mm") : L.T("Pipe 50 mm"), route.Hose is not null,
+            v => Change(PlanEditor.SetHose(Plan, id, v ? new HoseRun() : null), new PlanSelection(Route: id, Section: 0))));
+        if (route.Hose is not { } hose)
+        {
+            return;
+        }
+
+        Children.Add(NumberField("bendRadius", L.F($"Bend radius (at least {Number(_session!.Library[PlanParts.Hose]["bendRadius"])} mm)"), hose.BendRadius, v => ChangeHose(h => h with { BendRadius = v }), 1));
+        Children.Add(Columns(
+            Choice("startJoint", L.T("Start"), [false, true], Joint, hose.ClampStart, v => ChangeHose(h => h with { ClampStart = v })),
+            Choice("endJoint", L.T("End"), [false, true], Joint, hose.ClampEnd, v => ChangeHose(h => h with { ClampEnd = v }))));
+
+        static string Joint(bool clamped) => clamped ? L.T("Clamped") : L.T("Glued");
+
+        void ChangeHose(Func<HoseRun, HoseRun> change)
+        {
+            if (Plan.FindRoute(id)?.Hose is { } current)
+            {
+                Change(PlanEditor.SetHose(Plan, id, change(current)));
+            }
+        }
+    }
+
+    /// <summary>The elbows at the end of a section, and a diagonal in place of the section.</summary>
+    private void ShowCorner(PipeRoute route, int section)
+    {
+        const double UsualSetback = 100;
+        int id = route.Id;
+        if (route.Hose is not null || section == route.SectionCount - 1)
+        {
+            return;
+        }
+
+        int corner = section + 1;
+        double setback = route.Setback(corner);
+        FrameworkElement elbows = Choice("corner", L.T("Corner after this section"), [false, true], two => two ? L.T("Two 45° elbows") : L.T("90° elbow"), setback > 0,
+            v => Change(PlanEditor.SetBevel(Plan, id, corner, v ? UsualSetback : 0)));
+        Children.Add(setback > 0
+            ? Columns(elbows, NumberField("setback", L.T("Distance from the corner"), setback, v => Change(PlanEditor.SetBevel(Plan, id, corner, v)), 0))
+            : elbows);
+        if (PlanEditor.IsOffset(route, section))
+        {
+            Children.Add(Action(L.T("Make this section diagonal"), () => Change(PlanEditor.OffsetDiagonally(Plan, id, section))));
+        }
     }
 
     private void ShowParts(PipeRoute route, int section)
@@ -334,7 +453,9 @@ public sealed class PlanProperties : StackPanel
 
     private void Change(RoomPlan plan, PlanSelection? selection = null) => _session!.Change(plan, selection);
 
-    private void ChangeRoom(Func<Room, Room> change) => Change(Plan with { Room = change(Plan.Room) });
+    private void ChangeRoom(Func<Room, Room> change) => Change(PlanEditor.SetRoom(Plan, change(Plan.Room)));
+
+    private void ChangePool(Func<Pool, Pool> change) => Change(PlanEditor.SetPool(Plan, change(Plan.Pool!)));
 
     private void ChangeOpening(int index, Func<Opening, Opening> change) =>
         ChangeRoom(r => r with { Openings = [.. r.Openings.Select((o, i) => i == index ? change(o) : o)] });

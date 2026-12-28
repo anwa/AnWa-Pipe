@@ -12,14 +12,16 @@ public enum BodyKind
     Wall,
     Device,
     Fitting,
-    Pipe
+    Pipe,
+    Pool
 }
 
 /// <summary>A body of the room model: a wall, a device or a part of the plan.</summary>
 /// <param name="Wall">The wall that it belongs to.</param>
 /// <param name="IsLintel">True for the piece of wall above an opening, which hides the opening from above.</param>
 /// <param name="Pipe">The pipe that it shows.</param>
-public sealed record RoomBody(string Name, BodyKind Kind, IReadOnlyList<Solid> Solids, Placement Placement, Wall? Wall = null, bool IsLintel = false, PlacedPipe? Pipe = null);
+/// <param name="IsOutside">True outside the walls of the room.</param>
+public sealed record RoomBody(string Name, BodyKind Kind, IReadOnlyList<Solid> Solids, Placement Placement, Wall? Wall = null, bool IsLintel = false, PlacedPipe? Pipe = null, bool IsOutside = false);
 
 /// <summary>A point that is measured.</summary>
 /// <param name="Body">Index in the bodies.</param>
@@ -34,6 +36,7 @@ public sealed record MeasuredPoint(int Body, Vec3 Point, bool IsCircle, double V
 /// <param name="Across">Points measured from the left edge of the view.</param>
 /// <param name="Upwards">Points measured from its lower edge.</param>
 /// <param name="ShowsSize">True to dimension the room itself.</param>
+/// <param name="MeasuresBesideRoom">True to put the measures below and on the right, where the empty room is, and not across the pool.</param>
 public sealed record RoomSheet(
     string Title,
     ViewDirection View,
@@ -44,12 +47,19 @@ public sealed record RoomSheet(
     IReadOnlyList<MeasuredPoint> Upwards,
     bool ShowsSize,
     IReadOnlyList<DrawingNote> Notes,
-    string Remark)
+    string Remark,
+    bool MeasuresBesideRoom = false)
 {
-    /// <summary>A thin wall for the drawing; the plan knows only the inner faces.</summary>
-    public const double WallThickness = 60;
+    /// <summary>A thin shell shows the pool; the plan knows only its inner faces.</summary>
+    private const double PoolShell = 50;
 
-    private static readonly Vec3 s_walls = new(WallThickness, WallThickness, 0);
+    /// <summary>What a sheet of a plan with a pool shows.</summary>
+    private enum Scope
+    {
+        Room,
+        Outside,
+        Everything
+    }
 
     /// <summary>The sheet inside its frame, above the title block.</summary>
     private static readonly PaperRect s_sheet = new(new PaperPoint(14, 60), new PaperPoint(406, 283));
@@ -62,10 +72,41 @@ public sealed record RoomSheet(
     public static IReadOnlyList<RoomBody> Bodies(RoomPlan plan, PlanModel model) =>
     [
         .. Walls(plan.Room),
-        .. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace).Select(d => new RoomBody(DeviceName(d), BodyKind.Device, Solids(d), d.Placement)),
-        .. model.Fittings.Select(f => new RoomBody(f.Fitting.Fitting.Id, BodyKind.Fitting, f.Fitting.Fitting.Model, f.Fitting.Placement)),
-        .. model.Pipes.Select((p, i) => new RoomBody(ExplodedSheet.PieceName(i + 1), BodyKind.Pipe, Pipe(p.Pipe), p.Pipe.Placement, Pipe: p.Pipe))
+        .. plan.Pool is { } pool ? [Basin(pool)] : Array.Empty<RoomBody>(),
+        .. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace).Select(d => new RoomBody(DeviceName(d), BodyKind.Device, Solids(d), d.Placement, IsOutside: plan.IsOutside(d.Bounds))),
+        .. model.Fittings.Select(f => new RoomBody(f.Fitting.Fitting.Id, BodyKind.Fitting, f.Fitting.Fitting.Model, f.Fitting.Placement, IsOutside: IsOutside(plan, f.Fitting.Placement.Origin))),
+        .. model.Pipes.Select((p, i) => new RoomBody(
+            ExplodedSheet.PieceName(i + 1), BodyKind.Pipe, p.Pipe.Solids, p.Pipe.Placement, Pipe: p.Pipe, IsOutside: IsOutside(plan, (p.Pipe.Line[0] + p.Pipe.Line[1]) * 0.5)))
     ];
+
+    private static bool IsOutside(RoomPlan plan, Vec3 point) => plan.IsOutside(Box3.Around(point, point, 1));
+
+    private static RoomBody Basin(Pool pool)
+    {
+        Box3 inner = pool.Bounds;
+        Vec3 size = inner.Max - inner.Min;
+        Vec3 centre = (inner.Min + inner.Max) * 0.5;
+        var origin = new Placement(Vec3.Zero, Vec3.UnitX, Vec3.UnitZ);
+        if (pool.Shape == PoolShape.Round)
+        {
+            Vec3 floor = centre with { Z = inner.Min.Z };
+            double diameter = Math.Min(size.X, size.Y);
+            double outside = diameter + (2 * PoolShell);
+            return new RoomBody(PoolName, BodyKind.Pool, [new Round(false, floor - (Vec3.UnitZ * PoolShell), Vec3.UnitZ, size.Z + PoolShell, outside, outside), new Round(true, floor, Vec3.UnitZ, size.Z, diameter, diameter)], origin, IsOutside: true);
+        }
+
+        return new RoomBody(
+            PoolName,
+            BodyKind.Pool,
+            [
+                new Block(false, centre - (Vec3.UnitZ * (PoolShell / 2)), size + new Vec3(2 * PoolShell, 2 * PoolShell, PoolShell)),
+                new Block(true, centre, size)
+            ],
+            origin,
+            IsOutside: true);
+    }
+
+    private const string PoolName = "Pool";
 
     public static IReadOnlyList<RoomSheet> Create(RoomPlan plan, PlanModel model, IReadOnlyList<RoomBody> bodies)
     {
@@ -74,30 +115,28 @@ public sealed record RoomSheet(
         [
             Create(L.T("Overview"), ViewDirection.Isometric, plan, model, bodies, false, L.T("Front wall and right wall are not shown. Devices are simplified.")),
             Create(L.T("Devices"), ViewDirection.FromTop, plan, model, bodies, true,
-                L.T("Distances in mm from the left and the front wall: to the edge of a box, to the centre of a round device, rounded to whole millimetres. Devices are simplified; the walls are drawn with an assumed thickness.") + " " + L.F($"Height of the room: {plan.Room.Height} mm."))
+                L.T("Distances in mm from the left and the front wall: to the edge of a box, to the centre of a round device, rounded to whole millimetres. Devices are simplified.") + " " + L.F($"Height of the room: {plan.Room.Height} mm."))
         ];
-        if (model.Pipes.Count > 0)
+        if (bodies.Any(b => b.Kind == BodyKind.Pipe && !b.IsOutside))
         {
             sheets.Add(Create(L.T("Pipes, floor plan"), ViewDirection.FromTop, plan, model, bodies, false, pipes));
             sheets.Add(Create(L.T("Pipes, from the front"), ViewDirection.FromFront, plan, model, bodies, false, pipes));
             sheets.Add(Create(L.T("Pipes, from the right"), ViewDirection.FromRight, plan, model, bodies, false, pipes));
         }
 
+        if (plan.Pool is not null)
+        {
+            string outside = L.T("Distances in mm from the inner faces of the left wall and the front wall and from the floor of the room to the axes of the pipes and hoses, rounded to whole millimetres. The pool is drawn with an assumed wall.");
+            sheets.Add(Create(L.T("Room and pool"), ViewDirection.Isometric, plan, model, bodies, false, L.T("Front wall and right wall are not shown. Devices are simplified."), Scope.Everything));
+            sheets.Add(Create(L.T("Pool side, floor plan"), ViewDirection.FromTop, plan, model, bodies, false, outside, Scope.Outside));
+            sheets.Add(Create(L.T("Pool side, from the front"), ViewDirection.FromFront, plan, model, bodies, false, outside, Scope.Outside));
+            sheets.Add(Create(L.T("Pool side, from the right"), ViewDirection.FromRight, plan, model, bodies, false, outside, Scope.Outside));
+        }
+
         return sheets;
     }
 
     private static string DeviceName(Device device) => $"{device.Name} #{device.Id}";
-
-    private static IReadOnlyList<Solid> Pipe(PlacedPipe pipe)
-    {
-        double outside = pipe.Pipe["pipeDiameter"];
-        double inside = outside - (2 * pipe.Pipe["wallThickness"]);
-        return
-        [
-            new Round(false, Vec3.Zero, Vec3.UnitX, pipe.Length.Cut, outside, outside),
-            new Round(true, Vec3.Zero, Vec3.UnitX, pipe.Length.Cut, inside, inside)
-        ];
-    }
 
     private static List<Solid> Solids(Device device)
     {
@@ -124,7 +163,7 @@ public sealed record RoomSheet(
 
     private static List<RoomBody> Walls(Room room)
     {
-        const double T = WallThickness;
+        double T = room.WallThickness;
         var origin = new Placement(Vec3.Zero, Vec3.UnitX, Vec3.UnitZ);
         List<RoomBody> bodies = [new(L.T("Floor"), BodyKind.Floor, [Box(false, new Vec3(0, 0, -T), new Vec3(room.Length, room.Width, 0))], origin)];
         foreach ((Wall wall, string name, Vec3 min, Vec3 max) in new[]
@@ -158,7 +197,7 @@ public sealed record RoomSheet(
         static Block Box(bool cut, Vec3 min, Vec3 max) => new(cut, (min + max) * 0.5, max - min);
     }
 
-    private static RoomSheet Create(string title, ViewDirection view, RoomPlan plan, PlanModel model, IReadOnlyList<RoomBody> bodies, bool devicesOnly, string remark)
+    private static RoomSheet Create(string title, ViewDirection view, RoomPlan plan, PlanModel model, IReadOnlyList<RoomBody> bodies, bool devicesOnly, string remark, Scope scope = Scope.Room)
     {
         bool dimensioned = view != ViewDirection.Isometric;
         int[] hidden = [.. Enumerable.Range(0, bodies.Count).Where(i => IsHidden(bodies[i]))];
@@ -175,26 +214,31 @@ public sealed record RoomSheet(
         List<MeasuredPoint> upwards = [];
         if (devicesOnly)
         {
-            MeasureDevices(plan, bodies, across, upwards);
+            MeasureDevices(plan, bodies, hidden, across, upwards);
         }
         else if (dimensioned)
         {
-            MeasurePipes(model, bodies, view, across, upwards);
+            MeasurePipes(model, bodies, hidden, view, across, upwards);
+            if (scope == Scope.Outside)
+            {
+                MeasurePool(plan.Pool!, bodies, view, across, upwards);
+            }
         }
 
-        across = Sorted(across);
-        upwards = Sorted(upwards);
+        across = Sorted(across, scope);
+        upwards = Sorted(upwards, scope);
 
         // Labels keep clear of the pipes, the outlines of the devices and the extension lines.
         PaperRect paper = bounds with { Min = OnPaper(bounds.Min), Max = OnPaper(bounds.Max) };
         List<PaperStroke> strokes = devicesOnly ? [] :
         [
-            .. model.Pipes.Select(p => Outline.Stroke(p.Pipe, view)).Concat(model.Fittings.SelectMany(f => Outline.Strokes(f.Fitting, view)))
+            .. model.Pipes.Where((_, i) => !hidden.Contains(PipeBody(i))).SelectMany(p => Outline.Strokes(p.Pipe, view))
+                .Concat(model.Fittings.Where((_, i) => !hidden.Contains(PipeBody(i) - model.Fittings.Count)).SelectMany(f => Outline.Strokes(f.Fitting, view)))
                 .Select(s => new PaperStroke(OnPaper(s.From), OnPaper(s.To), s.HalfWidth / scale))
         ];
         strokes.AddRange(across.Select(m => OnPaper(view.Project(m.Point))).Select(p => new PaperStroke(p, p with { Y = paper.Min.Y }, IsThin: true)));
-        strokes.AddRange(upwards.Select(m => OnPaper(view.Project(m.Point))).Select(p => new PaperStroke(p, p with { X = paper.Min.X }, IsThin: true)));
-        List<(Device Device, PaperRect Box)> devices = [.. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace).Select(d =>
+        strokes.AddRange(upwards.Select(m => OnPaper(view.Project(m.Point))).Select(p => new PaperStroke(p, p with { X = scope == Scope.Outside ? paper.Max.X : paper.Min.X }, IsThin: true)));
+        List<(Device Device, PaperRect Box)> devices = [.. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace && !IsHidden(bodies.First(b => b.Name == DeviceName(d)))).Select(d =>
         {
             RoomBody body = bodies.First(b => b.Name == DeviceName(d));
             PaperRect box = PaperRect.Around([.. Outline.Points(body.Solids, body.Placement, view)]);
@@ -207,14 +251,21 @@ public sealed record RoomSheet(
             strokes.AddRange([new(box.Min, left), new(left, box.Max), new(box.Max, right), new(right, box.Min)]);
         }
 
-        strokes.AddRange(RoomEdges(plan.Room, view).Select(s => new PaperStroke(OnPaper(s.From), OnPaper(s.To))));
+        strokes.AddRange(RoomEdges(plan.Room, scope == Scope.Room ? null : plan.Pool, view).Select(s => new PaperStroke(OnPaper(s.From), OnPaper(s.To))));
 
         List<string> texts = [];
         List<Label> items = [];
-        foreach ((Device device, PaperRect box) in devices.Where(d => !IsHiddenBehindAnother(d.Device)))
+        foreach ((Device device, PaperRect box) in devices.Where(d => !IsHiddenBehindAnother(d.Device) && !IsBehindWall(Corners(d.Device.Bounds))))
         {
             string text = devicesOnly ? DeviceText(device) : device.Name;
             Add(text, [.. Around(text, box, [.. devices.Where(d => d.Device != device).Select(d => d.Box)]), .. DeviceTargets(device)]);
+        }
+
+        if (scope != Scope.Room && plan.Pool is { } pool)
+        {
+            string text = L.T("Pool") + "\n" + string.Create(L.Culture, $"{pool.Length} × {pool.Width} × {pool.Depth}");
+            PaperPoint middle = OnPaper(view.Project((pool.Bounds.Min + pool.Bounds.Max) * 0.5));
+            Add(text, Around(text, new PaperRect(middle, middle), []));
         }
 
         if (devicesOnly)
@@ -231,7 +282,7 @@ public sealed record RoomSheet(
             foreach (PipeRoute route in plan.Routes)
             {
                 LabelTarget[] targets = PipeTargets(route);
-                if (targets.Length > 0)
+                if (targets.Length > 0 && !IsBehindWall(targets.Select(t => t.Edge)))
                 {
                     Add(route.Name, targets);
                 }
@@ -242,15 +293,21 @@ public sealed record RoomSheet(
         PaperPoint centre = area.Centre;
         PaperRect free = dimensioned ? paper : new PaperRect(area.Min - centre, area.Max - centre);
         IReadOnlyList<PlacedLabel> placed = LabelPlacer.Place(items, strokes, free);
-        return new RoomSheet(title, view, scale, centre, hidden, across, upwards, devicesOnly, [.. placed.Select((p, i) => ExplodedSheet.Note(texts[i], p))], remark);
+        return new RoomSheet(title, view, scale, centre, hidden, across, upwards, devicesOnly, [.. placed.Select((p, i) => ExplodedSheet.Note(texts[i], p))], remark, scope == Scope.Outside);
 
         PaperPoint OnPaper(PaperPoint point) => (point - bounds.Centre) * (1.0 / scale);
 
         bool IsHidden(RoomBody body) =>
             (devicesOnly && body.Kind is (BodyKind.Fitting or BodyKind.Pipe))
+            || (scope == Scope.Room && body.IsOutside)
+            || (scope == Scope.Outside && !body.IsOutside && body.Kind is (BodyKind.Fitting or BodyKind.Pipe or BodyKind.Device) && !IsPassage(body))
             || (view == ViewDirection.FromTop && body.IsLintel)
             || (body.Wall == Wall.Front && (view == ViewDirection.FromFront || view == ViewDirection.Isometric))
             || (body.Wall == Wall.Right && (view == ViewDirection.FromRight || view == ViewDirection.Isometric));
+
+        bool IsPassage(RoomBody body) => plan.Devices.Any(d => d.Mount is not null && DeviceName(d) == body.Name);
+
+        int PipeBody(int pipe) => bodies.Count - model.Pipes.Count + pipe;
 
         void Add(string text, IReadOnlyList<LabelTarget> targets)
         {
@@ -273,33 +330,77 @@ public sealed record RoomSheet(
                                select body.Placement.Point(block.Centre + new Vec3(block.Size.X * x, block.Size.Y * y, block.Size.Z * top)),
                 _ => []
             };
-            return edges.Select(edge => new LabelTarget(edge, OnPaper(view.Project(edge)), IsCovered(edge) ? 100 : 5, index));
+            return edges.Select(edge => new LabelTarget(edge, OnPaper(view.Project(edge)), Penalty(edge, 5), index));
         }
 
         LabelTarget[] PipeTargets(PipeRoute route) =>
         [
-            .. model.Pipes.Select((p, i) => (p.Pipe, p.Route, Body: bodies.Count - model.Pipes.Count + i)).Where(p => p.Route == route.Id).SelectMany(p =>
+            .. model.Pipes.Select((p, i) => (p.Pipe, p.Route, Body: PipeBody(i))).Where(p => p.Route == route.Id && !hidden.Contains(p.Body)).SelectMany(p =>
             {
-                double diameter = p.Pipe.Pipe["pipeDiameter"];
-                Vec3 axis = p.Pipe.Placement.XAxis;
-                return view.Rim(p.Pipe.Placement.Origin, axis, diameter)
-                    .Concat(view.Rim(p.Pipe.Placement.Point(Vec3.UnitX * p.Pipe.Length.Cut), axis, diameter))
-                    .Select(edge => new LabelTarget(edge, OnPaper(view.Project(edge)), IsCovered(edge) ? 100 : 0, p.Body));
+                return view.Rim(p.Pipe.Placement.Origin, p.Pipe.Placement.XAxis, p.Pipe.Diameter)
+                    .Concat(view.Rim(p.Pipe.End, p.Pipe.EndDirection, p.Pipe.Diameter))
+                    .Select(edge => new LabelTarget(edge, OnPaper(view.Project(edge)), Penalty(edge, 0), p.Body));
             })
         ];
 
+        double Penalty(Vec3 edge, double visible) => IsBehindWall([edge]) ? 200 : IsCovered(edge) ? 100 : visible;
+
+        // From above, the names of the parts below the pool and in the walls are useful although the parts are hidden.
+        bool IsBehindWall(IEnumerable<Vec3> points) => scope != Scope.Room && view != ViewDirection.FromTop && points.All(p => IsBlocked(plan, p, view.TowardsViewer));
+
         // Behind a device the leader would seem to point at the device.
-        bool IsCovered(Vec3 point) => IsCoveredBy(plan.Devices, point);
+        bool IsCovered(Vec3 point) => IsCoveredBy(devices.Select(d => d.Device), point);
 
         // A name beside a device that cannot be seen would be read as the name of the one in front of it.
         bool IsHiddenBehindAnother(Device device) =>
             new[] { device.Bounds.Min, device.Bounds.Max, device.Bounds.Min with { X = device.Bounds.Max.X }, device.Bounds.Max with { X = device.Bounds.Min.X }, (device.Bounds.Min + device.Bounds.Max) * 0.5 }
-                .All(point => IsCoveredBy(plan.Devices.Where(d => d != device), point));
+                .All(point => IsCoveredBy(devices.Select(d => d.Device).Where(d => d != device), point));
 
         bool IsCoveredBy(IEnumerable<Device> others, Vec3 point) => others.Where(d => d.Shape != DeviceShape.FreeSpace).SelectMany(d => d.Boxes).Any(box =>
             PaperRect.Around([view.Project(box.Min), view.Project(box.Max), view.Project(box.Min with { X = box.Max.X }), view.Project(box.Max with { X = box.Min.X })]).Contains(view.Project(point))
             && Math.Max(box.Min.Dot(view.TowardsViewer), box.Max.Dot(view.TowardsViewer)) > point.Dot(view.TowardsViewer));
     }
+
+    /// <summary>True if the left wall, the back wall or the pool lies between a point and the viewer.</summary>
+    private static bool IsBlocked(RoomPlan plan, Vec3 point, Vec3 towardsViewer)
+    {
+        const double Step = PoolShell / 3;
+        Box3 site = plan.Site;
+        Box3 room = plan.Room.Bounds;
+        Box3 outside = plan.Room.Outside;
+        for (Vec3 p = point + towardsViewer; p.X <= site.Max.X && p.Y >= site.Min.Y && p.Z <= site.Max.Z; p += towardsViewer * Step)
+        {
+            bool inWall = p.Z > outside.Min.Z && p.Z < room.Max.Z && p.Y > 0
+                && ((p.X > outside.Min.X && p.X < 0 && p.Y < outside.Max.Y) || (p.Y > room.Max.Y && p.Y < outside.Max.Y && p.X > outside.Min.X && p.X < outside.Max.X));
+            if (inWall || (plan.Pool is { } pool && IsInShell(pool, p)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsInShell(Pool pool, Vec3 point)
+    {
+        Box3 inner = pool.Bounds;
+        if (point.Z >= inner.Max.Z || point.Z <= inner.Min.Z - PoolShell)
+        {
+            return false;
+        }
+
+        Vec3 centre = (inner.Min + inner.Max) * 0.5;
+        Vec3 half = (inner.Max - inner.Min) * 0.5;
+
+        // How far the point is outside the inner face; negative inside the pool.
+        double beyond = pool.Shape == PoolShape.Round
+            ? ((point - centre) with { Z = 0 }).Length - Math.Min(half.X, half.Y)
+            : Math.Max(Math.Abs(point.X - centre.X) - half.X, Math.Abs(point.Y - centre.Y) - half.Y);
+        return beyond < PoolShell && (beyond > 0 || point.Z < inner.Min.Z);
+    }
+
+    private static IEnumerable<Vec3> Corners(Box3 box) =>
+        from x in new[] { box.Min.X, box.Max.X } from y in new[] { box.Min.Y, box.Max.Y } from z in new[] { box.Min.Z, box.Max.Z } select new Vec3(x, y, z);
 
     private static string DeviceText(Device device)
     {
@@ -307,12 +408,12 @@ public sealed record RoomSheet(
         return device.IsPlaceholder ? text + "\n" + L.T("not confirmed") : text;
     }
 
-    /// <summary>The lines of the walls in a view.</summary>
-    private static IEnumerable<PaperStroke> RoomEdges(Room room, ViewDirection view)
+    /// <summary>The lines of the walls and the pool in a view.</summary>
+    private static IEnumerable<PaperStroke> RoomEdges(Room room, Pool? pool, ViewDirection view)
     {
-        foreach (Box3 box in new[] { room.Bounds, new Box3(room.Bounds.Min - s_walls, room.Bounds.Max + s_walls) })
+        foreach (Box3 box in new[] { room.Bounds, room.Outside with { Min = room.Outside.Min with { Z = 0 } }, pool?.Bounds ?? room.Bounds }.Distinct())
         {
-            Vec3[] corners = [.. from x in new[] { box.Min.X, box.Max.X } from y in new[] { box.Min.Y, box.Max.Y } from z in new[] { box.Min.Z, box.Max.Z } select new Vec3(x, y, z)];
+            Vec3[] corners = [.. Corners(box)];
             for (int a = 0; a < corners.Length; a++)
             {
                 foreach (int bit in new[] { 1, 2, 4 }.Where(bit => (a & bit) == 0))
@@ -343,14 +444,20 @@ public sealed record RoomSheet(
         return [.. targets];
     }
 
-    private static List<MeasuredPoint> Sorted(List<MeasuredPoint> points) =>
-        [.. points.Where(p => p.Value > 0.05).DistinctBy(p => Math.Round(p.Value, 1)).OrderBy(p => p.Value)];
+    /// <summary>Outside the room, distances to the left, to the front and downwards are negative.</summary>
+    private static List<MeasuredPoint> Sorted(List<MeasuredPoint> points, Scope scope) =>
+        [.. points.Where(p => (scope == Scope.Room ? p.Value : Math.Abs(p.Value)) > 0.05).DistinctBy(p => Math.Round(p.Value, 1)).OrderBy(p => p.Value)];
 
-    private static void MeasureDevices(RoomPlan plan, IReadOnlyList<RoomBody> bodies, List<MeasuredPoint> across, List<MeasuredPoint> upwards)
+    private static void MeasureDevices(RoomPlan plan, IReadOnlyList<RoomBody> bodies, int[] hidden, List<MeasuredPoint> across, List<MeasuredPoint> upwards)
     {
         foreach (Device device in plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace))
         {
             int body = IndexOf(b => b.Name == DeviceName(device));
+            if (hidden.Contains(body))
+            {
+                continue;
+            }
+
             Placement place = device.Placement;
             if (device.Shape == DeviceShape.Box)
             {
@@ -398,24 +505,66 @@ public sealed record RoomSheet(
         static double Sum(Vec3 v) => v.X + v.Y;
     }
 
-    /// <summary>Every section of a pipe run gives its place in the directions across its axis.</summary>
-    private static void MeasurePipes(PlanModel model, IReadOnlyList<RoomBody> bodies, ViewDirection view, List<MeasuredPoint> across, List<MeasuredPoint> upwards)
+    /// <summary>Every straight piece of a pipe run gives its place in the directions across its axis.</summary>
+    private static void MeasurePipes(PlanModel model, IReadOnlyList<RoomBody> bodies, int[] hidden, ViewDirection view, List<MeasuredPoint> across, List<MeasuredPoint> upwards)
     {
         for (int i = 0; i < model.Pipes.Count; i++)
         {
             PlacedPipe pipe = model.Pipes[i].Pipe;
-            Vec3 axis = pipe.Placement.XAxis;
-            var point = new MeasuredPoint(
-                bodies.Count - model.Pipes.Count + i, pipe.Placement.Point(Vec3.UnitZ * (pipe.Pipe["pipeDiameter"] / 2)), true, 0);
-            if (Math.Abs(axis.Dot(view.Right)) < 1e-6)
+            int body = bodies.Count - model.Pipes.Count + i;
+            if (hidden.Contains(body))
             {
-                across.Add(point with { Value = pipe.Placement.Origin.Dot(view.Right) });
+                continue;
             }
 
-            if (Math.Abs(axis.Dot(view.Up)) < 1e-6)
+            foreach (CurvePiece piece in pipe.Course.Where(p => p.Centre is null))
             {
-                upwards.Add(point with { Value = pipe.Placement.Origin.Dot(view.Up) });
+                Vec3 start = pipe.Placement.Point(piece.Start);
+                Vec3 axis = pipe.Placement.Direction(piece.Direction);
+
+                // Beside the seams that run along the pieces of a hose: where they meet the circle, the edge would be ambiguous.
+                Vec3 radial = pipe.IsHose ? new Vec3(0, 0.6, 0.8) : Vec3.UnitZ;
+                var point = new MeasuredPoint(body, Placement.Along(start, axis).Point(radial * (pipe.Diameter / 2)), true, 0);
+                if (Math.Abs(axis.Dot(view.Right)) < 1e-6)
+                {
+                    across.Add(point with { Value = start.Dot(view.Right) });
+                }
+
+                if (Math.Abs(axis.Dot(view.Up)) < 1e-6)
+                {
+                    upwards.Add(point with { Value = start.Dot(view.Up) });
+                }
             }
+        }
+    }
+
+    /// <summary>The inner corners of the pool from above, its rim from the side.</summary>
+    private static void MeasurePool(Pool pool, IReadOnlyList<RoomBody> bodies, ViewDirection view, List<MeasuredPoint> across, List<MeasuredPoint> upwards)
+    {
+        int body = Enumerable.Range(0, bodies.Count).First(i => bodies[i].Kind == BodyKind.Pool);
+        Box3 inner = pool.Bounds;
+        Vec3 far = inner.Max;
+        Vec3 near = inner.Min with { Z = far.Z };
+        if (pool.Shape == PoolShape.Round)
+        {
+            Vec3 centre = (near + far) * 0.5;
+            Vec3 rim = centre + (Vec3.UnitX * (Math.Min(pool.Length, pool.Width) / 2));
+            if (view == ViewDirection.FromTop)
+            {
+                across.Add(new MeasuredPoint(body, rim, true, centre.X));
+                upwards.Add(new MeasuredPoint(body, rim, true, centre.Y));
+            }
+        }
+        else if (view == ViewDirection.FromTop)
+        {
+            across.AddRange([new MeasuredPoint(body, near, false, near.X), new MeasuredPoint(body, far, false, far.X)]);
+            upwards.AddRange([new MeasuredPoint(body, near, false, near.Y), new MeasuredPoint(body, far, false, far.Y)]);
+        }
+        else
+        {
+            var shell = new Vec3(PoolShell, -PoolShell, 0);
+            Vec3 corner = near with { X = far.X };
+            upwards.Add(new MeasuredPoint(body, corner + shell, false, far.Z));
         }
     }
 }

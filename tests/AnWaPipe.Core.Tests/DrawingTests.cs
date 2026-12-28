@@ -172,8 +172,8 @@ public sealed class DrawingTests
         IReadOnlyList<RoomBody> bodies = RoomSheet.Bodies(s_example, Model(s_example));
 
         Block lintel = Assert.IsType<Block>(Assert.Single(Assert.Single(bodies, b => b.IsLintel).Solids));
-        Assert.Equal(new Vec3(800, RoomSheet.WallThickness, 200), lintel.Size);
-        Assert.Equal(new Vec3(2400, -RoomSheet.WallThickness / 2, 2100), lintel.Centre);
+        Assert.Equal(new Vec3(800, 240, 200), lintel.Size);
+        Assert.Equal(new Vec3(2400, -240 / 2, 2100), lintel.Centre);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class DrawingTests
     {
         DrawingSet set = Drawings(PlanTemplates.Empty() with { Room = new Room(length, width, 2500, []) });
 
-        Assert.All(set.Rooms, s => Assert.InRange((length + (2 * RoomSheet.WallThickness)) / s.Scale, 20, 400));
+        Assert.All(set.Rooms, s => Assert.InRange((length + (2 * 240)) / s.Scale, 20, 400));
     }
 
     private static void AssertReadable(ExplodedSheet sheet)
