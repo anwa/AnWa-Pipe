@@ -1,0 +1,169 @@
+using System.Text.Json.Serialization;
+
+using AnWaPipe.Core.Geometry;
+
+namespace AnWaPipe.Core.Rooms;
+
+/// <summary>Walls of the room. X runs from the left to the right wall, Y from the front to the back wall.</summary>
+public enum Wall
+{
+    Front,
+    Back,
+    Left,
+    Right
+}
+
+/// <summary>A door or another opening in a wall.</summary>
+/// <param name="Offset">Distance of the opening from the left end of the wall (front, back) or its front end (left, right).</param>
+/// <param name="Sill">Height of the lower edge above the floor.</param>
+public sealed record Opening(Wall Wall, double Offset, double Width, double Sill, double Height)
+{
+    /// <summary>The lower corner at the start and the upper corner at the end of the opening.</summary>
+    public (Vec3 Low, Vec3 High) Corners(Room room) => (Point(room, Offset, Sill), Point(room, Offset + Width, Sill + Height));
+
+    private Vec3 Point(Room room, double along, double height) => Wall switch
+    {
+        Wall.Front => new Vec3(along, 0, height),
+        Wall.Back => new Vec3(along, room.Width, height),
+        Wall.Left => new Vec3(0, along, height),
+        _ => new Vec3(room.Length, along, height)
+    };
+}
+
+public sealed record Room(double Length, double Width, double Height, IReadOnlyList<Opening> Openings)
+{
+    [JsonIgnore]
+    public Box3 Bounds => new(Vec3.Zero, new Vec3(Length, Width, Height));
+}
+
+public enum DeviceShape
+{
+    Box,
+
+    /// <summary>An upright cylinder.</summary>
+    Cylinder,
+
+    /// <summary>A cylinder along the length.</summary>
+    Tube,
+
+    /// <summary>Space that has to stay free, for example for a door or maintenance.</summary>
+    FreeSpace
+}
+
+public enum PortType
+{
+    /// <summary>A socket that takes the 50 mm pipe.</summary>
+    Socket,
+
+    /// <summary>A female thread of 1 1/2 inch.</summary>
+    Thread112,
+
+    /// <summary>A female thread of 2 inch.</summary>
+    Thread2
+}
+
+/// <summary>A connection of a device, in the coordinates of the device.</summary>
+/// <param name="Position">Centre of the outer face of the connection.</param>
+/// <param name="Direction">Direction in which the pipe leaves, parallel to an axis.</param>
+public sealed record Port(string Name, Vec3 Position, Vec3 Direction, PortType Type);
+
+/// <summary>
+/// A device in the room. Its origin is the centre of its lower face; X is the length, Y the width, Z the height.
+/// </summary>
+/// <param name="Turns">Quarter turns around the vertical axis, counter-clockwise seen from above.</param>
+/// <param name="IsPlaceholder">True while the dimensions do not come from a data sheet or a measurement.</param>
+public sealed record Device(
+    int Id,
+    string Name,
+    DeviceShape Shape,
+    Vec3 Size,
+    Vec3 Position,
+    int Turns,
+    IReadOnlyList<Port> Ports,
+    bool IsPlaceholder = true)
+{
+    [JsonIgnore]
+    public Placement Placement => new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
+
+    [JsonIgnore]
+    public Box3 Bounds
+    {
+        get
+        {
+            var half = new Vec3(Size.X / 2, Size.Y / 2, 0);
+            return Box3.Around(Position + Turn(-half), Position + Turn(half) + new Vec3(0, 0, Size.Z));
+        }
+    }
+
+    public Vec3 PortPoint(int port) => Position + Turn(Ports[port].Position);
+
+    public Vec3 PortDirection(int port) => Turn(Ports[port].Direction);
+
+    /// <summary>Turns a vector without rounding errors.</summary>
+    private Vec3 Turn(Vec3 v) => (((Turns % 4) + 4) % 4) switch
+    {
+        1 => new Vec3(0 - v.Y, v.X, v.Z),
+        2 => new Vec3(0 - v.X, 0 - v.Y, v.Z),
+        3 => new Vec3(v.Y, 0 - v.X, v.Z),
+        _ => v
+    };
+}
+
+/// <summary>Where a pipe run begins or ends.</summary>
+[JsonDerivedType(typeof(PortEnd), "port")]
+[JsonDerivedType(typeof(BranchEnd), "branch")]
+public abstract record RouteEnd;
+
+public sealed record PortEnd(int Device, int Port) : RouteEnd;
+
+/// <summary>A tee in another pipe run.</summary>
+/// <param name="Coordinate">Position of the tee: the world coordinate along the axis of the section.</param>
+/// <param name="Direction">Direction of the branch.</param>
+public sealed record BranchEnd(int Route, int Section, double Coordinate, Vec3 Direction) : RouteEnd;
+
+/// <summary>A part in a straight section, for example a ball valve.</summary>
+/// <param name="Coordinate">Position of its centre: the world coordinate along the axis of the section.</param>
+/// <param name="Turns">Quarter turns around the pipe.</param>
+/// <param name="Reversed">True when the part looks against the direction of the pipe run.</param>
+public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false);
+
+/// <summary>
+/// A pipe run between two ends. Its points are the ends and the corners on the pipe axis; every section between two
+/// points is parallel to an axis of the room. The fittings follow from the points and are not stored.
+/// </summary>
+public sealed record PipeRoute(int Id, string Name, RouteEnd Start, RouteEnd End, IReadOnlyList<Vec3> Points, IReadOnlyList<InlinePart> Parts)
+{
+    [JsonIgnore]
+    public int SectionCount => Points.Count - 1;
+
+    public int Axis(int section) => (Points[section + 1] - Points[section]).MainAxis();
+
+    public Vec3 Direction(int section)
+    {
+        int axis = Axis(section);
+        return Vec3.Along(axis, Points[section + 1][axis] - Points[section][axis]);
+    }
+
+    public double Length(int section) => (Points[section + 1] - Points[section]).Length;
+
+    /// <summary>The point of a section with a world coordinate along its axis.</summary>
+    public Vec3 PointAt(int section, double coordinate) => Points[section].With(Axis(section), coordinate);
+}
+
+/// <summary>A technical room with devices and pipe runs. Plans are immutable; <see cref="PlanEditor"/> creates changed ones.</summary>
+public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes)
+{
+    public Device? FindDevice(int id) => Devices.FirstOrDefault(d => d.Id == id);
+
+    public PipeRoute? FindRoute(int id) => Routes.FirstOrDefault(r => r.Id == id);
+
+    /// <summary>The point and direction in which a pipe leaves an end, or null when the end does not exist.</summary>
+    public (Vec3 Point, Vec3 Direction)? Locate(RouteEnd end) => end switch
+    {
+        PortEnd port when FindDevice(port.Device) is { } device && port.Port >= 0 && port.Port < device.Ports.Count =>
+            (device.PortPoint(port.Port), device.PortDirection(port.Port)),
+        BranchEnd branch when FindRoute(branch.Route) is { } host && branch.Section >= 0 && branch.Section < host.SectionCount =>
+            (host.PointAt(branch.Section, branch.Coordinate), branch.Direction),
+        _ => null
+    };
+}

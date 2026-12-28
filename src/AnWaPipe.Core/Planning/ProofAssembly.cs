@@ -3,7 +3,7 @@ using AnWaPipe.Core.Parts;
 
 namespace AnWaPipe.Core.Planning;
 
-/// <summary>A small example pipe run with pipes in two directions, until pipes can be planned (milestone M3).</summary>
+/// <summary>A small example pipe run with pipes in two directions for the drawing, until plans have drawings of their own (milestone M5).</summary>
 public static class ProofAssembly
 {
     public static PipeAssembly Create(PartLibrary library)

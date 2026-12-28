@@ -14,11 +14,21 @@ pwsh tools/Build-Installer.ps1
 
 The script writes `dist\installer\AnWaPipe-Setup-X.Y.Z.msi` and its `.sha256` file. It does not overwrite an MSI of the same version without `-Force`.
 
-Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, which installs nothing, and start `AnWa-Pipe.exe --settings <folder>` from it. The window opens with the expected version, the library shows its parts and the example page creates a drawing. Started by a hidden process while another window is active, as the setup does it, the window comes to the front.
+Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, which installs nothing, and start `AnWa-Pipe.exe --settings <folder>` from it. The window opens with the expected version, the library shows its parts the planning shows the example room, and the example page creates a drawing. Started by a hidden process while another window is active, as the setup does it, the window comes to the front.
 
 Then copy the MSI and its `.sha256` file into the git-ignored `dist\installer\` of the repository, compare the SHA-256 and remove the worktree.
 
 The MSI is not signed, so Windows shows an unknown publisher. Settings in `%LOCALAPPDATA%\AnWa-Pipe` stay on uninstall.
+
+## GitHub Release
+
+After the user has approved the push and `main` and the tag are on GitHub, create the release of a version `X.Y.0` with its section of `CHANGELOG.md` as notes. The sections of patch versions since the previous GitHub release that had no release of their own follow, newest first, as third-level headings below the line "Also contains the patch versions since X.Y.Z, which had no release of their own:". The first release names the earlier versions as "Also contains the earlier versions, which had no release of their own:".
+
+```powershell
+gh release create vX.Y.Z dist\installer\AnWaPipe-Setup-X.Y.Z.msi dist\installer\AnWaPipe-Setup-X.Y.Z.msi.sha256 --title "AnWa-Pipe X.Y.Z" --notes-file <scratch>\notes-vX.Y.Z.md --verify-tag
+```
+
+Check afterwards that the release lists both assets and that the SHA-256 shown by GitHub matches the build record.
 
 ## Build Records
 

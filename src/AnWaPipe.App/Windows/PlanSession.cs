@@ -1,0 +1,175 @@
+using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Rooms;
+
+namespace AnWaPipe.Windows;
+
+/// <summary>What is selected in the plan; nothing selected stands for the room.</summary>
+/// <param name="Part">Index in the parts of the pipe run.</param>
+public sealed record PlanSelection(int? Device = null, int? Route = null, int? Section = null, int? Part = null);
+
+/// <summary>The open plan with its calculated parts and the selection. All views of the plan show the same session.</summary>
+public sealed class PlanSession(PartLibrary library)
+{
+    public PartLibrary Library { get; } = library;
+
+    public PlanHistory History { get; private set; } = new(PlanTemplates.Example());
+
+    public RoomPlan Plan => History.Current;
+
+    public PlanModel Model { get; private set; } = PlanModel.Create(PlanTemplates.Example(), library);
+
+    public PlanSelection Selection { get; private set; } = new();
+
+    /// <summary>The first end of a pipe run while the user chooses the second one.</summary>
+    public PlanTarget? ConnectFrom { get; private set; }
+
+    /// <summary>The plan or the selection has changed.</summary>
+    public event Action? Changed;
+
+    /// <summary>Another plan was opened.</summary>
+    public event Action? Opened;
+
+    /// <summary>A change was not possible; the text is for the user.</summary>
+    public event Action<string>? Refused;
+
+    public void Open(RoomPlan plan, string? file)
+    {
+        History = new PlanHistory(plan, file);
+        Selection = new PlanSelection();
+        ConnectFrom = null;
+        Model = PlanModel.Create(plan, Library);
+        Opened?.Invoke();
+        Changed?.Invoke();
+    }
+
+    public void Change(RoomPlan plan, PlanSelection? selection = null)
+    {
+        History.Change(plan);
+        Selection = selection ?? Selection;
+        Refresh();
+    }
+
+    public void Undo()
+    {
+        History.Undo();
+        Refresh();
+    }
+
+    public void Redo()
+    {
+        History.Redo();
+        Refresh();
+    }
+
+    public void Saved(string file)
+    {
+        History.Saved(file);
+        Changed?.Invoke();
+    }
+
+    public void Select(PlanSelection selection)
+    {
+        if (selection != Selection)
+        {
+            Selection = selection;
+            Changed?.Invoke();
+        }
+    }
+
+    public void StartConnection(PlanTarget from)
+    {
+        ConnectFrom = from;
+        Changed?.Invoke();
+    }
+
+    public void CancelConnection()
+    {
+        if (ConnectFrom is not null)
+        {
+            ConnectFrom = null;
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>A click on something in a view: selects it, or starts or finishes a connection.</summary>
+    public void Pick(object picked, Vec3 point)
+    {
+        PlanTarget? target = picked switch
+        {
+            PortTarget port => port,
+            PlanSelection { Route: int id, Section: int section } when Plan.FindRoute(id) is { } route => new PipeTarget(id, section, TeePosition(route, section, point)),
+            _ => null
+        };
+        if (ConnectFrom is { } from)
+        {
+            if (target is not null && target != from)
+            {
+                Connect(from, target);
+            }
+        }
+        else if (target is PortTarget port)
+        {
+            PipeRoute? connected = Plan.Routes.FirstOrDefault(r => IsAt(r.Start, port) || IsAt(r.End, port));
+            if (connected is null)
+            {
+                StartConnection(port);
+            }
+            else
+            {
+                Select(new PlanSelection(Route: connected.Id, Section: 0));
+            }
+        }
+        else if (picked is PlanSelection selection)
+        {
+            Select(selection);
+        }
+    }
+
+    /// <summary>The clicked place, or the middle of a section that a drawing shows from its end.</summary>
+    private static double TeePosition(PipeRoute route, int section, Vec3 point)
+    {
+        int axis = route.Axis(section);
+        double place = double.IsNaN(point[axis]) ? (route.Points[section][axis] + route.Points[section + 1][axis]) / 2 : point[axis];
+        return Math.Round(place / 10) * 10;
+    }
+
+    private static bool IsAt(RouteEnd end, PortTarget port) => end is PortEnd p && p.Device == port.Device && p.Port == port.Port;
+
+    private void Connect(PlanTarget from, PlanTarget to)
+    {
+        try
+        {
+            RoomPlan plan = PlanEditor.Connect(Plan, from, to);
+            ConnectFrom = null;
+            Change(plan, new PlanSelection(Route: plan.Routes[^1].Id, Section: 0));
+        }
+        catch (PlanException exception)
+        {
+            Refused?.Invoke(exception.Message);
+        }
+    }
+
+    private void Refresh()
+    {
+        // An undo step can remove what is selected.
+        if (Selection.Device is int device && Plan.FindDevice(device) is null
+            || Selection.Route is int id && Plan.FindRoute(id) is null)
+        {
+            Selection = new PlanSelection();
+        }
+        else if (Selection.Route is int run)
+        {
+            PipeRoute route = Plan.FindRoute(run)!;
+            Selection = Selection with
+            {
+                Section = Math.Clamp(Selection.Section ?? 0, 0, route.SectionCount - 1),
+                Part = Selection.Part < route.Parts.Count ? Selection.Part : null
+            };
+        }
+
+        ConnectFrom = null;
+        Model = PlanModel.Create(Plan, Library);
+        Changed?.Invoke();
+    }
+}

@@ -1,0 +1,26 @@
+using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Parts;
+
+namespace AnWaPipe.Core.Rooms;
+
+/// <summary>The parts of the library that the plan inserts itself, and the ones that the user can put into a pipe.</summary>
+public static class PlanParts
+{
+    public const string Pipe = "AS0050.P10";
+    public const string Elbow = "AS0403.000.050";
+    public const string Tee = "AS0502.000.050";
+    public const string Adapter112 = "AS0302.050.050";
+    public const string Adapter2 = "AS0302.050.063";
+
+    /// <summary>The parts that fit into a straight 50 mm pipe or around it.</summary>
+    public static IReadOnlyList<Part> Insertable(PartLibrary library)
+    {
+        double diameter = library[Pipe]["pipeDiameter"];
+        return [.. library.Parts.Where(p => p.Id != Tee && p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
+    }
+
+    /// <summary>True for a part with a socket at both ends; the pipe is cut there. Other parts sit around the pipe.</summary>
+    public static bool SplitsPipe(Part part) =>
+        part.Connections.Any(c => c.Type == ConnectionType.Socket && c.Direction == Vec3.UnitX)
+        && part.Connections.Any(c => c.Type == ConnectionType.Socket && c.Direction == -Vec3.UnitX);
+}

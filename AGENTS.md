@@ -37,6 +37,7 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
+- Tick the finished items of the milestone in `docs/CONCEPT.md` in the same commit as the work.
 - Tests that need SolidCraft are skipped by default. Run them with the environment variable `ANWAPIPE_INTEGRATION=1` after every change to `AnWaPipe.Core/SolidCraft`, and look at the drawing.
 - After a change to part dimensions or `PartModel`, write the shipped meshes again: `dotnet run --project src/AnWaPipe.ModelBuilder -- models src/AnWaPipe.Core/Data/Models`. A test compares the meshes with the dimensions.
 
@@ -48,6 +49,11 @@ dotnet format --verify-no-changes
 - Every version that gets an installer is tagged, also a patch version, because the installer is built from the tag.
 - Installing or uninstalling the MSI changes the machine; the user does it. Check the MSI read-only and start the program from an extracted copy (`msiexec /a`).
 - After a change to the shipped packages, update `THIRD-PARTY-NOTICES.txt`.
+
+## GitHub Release
+
+- Every minor or major version (`X.Y.0`) gets a GitHub release for its tag, with its `CHANGELOG.md` section, the MSI and the `.sha256` file, as `docs/DEPLOYMENT.md` describes. A patch version gets one only with the user's explicit approval for that version.
+- The repository is public and under the MIT License. Before a push, check that it contains no private data and no material of the shop.
 
 ## SolidCraft
 

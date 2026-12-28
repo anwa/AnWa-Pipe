@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Windows;
 
@@ -10,23 +11,25 @@ using HelixToolkit.SharpDX;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Main window with the parts library and the example pipe run.</summary>
+/// <summary>Main window with the planning, the parts library and the example pipe run.</summary>
 public partial class MainWindow : ChromeWindow
 {
     private readonly ThemeService _themes;
     private readonly DefaultEffectsManager _effects = new();
 
-    public MainWindow(ThemeService themes, PartLibrary library)
+    public MainWindow(ThemeService themes, PartLibrary library, PlanSession session)
     {
         _themes = themes;
         InitializeComponent();
         Subtitle = $"v{Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}";
 
+        Planning.View.Start(_effects);
         Library.View.Start(_effects);
         Example.View.Start(_effects);
         ApplyTheme(_themes.IsDark);
         _themes.EffectiveThemeChanged += OnEffectiveThemeChanged;
 
+        Planning.Show(session);
         Library.Show(library);
         try
         {
@@ -39,8 +42,16 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // After a change of the language the plan stays open in the new main window.
+        e.Cancel = ReferenceEquals(Application.Current.MainWindow, this) && !Planning.ConfirmDiscard();
+        base.OnClosing(e);
+    }
+
     protected override void OnClosed(EventArgs e)
     {
+        Planning.Stop();
         Example.Stop();
         _themes.EffectiveThemeChanged -= OnEffectiveThemeChanged;
         _effects.Dispose();
@@ -51,6 +62,7 @@ public partial class MainWindow : ChromeWindow
 
     private void ApplyTheme(bool dark)
     {
+        Planning.ApplyTheme(dark);
         Library.View.ApplyTheme(dark);
         Example.View.ApplyTheme(dark);
     }

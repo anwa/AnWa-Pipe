@@ -18,6 +18,8 @@ public sealed record PlacedFitting(Part Fitting, Placement Placement)
 }
 
 /// <summary>A pipe between the sockets of two fittings; its local X axis runs from the start to the end.</summary>
+/// <param name="StartFitting">Index of the fitting at the start, or -1 at a device.</param>
+/// <param name="EndFitting">Index of the fitting at the end, or -1 at a device.</param>
 public sealed record PlacedPipe(Part Pipe, CutLength Length, Placement Placement, int StartFitting, int EndFitting);
 
 /// <summary>Fittings connected by pipes. Every new fitting is placed at the end of a pipe that starts at an existing one.</summary>

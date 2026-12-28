@@ -20,7 +20,7 @@
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-          <TextBlock Text="{w:Text 'A fixed example. Planning your own pipes follows with a later version.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+          <TextBlock Text="{w:Text 'A fixed example for the drawing. Drawings of your own plans follow with a later version.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
           <Border Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,0,0,12" x:Name="Unconfirmed">
             <TextBlock Text="{w:Text 'A dimension that decides the cut length is not confirmed. Measure a sample before cutting pipes.'}" TextWrapping="Wrap" />
           </Border>

@@ -1,0 +1,465 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+
+using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Rooms;
+
+namespace AnWaPipe.Windows;
+
+public enum PlanDirection
+{
+    /// <summary>The floor plan: X to the right, Y upwards.</summary>
+    Top,
+
+    /// <summary>From the front wall: X to the right, Z upwards.</summary>
+    Front,
+
+    /// <summary>From the right wall: Y to the right, Z upwards.</summary>
+    Side
+}
+
+/// <summary>
+/// A view of the plan at right angles in which devices, sections and parts are moved with the mouse. A movement is
+/// previewed here and becomes one step of the plan when the button is released.
+/// </summary>
+public sealed class PlanDrawing : FrameworkElement
+{
+    private const double Margins = 34;
+    private const double Snap = 10;
+
+    private PlanSession? _session;
+    private RoomPlan? _preview;
+    private Drag? _drag;
+    private PlanDirection _direction;
+
+    public PlanDrawing()
+    {
+        ClipToBounds = true;
+        Focusable = true;
+    }
+
+    public PlanDirection Direction
+    {
+        get => _direction;
+        set
+        {
+            _direction = value;
+            InvalidateVisual();
+        }
+    }
+
+    private int U => Direction == PlanDirection.Side ? 1 : 0;
+
+    private int V => Direction == PlanDirection.Top ? 1 : 2;
+
+    private double Scale
+    {
+        get
+        {
+            Vec3 size = _session!.Plan.Room.Bounds.Max;
+            return Math.Max(0.001, Math.Min((ActualWidth - (2 * Margins)) / size[U], (ActualHeight - (2 * Margins)) / size[V]));
+        }
+    }
+
+    public void Show(PlanSession session)
+    {
+        _session = session;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext drawing)
+    {
+        drawing.DrawRectangle(Resource("AnWaSoft.Brush.PanelBackground"), null, new Rect(RenderSize));
+        if (_session is null || ActualWidth < 2 * Margins || ActualHeight < 2 * Margins)
+        {
+            return;
+        }
+
+        RoomPlan plan = _preview ?? _session.Plan;
+        DrawRoom(drawing, plan.Room);
+        foreach (Device device in ByDepth(plan.Devices))
+        {
+            DrawDevice(drawing, device);
+        }
+
+        foreach (PipeRoute route in plan.Routes)
+        {
+            DrawRoute(drawing, route);
+        }
+
+        foreach (Device device in plan.Devices)
+        {
+            DrawPorts(drawing, plan, device);
+            DrawName(drawing, device);
+        }
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        if (_session is null)
+        {
+            return;
+        }
+
+        Focus();
+        Point point = e.GetPosition(this);
+        if (Find(point) is not { } picked)
+        {
+            _session.Select(new PlanSelection());
+            return;
+        }
+
+        bool connecting = _session.ConnectFrom is not null;
+        _session.Pick(picked, ToRoom(point));
+        if (!connecting && picked is PlanSelection selection)
+        {
+            _drag = new Drag(point, _session.Plan, selection);
+            CaptureMouse();
+        }
+
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (_session is null)
+        {
+            return;
+        }
+
+        Point point = e.GetPosition(this);
+        if (_drag is null)
+        {
+            Cursor = Find(point) switch
+            {
+                PortTarget => Cursors.Hand,
+                PlanSelection when _session.ConnectFrom is not null => Cursors.Hand,
+                PlanSelection => Cursors.SizeAll,
+                _ => Cursors.Arrow
+            };
+            return;
+        }
+
+        // A few pixels are still a click.
+        if (_preview is null && (point - _drag.Start).Length < 4)
+        {
+            return;
+        }
+
+        double scale = Scale;
+        _preview = Move(_drag, (point.X - _drag.Start.X) / scale, (_drag.Start.Y - point.Y) / scale);
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        RoomPlan? moved = _preview;
+        ReleaseMouseCapture();
+        if (moved is not null)
+        {
+            _session!.Change(moved);
+        }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        _drag = null;
+        _preview = null;
+        InvalidateVisual();
+    }
+
+    private RoomPlan Move(Drag drag, double du, double dv)
+    {
+        RoomPlan plan = drag.Plan;
+        static double Rounded(double value) => Math.Round(value / Snap) * Snap;
+        if (drag.Selection.Device is int id)
+        {
+            Device device = plan.FindDevice(id)!;
+            Vec3 position = device.Position.With(U, Rounded(device.Position[U] + du)).With(V, Rounded(device.Position[V] + dv));
+
+            // Devices stay in the room and stop at its walls.
+            Vec3 toMin = device.Bounds.Min - device.Position;
+            Vec3 toMax = device.Bounds.Max - device.Position;
+            foreach (int axis in new[] { U, V })
+            {
+                double most = plan.Room.Bounds.Max[axis] - toMax[axis];
+                position = position.With(axis, Math.Max(-toMin[axis], Math.Min(most, position[axis])));
+            }
+
+            return position == device.Position ? plan : PlanEditor.Update(plan, device with { Position = position });
+        }
+
+        if (drag.Selection is not { Route: int run, Section: int section })
+        {
+            return plan;
+        }
+
+        PipeRoute route = plan.FindRoute(run)!;
+        if (drag.Selection.Part is int index)
+        {
+            InlinePart part = route.Parts[index];
+            int along = route.Axis(part.Section);
+            double a = route.Points[part.Section][along];
+            double b = route.Points[part.Section + 1][along];
+            double delta = along == U ? du : along == V ? dv : 0;
+            return PlanEditor.UpdatePart(plan, run, index, part with { Coordinate = Math.Clamp(Rounded(part.Coordinate + delta), Math.Min(a, b), Math.Max(a, b)) });
+        }
+
+        foreach ((int axis, double delta) in new[] { (U, du), (V, dv) })
+        {
+            // A movement can merge sections; the rest of it then belongs to another section.
+            if (plan.FindRoute(run) is { } current && section < current.SectionCount && PlanEditor.CanMove(plan, current, section, axis))
+            {
+                plan = PlanEditor.MoveSection(plan, run, section, axis, Rounded(route.Points[section][axis] + delta));
+            }
+        }
+
+        return plan;
+    }
+
+    private object? Find(Point point)
+    {
+        RoomPlan plan = _session!.Plan;
+        for (int d = plan.Devices.Count - 1; d >= 0; d--)
+        {
+            Device device = plan.Devices[d];
+            for (int port = 0; port < device.Ports.Count; port++)
+            {
+                if ((PortMark(device, port) - point).Length <= 9 && !PlanEditor.IsConnected(plan, device.Id, port))
+                {
+                    return new PortTarget(device.Id, port);
+                }
+            }
+        }
+
+        foreach (PipeRoute route in plan.Routes)
+        {
+            for (int i = 0; i < route.Parts.Count; i++)
+            {
+                if (route.Parts[i].Section < route.SectionCount && (ToScreen(route.PointAt(route.Parts[i].Section, route.Parts[i].Coordinate)) - point).Length <= 11)
+                {
+                    return new PlanSelection(Route: route.Id, Section: route.Parts[i].Section, Part: i);
+                }
+            }
+        }
+
+        (PlanSelection Selection, double Distance)? nearest = null;
+        double reach = Math.Max(7, 25 * Scale);
+        foreach (PipeRoute route in plan.Routes)
+        {
+            for (int section = 0; section < route.SectionCount; section++)
+            {
+                double distance = Distance(point, ToScreen(route.Points[section]), ToScreen(route.Points[section + 1]));
+
+                // In front of another one, the section that is selected already keeps the mouse.
+                bool selected = _session.Selection.Route == route.Id && _session.Selection.Section == section;
+                distance -= selected ? 3 : 0;
+                if (distance <= reach && (nearest is null || distance < nearest.Value.Distance))
+                {
+                    nearest = (new PlanSelection(Route: route.Id, Section: section), distance);
+                }
+            }
+        }
+
+        if (nearest is { } found)
+        {
+            return found.Selection;
+        }
+
+        Device? hit = ByDepth(plan.Devices).LastOrDefault(d => Area(d.Bounds).Contains(point));
+        return hit is null ? null : new PlanSelection(Device: hit.Id);
+    }
+
+    /// <summary>Devices in the order from the back to the front.</summary>
+    private IEnumerable<Device> ByDepth(IEnumerable<Device> devices) => Direction switch
+    {
+        PlanDirection.Top => devices.OrderBy(d => d.Bounds.Max.Z),
+        PlanDirection.Front => devices.OrderByDescending(d => d.Bounds.Min.Y),
+        _ => devices.OrderBy(d => d.Bounds.Max.X)
+    };
+
+    private void DrawRoom(DrawingContext drawing, Room room)
+    {
+        Brush text = Resource("AnWaSoft.Brush.TextMuted");
+        var grid = new Pen(Resource("AnWaSoft.Brush.RowAlternate"), 1);
+        Vec3 size = room.Bounds.Max;
+        for (double u = 500; u < size[U]; u += 500)
+        {
+            drawing.DrawLine(grid, ToScreen(u, 0), ToScreen(u, size[V]));
+        }
+
+        for (double v = 500; v < size[V]; v += 500)
+        {
+            drawing.DrawLine(grid, ToScreen(0, v), ToScreen(size[U], v));
+        }
+
+        drawing.DrawRectangle(null, new Pen(text, 3), new Rect(ToScreen(0, 0), ToScreen(size[U], size[V])));
+        var gap = new Pen(Resource("AnWaSoft.Brush.Accent"), 5);
+        foreach (Opening opening in room.Openings)
+        {
+            (Vec3 low, Vec3 high) = opening.Corners(room);
+            Point a = ToScreen(low);
+            Point b = ToScreen(high);
+            if (Math.Abs(a.X - b.X) < 0.5 || Math.Abs(a.Y - b.Y) < 0.5)
+            {
+                drawing.DrawLine(gap, a, b);
+            }
+            else
+            {
+                drawing.DrawRectangle(null, new Pen(Resource("AnWaSoft.Brush.Accent"), 1) { DashStyle = DashStyles.Dash }, new Rect(a, b));
+            }
+        }
+
+        string[] axes = ["X", "Y", "Z"];
+        FormattedText width = Text($"{axes[U]}  {size[U].ToString("0.#", L.Culture)} mm", text);
+        FormattedText height = Text($"{axes[V]}  {size[V].ToString("0.#", L.Culture)} mm", text);
+        Point corner = ToScreen(0, 0);
+        drawing.DrawText(width, new Point(ToScreen(size[U] / 2, 0).X - (width.Width / 2), corner.Y + 8));
+        Point side = ToScreen(size[U], size[V] / 2) + new Vector(8, 0);
+        drawing.PushTransform(new RotateTransform(-90, side.X, side.Y));
+        drawing.DrawText(height, new Point(side.X - (height.Width / 2), side.Y));
+        drawing.Pop();
+    }
+
+    private void DrawDevice(DrawingContext drawing, Device device)
+    {
+        bool selected = _session!.Selection.Device == device.Id;
+        bool free = device.Shape == DeviceShape.FreeSpace;
+        Brush fill = new SolidColorBrush(free ? Color.FromArgb(0x30, 0xD9, 0x82, 0x2B) : Color.FromArgb(0x90, 0x7F, 0x9C, 0xBF));
+        var pen = new Pen(selected ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.TextMuted"), selected ? 2.5 : 1);
+        if (free)
+        {
+            pen.DashStyle = DashStyles.Dash;
+        }
+
+        Rect area = Area(device.Bounds);
+        if (device.Shape == DeviceShape.Cylinder && Direction == PlanDirection.Top)
+        {
+            double radius = Math.Min(area.Width, area.Height) / 2;
+            drawing.DrawEllipse(fill, pen, area.Location + ((area.BottomRight - area.TopLeft) / 2), radius, radius);
+        }
+        else
+        {
+            drawing.DrawRectangle(fill, pen, area);
+        }
+
+    }
+
+    /// <summary>The name lies on a light plate above everything else.</summary>
+    private void DrawName(DrawingContext drawing, Device device)
+    {
+        Rect area = Area(device.Bounds);
+        FormattedText name = Text(device.Name, (Brush)FindResource("MaterialDesign.Brush.Foreground"));
+        double x = Math.Clamp(area.X + ((area.Width - name.Width) / 2), 2, Math.Max(2, ActualWidth - name.Width - 2));
+        double y = area.Height > name.Height + 4 ? area.Y + ((area.Height - name.Height) / 2) : area.Y - name.Height - 2;
+        drawing.PushOpacity(0.8);
+        drawing.DrawRoundedRectangle(Resource("AnWaSoft.Brush.PanelBackground"), null, new Rect(x - 3, y - 1, name.Width + 6, name.Height + 2), 3, 3);
+        drawing.Pop();
+        drawing.DrawText(name, new Point(x, y));
+    }
+
+    private void DrawPorts(DrawingContext drawing, RoomPlan plan, Device device)
+    {
+        for (int port = 0; port < device.Ports.Count; port++)
+        {
+            if (PlanEditor.IsConnected(plan, device.Id, port))
+            {
+                continue;
+            }
+
+            Point mark = PortMark(device, port);
+            bool active = _session!.ConnectFrom == new PortTarget(device.Id, port);
+            Brush brush = active ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Status.Ok");
+            drawing.DrawLine(new Pen(brush, 3), ToScreen(device.PortPoint(port)), mark);
+            drawing.DrawEllipse(brush, new Pen(Brushes.White, 1.5), mark, 6, 6);
+        }
+    }
+
+    private void DrawRoute(DrawingContext drawing, PipeRoute route)
+    {
+        PlanSelection selection = _session!.Selection;
+        double thickness = Math.Max(4, 50 * Scale);
+        for (int section = 0; section < route.SectionCount; section++)
+        {
+            Point a = ToScreen(route.Points[section]);
+            Point b = ToScreen(route.Points[section + 1]);
+            bool wrong = _preview is null && _session.Model.Problems.Any(p => p.IsError && p.Route == route.Id && (p.Section is null || p.Section == section));
+            bool selected = selection.Route == route.Id && selection.Section == section;
+            Brush brush = wrong ? Resource("AnWaSoft.Brush.Status.Error")
+                : selected ? Resource("AnWaSoft.Brush.Accent")
+                : selection.Route == route.Id ? new SolidColorBrush(Color.FromRgb(0xA8, 0x7A, 0x3A))
+                : Resource("AnWaSoft.Brush.TextMuted");
+            if ((b - a).Length < 1)
+            {
+                drawing.DrawEllipse(brush, new Pen(Brushes.White, 1), a, thickness * 0.75, thickness * 0.75);
+            }
+            else
+            {
+                drawing.DrawLine(new Pen(brush, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, a, b);
+            }
+        }
+
+        for (int i = 0; i < route.Parts.Count; i++)
+        {
+            InlinePart part = route.Parts[i];
+            if (part.Section >= route.SectionCount)
+            {
+                continue;
+            }
+
+            Point centre = ToScreen(route.PointAt(part.Section, part.Coordinate));
+            bool selected = selection.Route == route.Id && selection.Part == i;
+            drawing.DrawRectangle(
+                selected ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Primary"),
+                new Pen(Brushes.White, 1.5),
+                new Rect(centre.X - 8, centre.Y - 8, 16, 16));
+        }
+    }
+
+    private Point PortMark(Device device, int port)
+    {
+        Vec3 direction = device.PortDirection(port);
+        Point start = ToScreen(device.PortPoint(port));
+        return start + new Vector(direction[U] * 14, -direction[V] * 14);
+    }
+
+    private Point ToScreen(Vec3 point) => ToScreen(point[U], point[V]);
+
+    private Point ToScreen(double u, double v)
+    {
+        Vec3 size = _session!.Plan.Room.Bounds.Max;
+        double scale = Scale;
+        return new Point(((ActualWidth - (size[U] * scale)) / 2) + (u * scale), ((ActualHeight + (size[V] * scale)) / 2) - (v * scale));
+    }
+
+    /// <summary>A place in the drawing; its depth is not a number.</summary>
+    private Vec3 ToRoom(Point point)
+    {
+        Point zero = ToScreen(0, 0);
+        double scale = Scale;
+        return new Vec3(double.NaN, double.NaN, double.NaN).With(U, (point.X - zero.X) / scale).With(V, (zero.Y - point.Y) / scale);
+    }
+
+    private Rect Area(Box3 box) => new(ToScreen(box.Min), ToScreen(box.Max));
+
+    private static double Distance(Point point, Point a, Point b)
+    {
+        Vector line = b - a;
+        double part = line.LengthSquared < 1e-6 ? 0 : Math.Clamp((point - a) * line / line.LengthSquared, 0, 1);
+        return (point - (a + (line * part))).Length;
+    }
+
+    private FormattedText Text(string text, Brush brush) =>
+        new(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+    private Brush Resource(string key) => (Brush)FindResource(key);
+
+    private sealed record Drag(Point Start, RoomPlan Plan, PlanSelection Selection);
+}

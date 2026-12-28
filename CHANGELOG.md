@@ -2,6 +2,15 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.2.3 (2026-12-28)
+
+- New: Planning page for the technical room with 3D view, floor plan and views from the front and the right. A room with doors and openings, and placeholder devices (pump, filter, UV lamp, electrolysis cell, wall passage, free space) with adjustable sizes and connections.
+- New: Pipe runs. Two clicks on connections, or on a connection and a pipe, propose a course; sections are moved with the mouse or by number and can be led around something. Elbows, tees and thread adapters are placed automatically and every pipe has its cut length.
+- New: Ball valves, check valves, unions and other parts are inserted into a pipe and moved along it.
+- New: Problems are listed: sections that are too short, with the missing length, parts without room, overlapping devices, and pipes outside the room or through a device.
+- New: Parts list of the plan, undo and redo, and plan files (`.anwapipe`). An example room opens at the start.
+- Changed: AnWa-Pipe is published under the MIT License instead of the GPL.
+
 ## v0.2.2 (2026-12-28)
 
 - Fixed: Started at the end of the setup, the window opened behind the setup and other windows. It now comes to the front.
