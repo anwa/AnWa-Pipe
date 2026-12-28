@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>AnWaPipe.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Meshes of the library parts for the 3D view, written by AnWaPipe.ModelBuilder. -->
+    <None Update="Data\Models\*.stl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- German texts, looked up by their English source text. -->
+    <EmbeddedResource Include="Localization\de.json" LogicalName="AnWaPipe.Core.Localization.de.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AnWaPipe.Core.Tests" />
+  </ItemGroup>
+</Project>

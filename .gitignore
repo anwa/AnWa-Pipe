@@ -417,8 +417,6 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# Generated reports
-AnWa-Solar-Report.md
 
-# Build output of tools/Build-Installer.ps1
+# Build output of tools/Build-Installer.ps1 and drawings created for trials
 dist/

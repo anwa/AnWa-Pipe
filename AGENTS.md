@@ -21,3 +21,26 @@ AnWa-Pipe is a Windows desktop tool for planning the PVC-U pipework of a swimmin
 - Lengths are in millimetres. Shop dimensions are non-binding: a value that is assumed or doubtful is marked as unconfirmed in the data and shown as such to the user.
 - Cut lengths have exactly one owner in Core. The 3D view, the bill of materials and the SolidCraft export use its result.
 - Product photos, drawings and texts of the shop are not copied into the repository.
+
+## Version
+
+- The single version source is `<Version>` in `Directory.Build.props` (`x.y.z`, without `v`); no other file holds an independent version.
+
+## Checks
+
+Run before every commit that changes code:
+
+```text
+dotnet build -warnaserror
+dotnet test
+dotnet format --verify-no-changes
+```
+
+- Tests that need SolidCraft are skipped by default. Run them with the environment variable `ANWAPIPE_INTEGRATION=1` after every change to `AnWaPipe.Core/SolidCraft`, and look at the drawing.
+- After a change to part dimensions or `PartModel`, write the shipped meshes again: `dotnet run --project src/AnWaPipe.ModelBuilder -- models src/AnWaPipe.Core/Data/Models`. A test compares the meshes with the dimensions.
+
+## SolidCraft
+
+- `AnWaPipe.Core/SolidCraft` is the only place that calls SolidCraft, always through `solidcraft-cli`.
+- Group its parts list by `definition`. Grouped by article number, pipes with different cut lengths become one line.
+- SolidCraft assigns new ids in every run; read them from the results, never store them.
