@@ -12,7 +12,7 @@ Noch nicht enthalten: Stückliste mit Preisen, Zuschnittliste und Zeichnungen ei
 
 ## Installation
 
-Die Datei `AnWaPipe-Setup-X.Y.Z.msi` installiert das Programm für alle Benutzer nach `C:\Program Files\AnWa-Pipe`. .NET ist enthalten. Eine neuere Version ersetzt die installierte, die Einstellungen bleiben erhalten. [SolidCraft](https://github.com/tangency-labs/solidcraft) wird nur zum Erzeugen von Zeichnungen gebraucht.
+Die Datei `AnWaPipe-Setup-X.Y.Z.msi` aus den [Releases](https://github.com/anwa/AnWa-Pipe/releases) installiert das Programm für alle Benutzer nach `C:\Program Files\AnWa-Pipe`. .NET ist enthalten. Eine neuere Version ersetzt die installierte, die Einstellungen bleiben erhalten. [SolidCraft](https://github.com/tangency-labs/solidcraft) wird nur zum Erzeugen von Zeichnungen gebraucht.
 
 ## Bauen
 

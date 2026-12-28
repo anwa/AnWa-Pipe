@@ -12,7 +12,7 @@ Not included yet: a priced bill of materials, a cutting list and drawings of you
 
 ## Installation
 
-The MSI `AnWaPipe-Setup-X.Y.Z.msi` installs the application for all users into `C:\Program Files\AnWa-Pipe`. It contains .NET. A newer version replaces the installed one, and settings are kept. [SolidCraft](https://github.com/tangency-labs/solidcraft) is only needed to create drawings.
+The MSI `AnWaPipe-Setup-X.Y.Z.msi` from the [releases](https://github.com/anwa/AnWa-Pipe/releases) installs the application for all users into `C:\Program Files\AnWa-Pipe`. It contains .NET. A newer version replaces the installed one, and settings are kept. [SolidCraft](https://github.com/tangency-labs/solidcraft) is only needed to create drawings.
 
 ## Build
 

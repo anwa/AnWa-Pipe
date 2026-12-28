@@ -2,6 +2,14 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.3.0 (2026-12-28)
+
+First public release. It completes the planning of the technical room (milestone M3) that was introduced with v0.2.3:
+
+- A room with doors, openings and adjustable placeholder devices, shown in 3D, as a floor plan and from two sides.
+- Pipe runs with a proposed course, automatic elbows, tees and thread adapters, and a cut length for every pipe.
+- Known limits: only 50 mm pipes, no check for collisions between pipes, no prices or cutting list for your own plans. Dimensions of devices and some fittings are assumptions; measure samples before cutting pipes.
+
 ## v0.2.3 (2026-12-28)
 
 - New: Planning page for the technical room with 3D view, floor plan and views from the front and the right. A room with doors and openings, and placeholder devices (pump, filter, UV lamp, electrolysis cell, wall passage, free space) with adjustable sizes and connections.

@@ -189,7 +189,7 @@ Ergebnis: Bibliothek in 3D durchblättern
 - [x] Bibliothek mit Suche, Kategorien, Preisen und Shop-Links
 - [x] Installer (vorgezogen aus M9, v0.2.1)
 
-### M3 – Technikraum planen
+### M3 – Technikraum planen (abgeschlossen, v0.3.0)
 
 Ergebnis: Technikraum in 3D planen
 
