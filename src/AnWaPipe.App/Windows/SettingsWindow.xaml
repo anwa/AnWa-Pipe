@@ -4,7 +4,7 @@
                  xmlns:aw="https://anwa-soft.de/design/wpf"
                  xmlns:w="clr-namespace:AnWaPipe.Windows"
                  Title="{w:Text 'Settings'}"
-                 Width="440"
+                 Width="520"
                  SizeToContent="Height"
                  WindowStartupLocation="CenterOwner"
                  Style="{StaticResource AnWaSoft.Dialog}">
@@ -19,7 +19,13 @@
       <TextBlock Text="{w:Text 'Language'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
       <ComboBox x:Name="LanguageBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Language'}" />
       <TextBlock Text="{w:Text 'Theme'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
-      <ComboBox x:Name="ThemeBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,0" AutomationProperties.Name="{w:Text 'Theme'}" />
+      <ComboBox x:Name="ThemeBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Theme'}" />
+      <TextBlock Text="{w:Text 'Planning with Claude'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
+      <TextBlock Text="{w:Text 'Run this command once in a terminal. Claude Code can then read and change saved plans, and an open plan shows the changes at once.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,4" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{w:Text 'Copy'}" Click="OnCopy" Margin="8,0,0,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <TextBox x:Name="Command" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" AutomationProperties.Name="{w:Text 'Command'}" />
+      </DockPanel>
     </StackPanel>
   </DockPanel>
 </aw:ChromeWindow>

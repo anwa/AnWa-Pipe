@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>AnWa-Pipe</AssemblyName>
     <RootNamespace>AnWaPipe</RootNamespace>
+    <StartupObject>AnWaPipe.Program</StartupObject>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -26,5 +27,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />
+    <ProjectReference Include="..\AnWaPipe.Mcp\AnWaPipe.Mcp.csproj" />
   </ItemGroup>
 </Project>

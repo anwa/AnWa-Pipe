@@ -6,6 +6,8 @@
     <!-- 3D view (MIT). -->
     <PackageVersion Include="HelixToolkit.Wpf.SharpDX" Version="3.1.2" />
     <PackageVersion Include="MaterialDesignThemes" Version="5.4.0" />
+    <!-- Official MCP SDK for the server that Claude uses (Apache License 2.0). -->
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />

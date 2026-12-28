@@ -12,7 +12,7 @@ internal static class RouteFinder
     internal const double Clearance = 32;
 
     /// <summary>Two 90° elbows of 58 mm each need this distance between their axes.</summary>
-    private const double ShortestSection = 116;
+    internal const double ShortestSection = 116;
 
     private static readonly Vec3 s_clearance = new(Clearance, Clearance, Clearance);
     private const double CornerCost = 300;

@@ -1,0 +1,62 @@
+<aw:ChromeWindow x:Class="AnWaPipe.Windows.AutoWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:aw="https://anwa-soft.de/design/wpf"
+                 xmlns:w="clr-namespace:AnWaPipe.Windows"
+                 Title="{w:Text 'Lay pipes automatically'}"
+                 Width="1120"
+                 Height="740"
+                 MinWidth="860"
+                 MinHeight="560"
+                 WindowStartupLocation="CenterOwner"
+                 ResizeMode="CanResize"
+                 Style="{StaticResource AnWaSoft.Dialog}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.DialogButtonBar}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="{w:Text 'Cancel'}" IsCancel="True" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+          <Button x:Name="Accept" Content="{w:Text 'Use this variant'}" IsDefault="True" IsEnabled="False" Click="OnAccept" MinWidth="96" Style="{StaticResource MaterialDesignRaisedButton}" />
+        </StackPanel>
+        <TextBlock Text="{w:Text 'Undo brings the previous pipes back.'}" Style="{StaticResource AnWaSoft.Text.Muted}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="420" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <DockPanel Margin="24,16,16,12">
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="{w:Text 'The devices stay where they are. Skimmers, floor drains, pump, filter, treatment and inlets are connected in this order.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" />
+          <CheckBox x:Name="Keep" Content="{w:Text 'Keep existing pipe runs and add only what is missing'}" Margin="0,12,0,0" Checked="OnOption" Unchecked="OnOption" />
+          <CheckBox x:Name="ShutOffs" Content="{w:Text 'Ball valves at pump, filter and treatment'}" IsChecked="True" Margin="0,8,0,0" Checked="OnOption" Unchecked="OnOption" />
+          <CheckBox x:Name="Bypass" Content="{w:Text 'Bypass around UV lamp, heating and electrolysis'}" Margin="0,8,0,0" Checked="OnOption" Unchecked="OnOption" />
+          <ProgressBar x:Name="Progress" Maximum="1" Margin="0,14,0,0" AutomationProperties.Name="{w:Text 'Progress'}" />
+          <Border x:Name="Problem" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,12,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+        <ListBox x:Name="Variants" Margin="0,12,0,0" SelectionChanged="OnSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{w:Text 'Variants'}">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+              <Setter Property="Padding" Value="12,10" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource AnWaSoft.Text.CardTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Figures}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding Reason}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <w:PartScene x:Name="Scene" Grid.Column="1" />
+    </Grid>
+  </DockPanel>
+</aw:ChromeWindow>

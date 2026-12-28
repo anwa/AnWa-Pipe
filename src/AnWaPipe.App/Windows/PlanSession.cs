@@ -106,6 +106,14 @@ public sealed class PlanSession
         Refresh();
     }
 
+    /// <summary>Takes over a plan that another program has written to the open file, as one step that can be undone.</summary>
+    public void Reload(RoomPlan plan)
+    {
+        History.Change(plan);
+        History.Saved(History.File!);
+        Refresh();
+    }
+
     public void Saved(string file)
     {
         History.Saved(file);

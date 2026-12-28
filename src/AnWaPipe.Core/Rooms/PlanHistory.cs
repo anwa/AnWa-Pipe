@@ -19,6 +19,9 @@ public sealed class PlanHistory
 
     public string? File { get; private set; }
 
+    /// <summary>The plan as it is in the file.</summary>
+    public RoomPlan SavedPlan => _saved;
+
     public bool CanUndo => _undo.Count > 0;
 
     public bool CanRedo => _redo.Count > 0;

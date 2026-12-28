@@ -134,6 +134,13 @@ internal sealed class Collisions
             {
                 Body a = _bodies[i];
                 Body b = _bodies[j];
+
+                // Most pairs are far apart; this test is the cheapest one.
+                if (!a.Outside.Intersects(b.Outside, Tolerance))
+                {
+                    continue;
+                }
+
                 bool sameSection = a.Route == b.Route && a.Section == b.Section;
                 if (a.Fittings.Intersect(b.Fittings).Any(f => f >= 0)
                     || (sameSection && (a.IsAround != b.IsAround))

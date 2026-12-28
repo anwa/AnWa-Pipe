@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MCP server with the functions of the planning, started by AnWa-Pipe.exe with the argument mcp. -->
+  <PropertyGroup>
+    <RootNamespace>AnWaPipe.Mcp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AnWaPipe.Core.Tests" />
+  </ItemGroup>
+</Project>
