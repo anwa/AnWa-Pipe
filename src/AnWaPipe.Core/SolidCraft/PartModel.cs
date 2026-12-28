@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 
 using AnWaPipe.Core.Geometry;
@@ -5,64 +7,62 @@ using AnWaPipe.Core.Parts;
 
 namespace AnWaPipe.Core.SolidCraft;
 
-/// <summary>Builds the solid models of the parts from their dimensions.</summary>
+/// <summary>Turns the model of a part into SolidCraft commands.</summary>
 public static class PartModel
 {
-    public static IReadOnlyList<SolidCraftCommand> Create(Fitting fitting)
-    {
-        var commands = new List<SolidCraftCommand>();
-
-        // Outside first, then the bore, then the sockets, so that every cut goes through the finished outside.
-        AddArms("Outside", fitting.OuterDiameter, cut: false);
-        AddArms("Bore", fitting.BoreDiameter, cut: true);
-        for (int i = 0; i < fitting.Sockets.Count; i++)
-        {
-            Socket socket = fitting.Sockets[i];
-            commands.Add(Cylinder($"Socket {i + 1}", fitting.PipeDiameter, socket.SocketDepth, socket.Direction * socket.StopDistance, socket.Direction, "cut"));
-        }
-
-        return commands;
-
-        void AddArms(string name, double diameter, bool cut)
-        {
-            for (int i = 0; i < fitting.Sockets.Count; i++)
-            {
-                Socket socket = fitting.Sockets[i];
-                string operation = cut ? "cut" : i == 0 ? "new" : "join";
-                commands.Add(Cylinder($"{name} {i + 1}", diameter, socket.RimDistance, Vec3.Zero, socket.Direction, operation));
-            }
-
-            if (fitting.Kind == FittingKind.Elbow90)
-            {
-                // Rounds the outer corner where the two arms of an elbow meet.
-                commands.Add(new SolidCraftCommand("solid.sphere", new JsonObject
-                {
-                    ["name"] = $"{name} corner",
-                    ["diameter"] = diameter,
-                    ["center"] = Array(Vec3.Zero),
-                    ["operation"] = cut ? "cut" : "join"
-                }));
-            }
-        }
-    }
+    public static IReadOnlyList<SolidCraftCommand> Create(Part part) => [.. part.Model.Select(Command)];
 
     /// <summary>A pipe from the origin along the X axis.</summary>
-    public static IReadOnlyList<SolidCraftCommand> Create(Pipe pipe, double length) =>
-    [
-        Cylinder("Outside", pipe.OuterDiameter, length, Vec3.Zero, Vec3.UnitX, "new"),
-        Cylinder("Bore", pipe.InnerDiameter, length, Vec3.Zero, Vec3.UnitX, "cut")
-    ];
+    public static IReadOnlyList<SolidCraftCommand> Create(Part pipe, double length)
+    {
+        double outside = pipe["pipeDiameter"];
+        double inside = outside - (2 * pipe["wallThickness"]);
+        return
+        [
+            Command(new Round(false, Vec3.Zero, Vec3.UnitX, length, outside, outside), 0),
+            Command(new Round(true, Vec3.Zero, Vec3.UnitX, length, inside, inside), 1)
+        ];
+    }
+
+    /// <summary>Identifies a model, so that a mesh made from an older version is recognized.</summary>
+    public static string Fingerprint(IReadOnlyList<SolidCraftCommand> model) =>
+        "AnWa-Pipe " + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(SolidCraftCommand.ToScript(model))))[..32];
 
     internal static JsonArray Array(Vec3 vector) => [vector.X, vector.Y, vector.Z];
 
-    private static SolidCraftCommand Cylinder(string name, double diameter, double height, Vec3 start, Vec3 axis, string operation) =>
-        new("solid.cylinder", new JsonObject
+    private static SolidCraftCommand Command(Solid solid, int index)
+    {
+        (string id, JsonObject parameters) = solid switch
         {
-            ["name"] = name,
-            ["diameter"] = diameter,
-            ["height"] = height,
-            ["base"] = Array(start),
-            ["axis"] = Array(axis),
-            ["operation"] = operation
-        });
+            Round { Diameter: var start, EndDiameter: var end } round when start == end => ("solid.cylinder", Along(round)),
+            Round round => ("solid.cone", Cone(round)),
+            Ball ball => ("solid.sphere", new JsonObject { ["diameter"] = ball.Diameter, ["center"] = Array(ball.Centre) }),
+            Block block => ("solid.box", new JsonObject
+            {
+                ["length"] = block.Size.X,
+                ["width"] = block.Size.Y,
+                ["height"] = block.Size.Z,
+                ["center"] = Array(block.Centre)
+            }),
+            _ => throw new ArgumentException($"Unknown body {solid.GetType().Name}.", nameof(solid))
+        };
+        parameters["name"] = $"{(solid.Cut ? "Cut" : "Body")} {index + 1}";
+        parameters["operation"] = solid.Cut ? "cut" : index == 0 ? "new" : "join";
+        return new SolidCraftCommand(id, parameters);
+    }
+
+    private static JsonObject Along(Round round) => new()
+    {
+        ["diameter"] = round.Diameter,
+        ["height"] = round.Length,
+        ["base"] = Array(round.Start),
+        ["axis"] = Array(round.Axis)
+    };
+
+    private static JsonObject Cone(Round round)
+    {
+        JsonObject parameters = Along(round);
+        parameters["top_diameter"] = round.EndDiameter;
+        return parameters;
+    }
 }

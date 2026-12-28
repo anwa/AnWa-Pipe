@@ -13,7 +13,7 @@ public class PlanningTests
     public void CutLengthSubtractsTheStopDistancesOnly()
     {
         // Worked example of docs/CONCEPT.md: two elbows 500 mm apart.
-        Socket socket = ProofParts.Elbow.Sockets[0];
+        Connection socket = TestParts.Elbow.Connections[0];
 
         Assert.Equal(new CutLength(446, 384), CutLength.Between(500, socket, socket));
     }
@@ -21,7 +21,7 @@ public class PlanningTests
     [Fact]
     public void FittingsWithTouchingRimsAreTheShortestPossibleJoint()
     {
-        Socket socket = ProofParts.Elbow.Sockets[0];
+        Connection socket = TestParts.Elbow.Connections[0];
 
         Assert.Equal(new CutLength(62, 0), CutLength.Between(116, socket, socket));
         Assert.Throws<ArgumentOutOfRangeException>(() => CutLength.Between(115.9, socket, socket));
@@ -31,7 +31,7 @@ public class PlanningTests
     [Fact]
     public void PipesReachTheStopsOfBothFittings()
     {
-        PipeAssembly assembly = ProofAssembly.Create();
+        PipeAssembly assembly = ProofAssembly.Create(TestParts.Library);
 
         Assert.Equal([451, 651, 377], assembly.Pipes.Select(p => p.Length.Cut));
         foreach (PlacedPipe pipe in assembly.Pipes)
@@ -42,35 +42,35 @@ public class PlanningTests
         }
 
         static void AssertIsStop(PlacedFitting fitting, Vec3 point) =>
-            Assert.Contains(Enumerable.Range(0, fitting.Fitting.Sockets.Count), i => (fitting.StopPoint(i) - point).Length < 1e-6);
+            Assert.Contains(Enumerable.Range(0, fitting.Fitting.Connections.Count), i => (fitting.StopPoint(i) - point).Length < 1e-6);
     }
 
     [Fact]
     public void WrongConnectionsAreRefused()
     {
-        var assembly = new PipeAssembly(ProofParts.Elbow, s_straight);
+        var assembly = new PipeAssembly(TestParts.Elbow, s_straight);
 
-        Assert.Throws<ArgumentException>(() => assembly.Connect(0, 0, ProofParts.Pipe50, 500, ProofParts.Tee, 1, s_straight));
-        Assert.Throws<ArgumentException>(() => assembly.Connect(0, 0, new Pipe("x", "x", 63, 3), 500, ProofParts.Tee, 0, s_straight));
-        assembly.Connect(0, 0, ProofParts.Pipe50, 500, ProofParts.Tee, 0, s_straight);
-        Assert.Throws<InvalidOperationException>(() => assembly.Connect(0, 0, ProofParts.Pipe50, 500, ProofParts.Tee, 0, s_straight));
+        Assert.Throws<ArgumentException>(() => assembly.Connect(0, 0, TestParts.Pipe, 500, TestParts.Tee, 1, s_straight));
+        Assert.Throws<ArgumentException>(() => assembly.Connect(0, 0, TestParts.Library["SC0301.050"], 500, TestParts.Tee, 0, s_straight));
+        assembly.Connect(0, 0, TestParts.Pipe, 500, TestParts.Tee, 0, s_straight);
+        Assert.Throws<InvalidOperationException>(() => assembly.Connect(0, 0, TestParts.Pipe, 500, TestParts.Tee, 0, s_straight));
         Assert.Equal(2, assembly.Fittings.Count);
     }
 
     [Fact]
     public void PartsListKeepsPipesOfDifferentLengthApart()
     {
-        IReadOnlyList<PartsListRow> rows = PartsList.Create(ProofAssembly.Create());
+        IReadOnlyList<PartsListRow> rows = PartsList.Create(ProofAssembly.Create(TestParts.Library));
 
         Assert.Equal(6, rows.Count);
-        Assert.Equal(3, rows.Count(r => r.ArticleNumber == ProofParts.Pipe50.ArticleNumber));
-        Assert.Equal(2, rows.Single(r => r.ArticleNumber == ProofParts.Elbow.ArticleNumber).Quantity);
+        Assert.Equal(3, rows.Count(r => r.ArticleNumber == TestParts.Pipe.Id));
+        Assert.Equal(2, rows.Single(r => r.ArticleNumber == TestParts.Elbow.Id).Quantity);
     }
 
     [Fact]
     public void ExplodedPartsMoveApartByTheGapAtEveryJoint()
     {
-        PipeAssembly assembly = ProofAssembly.Create();
+        PipeAssembly assembly = ProofAssembly.Create(TestParts.Library);
         ExplodedLayout exploded = ExplodedLayout.Create(assembly, 60);
 
         Assert.Equal(Vec3.Zero, exploded.Fittings[0]);
@@ -85,7 +85,7 @@ public class PlanningTests
     [Fact]
     public void EveryLineOfThePartsListGetsOneSeparateBalloon()
     {
-        PipeAssembly assembly = ProofAssembly.Create();
+        PipeAssembly assembly = ProofAssembly.Create(TestParts.Library);
         DrawingLayout layout = DrawingLayout.Create(assembly, ExplodedLayout.Create(assembly, 60));
 
         Assert.Equal(5, layout.Scale);

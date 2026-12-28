@@ -15,56 +15,73 @@ using MeshGeometry3D = HelixToolkit.SharpDX.MeshGeometry3D;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Turns an assembly into the elements of the 3D view.</summary>
+/// <summary>Creates the content of the 3D views from parts and assemblies.</summary>
 internal static class SceneBuilder
 {
     // Black PVC-U, lightened so that the shape stays visible.
-    private static readonly PhongMaterial s_fitting = Material(Color.FromRgb(0x2B, 0x2E, 0x35));
-    private static readonly PhongMaterial s_pipe = Material(Color.FromRgb(0x5A, 0x60, 0x6B));
+    private static readonly PhongMaterial s_black = Material(Color.FromRgb(0x2B, 0x2E, 0x35));
+    private static readonly PhongMaterial s_blackPipe = Material(Color.FromRgb(0x5A, 0x60, 0x6B));
+    private static readonly PhongMaterial s_grey = Material(Color.FromRgb(0x8C, 0x93, 0x9E));
+    private static readonly PhongMaterial s_transparent = Material(Color.FromArgb(0x70, 0x9F, 0xC4, 0xDC));
 
-    public static IReadOnlyList<Element3D> Create(PipeAssembly assembly)
+    private static readonly Dictionary<string, (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max)> s_meshes = [];
+
+    public static SceneContent Create(Part part)
     {
-        // Equal fittings share one mesh.
-        Dictionary<string, MeshGeometry3D> meshes = assembly.Fittings.Select(f => f.Fitting).Distinct()
-            .ToDictionary(f => f.ArticleNumber, f => Load(ModelFiles.ShippedPath(f)));
+        if (part.Model.Count == 0)
+        {
+            return new SceneContent([], default, 0);
+        }
 
-        return
-        [
-            .. assembly.Fittings.Select(f => Element(meshes[f.Fitting.ArticleNumber], s_fitting, f.Placement)),
-            .. assembly.Pipes.Select(p => Element(PipeMesh(p), s_pipe, p.Placement))
-        ];
+        (MeshGeometry3D mesh, Vec3 min, Vec3 max) = Load(part);
+        Vec3 centre = (min + max) * 0.5;
+        return new SceneContent([Element(mesh, part, new Placement(Vec3.Zero, Vec3.UnitX, Vec3.UnitZ))], ToPoint(centre), (max - centre).Length * 1.1);
     }
 
-    /// <summary>A sphere around all fittings; every pipe lies between two of them.</summary>
-    public static (Point3D Centre, double Radius) BoundingSphere(PipeAssembly assembly)
+    public static SceneContent Create(PipeAssembly assembly)
     {
         IReadOnlyList<PlacedFitting> fittings = assembly.Fittings;
         var minimum = new Vec3(fittings.Min(f => f.Placement.Origin.X), fittings.Min(f => f.Placement.Origin.Y), fittings.Min(f => f.Placement.Origin.Z));
         var maximum = new Vec3(fittings.Max(f => f.Placement.Origin.X), fittings.Max(f => f.Placement.Origin.Y), fittings.Max(f => f.Placement.Origin.Z));
         Vec3 centre = (minimum + maximum) * 0.5;
-        double radius = fittings.Max(f => (f.Placement.Origin - centre).Length + f.Fitting.OuterDiameter + f.Fitting.Sockets.Max(s => s.RimDistance));
-        return (new Point3D(centre.X, centre.Y, centre.Z), radius);
+        double radius = fittings.Max(f => (f.Placement.Origin - centre).Length + f.Fitting.Connections.Max(c => c.RimDiameter + c.RimDistance));
+        return new SceneContent(
+            [
+                .. fittings.Select(f => Element(Load(f.Fitting).Mesh, f.Fitting, f.Placement)),
+                .. assembly.Pipes.Select(p => Element(PipeMesh(p), p.Pipe, p.Placement))
+            ],
+            ToPoint(centre),
+            radius);
     }
 
-    private static MeshGeometry3D Load(string path)
+    /// <summary>The mesh of a part; every mesh is read once.</summary>
+    private static (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) Load(Part part)
     {
-        TriangleMesh mesh = StlReader.Read(path);
-        return new MeshGeometry3D
+        if (!s_meshes.TryGetValue(part.Id, out (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) entry))
         {
-            Positions = [.. mesh.Vertices.Select(ToVector)],
-            Normals = [.. MeshNormals.Create(mesh).Select(ToVector)],
-            Indices = [.. Enumerable.Range(0, mesh.Vertices.Count)]
-        };
+            TriangleMesh mesh = StlReader.Read(ModelFiles.ShippedPath(part));
+            (Vec3 min, Vec3 max) = mesh.Bounds();
+            var geometry = new MeshGeometry3D
+            {
+                Positions = [.. mesh.Vertices.Select(ToVector)],
+                Normals = [.. MeshNormals.Create(mesh).Select(ToVector)],
+                Indices = [.. Enumerable.Range(0, mesh.Vertices.Count)]
+            };
+            s_meshes[part.Id] = entry = (geometry, min, max);
+        }
+
+        return entry;
     }
 
     private static MeshGeometry3D PipeMesh(PlacedPipe pipe)
     {
+        double outside = pipe.Pipe["pipeDiameter"];
         var builder = new MeshBuilder();
-        builder.AddPipe(Vector3.Zero, new Vector3((float)pipe.Length.Cut, 0, 0), (float)pipe.Pipe.InnerDiameter, (float)pipe.Pipe.OuterDiameter, 48);
+        builder.AddPipe(Vector3.Zero, new Vector3((float)pipe.Length.Cut, 0, 0), (float)(outside - (2 * pipe.Pipe["wallThickness"])), (float)outside, 48);
         return builder.ToMeshGeometry3D();
     }
 
-    private static MeshGeometryModel3D Element(MeshGeometry3D geometry, PhongMaterial material, Placement p)
+    private static MeshGeometryModel3D Element(MeshGeometry3D geometry, Part part, Placement p)
     {
         // WPF multiplies row vectors: every row is an axis of the part.
         var matrix = new Matrix3D(
@@ -72,7 +89,19 @@ internal static class SceneBuilder
             p.YAxis.X, p.YAxis.Y, p.YAxis.Z, 0,
             p.ZAxis.X, p.ZAxis.Y, p.ZAxis.Z, 0,
             p.Origin.X, p.Origin.Y, p.Origin.Z, 1);
-        return new MeshGeometryModel3D { Geometry = geometry, Material = material, Transform = new MatrixTransform3D(matrix) };
+        PhongMaterial material = part.Data.Color switch
+        {
+            PartColor.Grey => s_grey,
+            PartColor.Transparent => s_transparent,
+            _ => part.Data.Kind == PartKind.Pipe ? s_blackPipe : s_black
+        };
+        return new MeshGeometryModel3D
+        {
+            Geometry = geometry,
+            Material = material,
+            IsTransparent = part.Data.Color == PartColor.Transparent,
+            Transform = new MatrixTransform3D(matrix)
+        };
     }
 
     private static PhongMaterial Material(Color color) => new()
@@ -84,4 +113,6 @@ internal static class SceneBuilder
     };
 
     private static Vector3 ToVector(Vec3 v) => new((float)v.X, (float)v.Y, (float)v.Z);
+
+    private static Point3D ToPoint(Vec3 v) => new(v.X, v.Y, v.Z);
 }

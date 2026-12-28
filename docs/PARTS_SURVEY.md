@@ -137,10 +137,13 @@ Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung
 | T-Stück 90° | Laut Zeichnung ergeben L 104 und L1 30 einen Abstand vom Anschlag zur Achse von 104 / 2 − 30 = 22 mm. Das ist weniger als die halbe Rohrbohrung (22,6 mm) und 5 mm weniger als beim Winkel, einer der Werte ist also vermutlich falsch. Die Länge des Abgangs (B in der Zeichnung) fehlt in der Tabelle. |
 | T-Stück 45° | Die Zeichnung hat Buchstaben, die Seite aber keine Werte. |
 | Verschraubung | Tabelle und Zeichnung verwenden verschiedene Buchstaben. B 80 ist der Durchmesser der Überwurfmutter; A 82 ist vermutlich die Länge und F 31 die Einstecktiefe. |
-| Übergangsnippel 50/63 x 2" | L2 (Einstecktiefe) ist mit 37 angegeben, bei der Ausführung 1 1/2" mit 31. |
+| Übergangsnippel 50/63 x 2" | L1 ist die Länge des 63-mm-Stutzens, L2 die Tiefe der 50-mm-Muffe. L2 ist mit 37 angegeben, bei der Ausführung 1 1/2" mit 31. |
 | Reduzierwinkel 90° | Neun Werte für zehn Spalten, siehe oben. |
-| Klemmfittings | Die Einstecktiefe des Schlauchs ist nicht bemaßt. |
+| Klemmfittings | Die Einstecktiefe des Schlauchs ist nicht bemaßt; 65 mm sind aus den Proportionen der Zeichnung geschätzt. |
+| Elektrodenhalter AK0310 | Unklar ist, ob die drei 1/2"-Anschlüsse Innen- oder Außengewinde haben; angenommen ist Innengewinde. Die Muffentiefe von 31 mm ist geschätzt. Die Anschlüsse sitzen nicht mittig. |
 | Anbohrschelle, Bypass-Einheit | Keine Außenmaße. |
 | Rohr 5 m mit Muffe | Muffentiefe und nutzbare Länge. |
+
+Die Anbohrschellen PU0001 waren am 28.12.2026 nicht lieferbar („Wann lieferbar?“).
 
 Die Tabellen nennen keine Toleranzen für die Fittings. Je ein Muster der A-Teile, mit dem Messschieber gemessen, klärt das alles für wenige Euro.

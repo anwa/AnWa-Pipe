@@ -1,0 +1,69 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AK0950.000.050",
+      "kind": "ballValve",
+      "category": "valve",
+      "name": { "de": "Kugelhahn 2fach Klebemuffe 50 mm", "en": "Ball valve 2 sockets 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Kugelhahn-PTFE-2fach-Klebemuffe",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": { "value": 62, "source": "estimated" },
+        "nutDiameter": { "value": 92, "source": "estimated" },
+        "handleWidth": 119,
+        "height": 136,
+        "length": 144,
+        "socketDepth": 32,
+        "bore": 40
+      },
+      "articles": [
+        { "number": "AK0950.000.050", "price": 18.06 }
+      ]
+    },
+    {
+      "id": "AK0916.050.050",
+      "kind": "ballValve",
+      "category": "valve",
+      "name": { "de": "Kugelhahn Klebemuffe x Klemme 50 mm", "en": "Ball valve socket x clamp 50 mm" },
+      "url": "https://www.pvc-welt.de/PoolFlex-Kugelhahn-fuer-Klebeschlauch-Klebemuffe-x-PP-Klemme",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "hoseDiameter": 50,
+        "clampDepth": { "value": 65, "source": "estimated" },
+        "outerDiameter": { "value": 62, "source": "estimated" },
+        "nutDiameter": { "value": 92, "source": "estimated" },
+        "handleWidth": 119,
+        "height": 135,
+        "length": 208,
+        "socketDepth": 32,
+        "bore": 39
+      },
+      "articles": [
+        { "number": "AK0916.050.050", "price": 14.71 }
+      ]
+    },
+    {
+      "id": "AK0810.000.050",
+      "kind": "checkValve",
+      "category": "valve",
+      "name": { "de": "Rückschlagventil 2fach Klebemuffe 50 mm", "en": "Check valve 2 sockets 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Rueckschlagventil-2fach-Ueberwurf-Klebemuffe",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": { "value": 62, "source": "estimated" },
+        "nutDiameter": 94,
+        "length": 142,
+        "socketDepth": 32,
+        "bore": 40
+      },
+      "articles": [
+        { "number": "AK0810.000.050", "price": 14.22 }
+      ]
+    }
+  ]
+}

@@ -18,13 +18,17 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
     private const double ExplodedGap = 60;
     private const double MeshTolerance = 0.2;
 
-    /// <summary>Writes the mesh of a fitting for the 3D view.</summary>
-    public Task WriteMeshAsync(Fitting fitting, string path, CancellationToken cancellationToken = default) =>
-        cli.RunAsync(
-            PartModel.Create(fitting),
+    /// <summary>Writes the mesh of a part for the 3D view, with the fingerprint of its model in the header.</summary>
+    public async Task WriteMeshAsync(Part part, string path, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<SolidCraftCommand> model = PartModel.Create(part);
+        await cli.RunAsync(
+            model,
             null,
             ["--out", path, "--chord", MeshTolerance.ToString(CultureInfo.InvariantCulture), "--curved-faces", "chord", "--flat-faces", "compact"],
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        StlHeader.Write(path, PartModel.Fingerprint(model));
+    }
 
     /// <summary>Writes the assembly as SolidCraft design and STEP and the exploded view with parts list as PDF.</summary>
     /// <param name="fileName">File name without extension.</param>
@@ -94,16 +98,16 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
     private static IReadOnlyList<PartInstance> Instances(PipeAssembly assembly, string folder) =>
     [
         .. assembly.Fittings.Select(f => new PartInstance(
-            Path.Combine(folder, f.Fitting.ArticleNumber + ".sc"),
-            f.Fitting.ArticleNumber,
-            f.Fitting.ArticleNumber,
+            Path.Combine(folder, f.Fitting.Id + ".sc"),
+            f.Fitting.Id,
+            f.Fitting.Id,
             PartTexts.Describe(f.Fitting),
             f.Placement,
             PartModel.Create(f.Fitting))),
-        .. assembly.Pipes.Select(p => (Pipe: p, Name: $"{p.Pipe.ArticleNumber} L{p.Length.Cut.ToString("0.###", CultureInfo.InvariantCulture)}")).Select(p => new PartInstance(
+        .. assembly.Pipes.Select(p => (Pipe: p, Name: $"{p.Pipe.Id} L{p.Length.Cut.ToString("0.###", CultureInfo.InvariantCulture)}")).Select(p => new PartInstance(
             Path.Combine(folder, p.Name + ".sc"),
             p.Name,
-            p.Pipe.Pipe.ArticleNumber,
+            p.Pipe.Pipe.Id,
             PartTexts.Describe(p.Pipe.Pipe, p.Pipe.Length),
             p.Pipe.Placement,
             PartModel.Create(p.Pipe.Pipe, p.Pipe.Length.Cut)))

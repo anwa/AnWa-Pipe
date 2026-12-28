@@ -11,7 +11,7 @@ namespace AnWaPipe.Core.Planning;
 public sealed record CutLength(double Cut, double Visible)
 {
     /// <summary>Calculates the length for the distance between the origins of the two fittings.</summary>
-    public static CutLength Between(double distance, Socket start, Socket end)
+    public static CutLength Between(double distance, Connection start, Connection end)
     {
         double visible = distance - start.RimDistance - end.RimDistance;
         if (!double.IsFinite(distance) || visible < 0)

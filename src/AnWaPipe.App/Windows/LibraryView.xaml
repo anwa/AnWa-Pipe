@@ -1,0 +1,171 @@
+<UserControl x:Class="AnWaPipe.Windows.LibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:aw="https://anwa-soft.de/design/wpf"
+             xmlns:w="clr-namespace:AnWaPipe.Windows">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="340" />
+      <ColumnDefinition Width="*" MinWidth="240" />
+      <ColumnDefinition Width="400" />
+    </Grid.ColumnDefinitions>
+
+    <DockPanel Margin="24,16,16,16">
+      <TextBox x:Name="Search"
+               DockPanel.Dock="Top"
+               TextChanged="OnFilterChanged"
+               materialDesign:HintAssist.Hint="{w:Text 'Search name or article number'}"
+               materialDesign:TextFieldAssist.HasClearButton="True"
+               AutomationProperties.Name="{w:Text 'Search name or article number'}" />
+      <ComboBox x:Name="Categories"
+                DockPanel.Dock="Top"
+                Margin="0,8,0,12"
+                DisplayMemberPath="Text"
+                SelectionChanged="OnFilterChanged"
+                AutomationProperties.Name="{w:Text 'Category'}" />
+      <Border x:Name="Problems" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Error" Margin="0,0,0,12" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="{w:Text 'Parts that could not be read'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" />
+          <TextBlock x:Name="ProblemText" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="Count" DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.Text.Muted}" Margin="0,8,0,0" />
+      <ListBox x:Name="Parts"
+               SelectionChanged="OnPartSelected"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               HorizontalContentAlignment="Stretch"
+               AutomationProperties.Name="{w:Text 'Parts'}">
+        <ListBox.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="8,12,0,4" />
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </ListBox.GroupStyle>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
+              <TextBlock Grid.Column="1" Text="{Binding Price}" Style="{StaticResource AnWaSoft.Text.Muted}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <w:PartScene x:Name="Scene" Grid.Column="1" />
+
+    <ScrollViewer x:Name="Details" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,16,24,16">
+        <TextBlock x:Name="PartName" Style="{StaticResource AnWaSoft.Text.Headline}" TextWrapping="Wrap" />
+        <TextBlock x:Name="PartInfo" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,12" />
+
+        <Border x:Name="Unconfirmed" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,0,0,12">
+          <TextBlock Text="{w:Text 'A dimension that decides the cut length is not confirmed. Measure a sample before cutting pipes.'}" TextWrapping="Wrap" />
+        </Border>
+
+        <materialDesign:Card Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="{w:Text 'Articles'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Articles">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,3">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="56" />
+                      <ColumnDefinition Width="72" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Number}" />
+                      <TextBlock Text="{Binding MinimumOrder}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource AnWaSoft.Text.Muted}">
+                            <Style.Triggers>
+                              <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                              </Trigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Size}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="{Binding Price}" Style="{StaticResource AnWaSoft.Text.Value}" TextAlignment="Right" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="PriceDate" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Button x:Name="ShopButton" Click="OnOpenShop" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="0,12,0,0">
+              <StackPanel Orientation="Horizontal">
+                <materialDesign:PackIcon Kind="OpenInNew" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="{w:Text 'Open in the shop'}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </materialDesign:Card>
+
+        <materialDesign:Card x:Name="ConnectionCard" Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="{w:Text 'Connections'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Connections">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </materialDesign:Card>
+
+        <materialDesign:Card x:Name="DimensionCard" Style="{StaticResource AnWaSoft.Card}">
+          <StackPanel>
+            <TextBlock Text="{w:Text 'Dimensions'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Dimensions">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,3">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="72" />
+                      <ColumnDefinition Width="84" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource AnWaSoft.Text.Value}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="{Binding SourceText}" TextAlignment="Right">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource AnWaSoft.Text.Muted}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsConfirmed}" Value="False">
+                              <Setter Property="Foreground" Value="{DynamicResource AnWaSoft.Brush.Status.Warning}" />
+                              <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </materialDesign:Card>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

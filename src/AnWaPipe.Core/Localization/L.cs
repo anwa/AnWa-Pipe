@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Localization;
 /// Texts in the language of the application. English is the source language: every text in the code is English and
 /// is looked up in the German table <c>Localization/de.json</c> (English text → German text) when the language is
 /// German; a text without translation stays English. Interpolated texts are looked up by their template, for example
-/// <c>L.F($"{count} pipes")</c> by <c>"{0} pipes"</c>, and formatted with the current culture.
+/// <c>L.F($"{count} parts")</c> by <c>"{0} parts"</c>, and formatted with the current culture.
 /// </summary>
 public static class L
 {

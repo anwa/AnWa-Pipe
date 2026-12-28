@@ -1,0 +1,25 @@
+<aw:ChromeWindow x:Class="AnWaPipe.Windows.SettingsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:aw="https://anwa-soft.de/design/wpf"
+                 xmlns:w="clr-namespace:AnWaPipe.Windows"
+                 Title="{w:Text 'Settings'}"
+                 Width="440"
+                 SizeToContent="Height"
+                 WindowStartupLocation="CenterOwner"
+                 Style="{StaticResource AnWaSoft.Dialog}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.DialogButtonBar}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{w:Text 'Cancel'}" IsCancel="True" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <Button Content="{w:Text 'Save'}" IsDefault="True" Click="OnSave" MinWidth="96" Style="{StaticResource MaterialDesignRaisedButton}" />
+      </StackPanel>
+    </Border>
+    <StackPanel Margin="24,22,24,20">
+      <TextBlock Text="{w:Text 'Language'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
+      <ComboBox x:Name="LanguageBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Language'}" />
+      <TextBlock Text="{w:Text 'Theme'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
+      <ComboBox x:Name="ThemeBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,0" AutomationProperties.Name="{w:Text 'Theme'}" />
+    </StackPanel>
+  </DockPanel>
+</aw:ChromeWindow>

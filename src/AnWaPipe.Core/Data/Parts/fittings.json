@@ -1,0 +1,191 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AS0403.000.050",
+      "kind": "elbow",
+      "category": "fitting",
+      "name": { "de": "Winkel 90° 50 mm", "en": "Elbow 90° 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Winkel-90-Schwarz-2fach-Klebemuffe-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "angle": 90,
+        "pipeDiameter": 50,
+        "outerDiameter": 62,
+        "socketDepth": 31,
+        "stopDistance": 27,
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0403.000.050", "price": 1.93 }
+      ]
+    },
+    {
+      "id": "AS0401.000.050",
+      "kind": "elbow",
+      "category": "fitting",
+      "name": { "de": "Winkel 45° 50 mm", "en": "Elbow 45° 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Winkel-45-Schwarz-2fach-Klebemuffe-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "angle": 45,
+        "pipeDiameter": 50,
+        "outerDiameter": 63,
+        "socketDepth": 31,
+        "stopDistance": 11.5,
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0401.000.050", "price": 2.06 }
+      ]
+    },
+    {
+      "id": "AS0502.000.050",
+      "kind": "tee",
+      "category": "fitting",
+      "name": { "de": "T-Stück 90° 50 mm", "en": "Tee 90° 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-T-Stueck-90-Schwarz-3fach-Klebemuffe-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 62.5,
+        "length": { "value": 104, "source": "doubtful" },
+        "socketDepth": { "value": 30, "source": "doubtful" },
+        "branchLength": { "value": 52, "source": "estimated" },
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0502.000.050", "price": 3.3 }
+      ]
+    },
+    {
+      "id": "AS0101.000.050",
+      "kind": "coupling",
+      "category": "fitting",
+      "name": { "de": "Muffe 50 mm", "en": "Coupling 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Muffe-Schwarz-2fach-Klebemuffe-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 61,
+        "length": 66,
+        "socketDepth": 32,
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0101.000.050", "price": 1.5 }
+      ]
+    },
+    {
+      "id": "AS0601.000.050",
+      "kind": "union",
+      "category": "fitting",
+      "name": { "de": "Verschraubung 50 mm", "en": "Union 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Verschraubung-Schwarz-2fach-Klebemuffe-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": { "value": 61, "source": "estimated" },
+        "nutDiameter": 80,
+        "nutWidth": { "value": 30, "source": "estimated" },
+        "length": { "value": 82, "source": "doubtful" },
+        "socketDepth": { "value": 31, "source": "doubtful" },
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0601.000.050", "price": 4.88 }
+      ]
+    },
+    {
+      "id": "AS0102.050.050",
+      "kind": "femaleAdapter",
+      "category": "fitting",
+      "name": { "de": "Übergangsmuffe 50 mm x 1 1/2\" IG", "en": "Adapter socket 50 mm x 1 1/2\" female" },
+      "url": "https://www.pvc-welt.de/PVC-U-Uebergangsmuffe-Schwarz-UV-stabil-Klebemuffe-x-Innengewinde",
+      "color": "black",
+      "thread": "1 1/2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 60,
+        "length": 63,
+        "socketDepth": 31,
+        "threadDepth": 30,
+        "threadDiameter": 47.81,
+        "hexWidth": 60,
+        "collarWidth": { "value": 15, "source": "estimated" },
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0102.050.050", "price": 2.31 }
+      ]
+    },
+    {
+      "id": "AS0302.050.050",
+      "kind": "maleAdapter",
+      "category": "fitting",
+      "name": { "de": "Übergangsnippel 50/63 mm x 1 1/2\" AG", "en": "Adapter nipple 50/63 mm x 1 1/2\" male" },
+      "url": "https://www.pvc-welt.de/PVC-U-Uebergangsnippel-Schwarz-Klebemuffe-x-Aussengewinde-UV-stabil",
+      "color": "black",
+      "thread": "1 1/2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "spigotDiameter": 63,
+        "length": 77.5,
+        "spigotLength": 28,
+        "socketDepth": 31,
+        "threadDepth": { "value": 21, "source": "estimated" },
+        "threadDiameter": 47.8,
+        "hexWidth": { "value": 65, "source": "estimated" },
+        "collarWidth": { "value": 17, "source": "estimated" },
+        "bore": { "value": 40, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0302.050.050", "price": 1.93 }
+      ]
+    },
+    {
+      "id": "AS0302.050.063",
+      "kind": "maleAdapter",
+      "category": "fitting",
+      "name": { "de": "Übergangsnippel 50/63 mm x 2\" AG", "en": "Adapter nipple 50/63 mm x 2\" male" },
+      "url": "https://www.pvc-welt.de/PVC-U-Uebergangsnippel-Schwarz-Klebemuffe-x-Aussengewinde-UV-stabil",
+      "color": "black",
+      "thread": "2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "spigotDiameter": 63,
+        "length": 78,
+        "spigotLength": 25,
+        "socketDepth": { "value": 37, "source": "doubtful" },
+        "threadDepth": { "value": 21, "source": "estimated" },
+        "threadDiameter": 59.61,
+        "hexWidth": 65,
+        "collarWidth": { "value": 17, "source": "estimated" },
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AS0302.050.063", "price": 1.93 }
+      ]
+    },
+    {
+      "id": "AS0815.000.050",
+      "kind": "cap",
+      "category": "fitting",
+      "name": { "de": "Endkappe 50 mm", "en": "End cap 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Endkappe-Schwarz-UV-stabil",
+      "color": "black",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 58.5,
+        "rimDiameter": 67,
+        "rimWidth": { "value": 4, "source": "estimated" },
+        "length": 43,
+        "socketDepth": 31.5
+      },
+      "articles": [
+        { "number": "AS0815.000.050", "price": 1.06 }
+      ]
+    }
+  ]
+}

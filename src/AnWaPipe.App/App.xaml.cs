@@ -1,5 +1,7 @@
 using System.Windows;
 
+using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Settings;
 using AnWaPipe.Windows;
 
 using AnWaSoft.Design.Wpf.Theming;
@@ -8,25 +10,58 @@ namespace AnWaPipe;
 
 public partial class App : Application
 {
-    private ThemeService? _themes;
+    private readonly ThemeService _themes = new();
+    private SettingsStore _store = new(SettingsStore.DefaultFolder);
+    private PartLibrary? _library;
+
+    public AppSettings Settings { get; private set; } = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // German is the default. The language setting follows with milestone M2; until then: AnWa-Pipe.exe --language en
-        int option = Array.IndexOf(e.Args, "--language");
-        L.SetLanguage(option >= 0 && option + 1 < e.Args.Length ? e.Args[option + 1] : L.German);
+        // For trials: AnWa-Pipe.exe --settings <folder> keeps the preferences of the user untouched.
+        int option = Array.IndexOf(e.Args, "--settings");
+        if (option >= 0 && option + 1 < e.Args.Length)
+        {
+            _store = new SettingsStore(e.Args[option + 1]);
+        }
 
-        _themes = new ThemeService();
-        _themes.Apply(ThemePreference.System);
-        MainWindow = new MainWindow(_themes);
-        MainWindow.Show();
+        Settings = _store.Load();
+        L.SetLanguage(Settings.Language);
+        _themes.Apply(Enum.Parse<ThemePreference>(Settings.Theme.ToString()));
+        _library = PartLibrary.Load(PartLibrary.DefaultFolder);
+        ShowMainWindow();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _themes?.Dispose();
+        _themes.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>Applies and saves new preferences. A new language needs a new main window.</summary>
+    /// <exception cref="IOException">The preferences could not be saved; they are applied nevertheless.</exception>
+    public void Apply(AppSettings settings)
+    {
+        bool language = settings.Language != Settings.Language;
+        Settings = settings;
+        _themes.Apply(Enum.Parse<ThemePreference>(settings.Theme.ToString()));
+        if (language)
+        {
+            L.SetLanguage(settings.Language);
+            Window old = MainWindow;
+            ShowMainWindow();
+            old.Close();
+        }
+
+        _store.Save(settings);
+    }
+
+    private void ShowMainWindow()
+    {
+        // The application ends with its main window, so the new one is set before the old one closes.
+        MainWindow = new MainWindow(_themes, _library!);
+        MainWindow.Show();
     }
 }
