@@ -216,7 +216,7 @@ public static class PlanModules
     }
 
     /// <summary>Places in the sections of a pipe run with their distance along it, beginning at one of its ends.</summary>
-    private static List<(int Section, double Coordinate, double Distance)> Places(PipeRoute route, bool fromStart)
+    internal static List<(int Section, double Coordinate, double Distance)> Places(PipeRoute route, bool fromStart)
     {
         List<(int Section, double Coordinate, double Distance)> places = [];
         double before = 0;
@@ -277,14 +277,16 @@ public static class PlanModules
     }
 
     /// <summary>True when a change causes no error, no collision and no pipe through a device.</summary>
-    private static bool IsBetter(RoomPlan old, RoomPlan changed, PartLibrary library)
+    internal static bool IsBetter(RoomPlan old, RoomPlan changed, PartLibrary library) => IsBetter(Quality(old, library), changed, library);
+
+    /// <param name="old">The quality of the plan before the change, for the comparison with many changes.</param>
+    internal static bool IsBetter((int Errors, HashSet<PlanProblem> Hints) old, RoomPlan changed, PartLibrary library)
     {
-        (int before, HashSet<PlanProblem> hints) = Quality(old, library);
         (int after, HashSet<PlanProblem> now) = Quality(changed, library);
-        return after <= before && now.IsSubsetOf(hints);
+        return after <= old.Errors && now.IsSubsetOf(old.Hints);
     }
 
-    private static (int Errors, HashSet<PlanProblem> Hints) Quality(RoomPlan plan, PartLibrary library)
+    internal static (int Errors, HashSet<PlanProblem> Hints) Quality(RoomPlan plan, PartLibrary library)
     {
         PlanModel model = PlanModel.Create(plan, library);
         return (model.Problems.Count(p => p.IsError), [.. model.Problems.Where(p => !p.IsError), .. Collisions.Find(plan, model)]);

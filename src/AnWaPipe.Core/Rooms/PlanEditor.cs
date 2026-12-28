@@ -135,8 +135,9 @@ public static class PlanEditor
         plan.Routes.Any(r => r.Start is PortEnd a && a.Device == device && a.Port == port || r.End is PortEnd b && b.Device == device && b.Port == port);
 
     /// <summary>Connects two targets with a new run of pipe, or of hose, along a proposed course.</summary>
+    /// <param name="style">Not null for a full search inside the room instead of the simple courses.</param>
     /// <exception cref="PlanException">The targets cannot be connected.</exception>
-    public static RoomPlan Connect(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null)
+    public static RoomPlan Connect(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null, RouteStyle? style = null)
     {
         if (start == end)
         {
@@ -159,7 +160,9 @@ public static class PlanEditor
             {
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
-                (IReadOnlyList<Vec3> points, double cost) = RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose);
+                (IReadOnlyList<Vec3> points, double cost) = style is not null && hose is null
+                    ? GridRouter.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, style)
+                    : RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose);
                 if (double.IsFinite(cost) && (best is null || cost < best.Value.Cost))
                 {
                     best = (a, b, points, cost);

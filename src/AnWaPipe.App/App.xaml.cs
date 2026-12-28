@@ -31,14 +31,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // For trials: AnWa-Pipe.exe --settings <folder> keeps the preferences of the user untouched.
-        int option = Array.IndexOf(e.Args, "--settings");
-        if (option >= 0 && option + 1 < e.Args.Length)
-        {
-            _store = new SettingsStore(e.Args[option + 1]);
-            _measurementStore = new MeasurementStore(e.Args[option + 1]);
-        }
-
+        string folder = Program.SettingsFolder(e.Args);
+        _store = new SettingsStore(folder);
+        _measurementStore = new MeasurementStore(folder);
         Settings = _store.Load();
         L.SetLanguage(Settings.Language);
         _themes.Apply(Enum.Parse<ThemePreference>(Settings.Theme.ToString()));

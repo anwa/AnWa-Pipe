@@ -6,11 +6,13 @@ AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrun
 
 ## Stand
 
-Planung, Zuschnitt, Einkauf, Zeichnungen, Poolseite, Wasserströmung und Prüfungen (Meilenstein M7). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
+Planung, Zuschnitt, Einkauf, Zeichnungen, Poolseite, Wasserströmung, Prüfungen und automatische Leitungsführung (Vorschau auf Meilenstein M8). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
 
 Ein rechteckiger oder runder Pool neben dem Raum hat Skimmer, Einläufe und Bodenabläufe in Wänden und Boden. Leitungen aus Flexschlauch halten ihren Biegeradius ein, werden geklebt oder geklemmt und führen durch eine Wanddurchführung in den Raum.
 
 Mit der Kennlinie der Pumpe berechnet das Programm Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung. Hinweise nennen Kollisionen, zu wenig Freiraum für die Wartung, fehlende Ventile und Verschraubungen, eine unübliche Reihenfolge der Geräte und zu schnelles Wasser. Kugelhähne, ein Bypass, ein Elektrodenhalter mit Dosierstelle und der Anschluss aller Einläufe lassen sich mit einem Klick einsetzen.
+
+Auf Wunsch verlegt das Programm alle Leitungen des Kreislaufs selbst. Es vergleicht mehrere Varianten nach Preis, Klebestellen und Durchfluss, zeigt sie in 3D und nennt, was es nicht verbinden konnte. Die Geräte bleiben dort, wo du sie hingestellt hast.
 
 Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße der eigenen Teile ersetzen die Werte des Shops.
 
@@ -21,6 +23,16 @@ Der Durchfluss ist eine Schätzung mit üblichen Verlustbeiwerten; vergleiche ih
 ## Installation
 
 Die Datei `AnWaPipe-Setup-X.Y.Z.msi` aus den [Releases](https://github.com/anwa/AnWa-Pipe/releases) installiert das Programm für alle Benutzer nach `C:\Program Files\AnWa-Pipe`. .NET ist enthalten. Eine neuere Version ersetzt die installierte, die Einstellungen bleiben erhalten. [SolidCraft](https://github.com/tangency-labs/solidcraft) wird nur zum Erzeugen von Zeichnungen gebraucht.
+
+## Planen mit Claude
+
+AnWa-Pipe enthält einen MCP-Server, über den Claude Pläne anlegen, ändern, vergleichen, prüfen und exportieren kann. Die Einstellungen zeigen den Befehl, der ihn in Claude Code einträgt. Führe ihn einmal in einem Terminal aus:
+
+```text
+claude mcp add --scope user anwa-pipe -- "C:\Program Files\AnWa-Pipe\AnWa-Pipe.exe" --mcp
+```
+
+Andere Programme mit MCP-Unterstützung starten `AnWa-Pipe.exe` mit dem Argument `--mcp` und sprechen über Standardeingabe und -ausgabe mit ihm. Der Server arbeitet mit Plandateien (`.anwapipe`). Ein im Fenster geöffneter Plan zeigt die Änderungen sofort, und Rückgängig nimmt sie zurück. Speichere deine eigenen Änderungen vorher, damit Claude sie sieht. Der Server ändert Plandateien und schreibt die Listen und Zeichnungen, die du verlangst; er nutzt kein Netzwerk. Was Claude aus einem Plan liest, wird als Teil des Gesprächs an Claude übertragen.
 
 ## Bauen
 

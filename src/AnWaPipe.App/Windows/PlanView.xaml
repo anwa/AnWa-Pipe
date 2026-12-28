@@ -33,6 +33,7 @@
           <Button Style="{StaticResource Tool}" Click="OnSaveAs" ToolTip="{w:Text 'Save as'}"><materialDesign:PackIcon Kind="ContentSaveEditOutline" Width="22" Height="22" /></Button>
           <Button x:Name="UndoButton" Style="{StaticResource Tool}" Click="OnUndo" Margin="12,0,0,0" ToolTip="{w:Text 'Undo (Ctrl+Z)'}"><materialDesign:PackIcon Kind="Undo" Width="22" Height="22" /></Button>
           <Button x:Name="RedoButton" Style="{StaticResource Tool}" Click="OnRedo" ToolTip="{w:Text 'Redo (Ctrl+Y)'}"><materialDesign:PackIcon Kind="Redo" Width="22" Height="22" /></Button>
+          <Button Style="{StaticResource Tool}" Click="OnAutomatic" Margin="12,0,0,0" ToolTip="{w:Text 'Lay pipes automatically'}"><materialDesign:PackIcon Kind="AutoFix" Width="22" Height="22" /></Button>
         </StackPanel>
         <TextBlock x:Name="PlanTitle" Style="{StaticResource AnWaSoft.Text.CardTitle}" VerticalAlignment="Center" Margin="16,0" TextTrimming="CharacterEllipsis" />
       </DockPanel>

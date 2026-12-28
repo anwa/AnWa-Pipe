@@ -7,7 +7,7 @@ using AnWaSoft.Design.Wpf.Status;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Language and theme.</summary>
+/// <summary>Language, theme and the command that connects Claude.</summary>
 public partial class SettingsWindow : ChromeWindow
 {
     public SettingsWindow()
@@ -25,6 +25,21 @@ public partial class SettingsWindow : ChromeWindow
         AppSettings settings = ((App)Application.Current).Settings;
         LanguageBox.SelectedValue = settings.Language;
         ThemeBox.SelectedValue = settings.Theme;
+        Command.Text = $"claude mcp add --scope user anwa-pipe -- \"{Environment.ProcessPath}\" --mcp";
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(Command.Text);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Another program holds the clipboard; the text can be selected and copied by hand.
+            Command.Focus();
+            Command.SelectAll();
+        }
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

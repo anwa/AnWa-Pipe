@@ -36,12 +36,13 @@ public sealed class PurchasePlan
 
     private const double CleanerPerJoint = 8;
 
-    private PurchasePlan(IReadOnlyList<ToleranceChain> chains, IReadOnlyList<CutPiece> pieces, CuttingPlan cutting, IReadOnlyList<PurchaseRow> rows)
+    private PurchasePlan(IReadOnlyList<ToleranceChain> chains, IReadOnlyList<CutPiece> pieces, CuttingPlan cutting, IReadOnlyList<PurchaseRow> rows, int joints)
     {
         Chains = chains;
         Pieces = pieces;
         Cutting = cutting;
         Rows = rows;
+        Joints = joints;
     }
 
     public IReadOnlyList<ToleranceChain> Chains { get; }
@@ -51,6 +52,9 @@ public sealed class PurchasePlan
     public CuttingPlan Cutting { get; }
 
     public IReadOnlyList<PurchaseRow> Rows { get; }
+
+    /// <summary>Number of glued joints.</summary>
+    public int Joints { get; }
 
     public decimal Total => Rows.Sum(r => r.Total);
 
@@ -95,7 +99,8 @@ public sealed class PurchasePlan
         }
 
         CutPiece[] pieces = [.. lengths.Select((length, i) => new CutPiece(i + 1, i, length, ranges.GetValueOrDefault(i), reserved[i], stock[i]))];
-        return new PurchasePlan(chains, pieces, cutting, Buy(model, library, cutting, options));
+        (int pipeJoints, int hoseJoints) = CountJoints(model);
+        return new PurchasePlan(chains, pieces, cutting, Buy(model, library, cutting, options), pipeJoints + hoseJoints);
     }
 
     private static List<PurchaseRow> Buy(PlanModel model, PartLibrary library, CuttingPlan cutting, PurchaseOptions options)
@@ -108,10 +113,7 @@ public sealed class PurchasePlan
             rows.Add(new PurchaseRow(group.Key, article, Math.Max(article.MinimumOrder, group.Count() + spare)));
         }
 
-        // Every pipe is glued at both ends, a hose only where it is not clamped.
-        int joints = model.Pipes.Count(p => !p.Pipe.IsHose) * 2;
-        int hoseJoints = model.Pipes.Where(p => p.Pipe.IsHose).SelectMany(p => new[] { p.Pipe.StartFitting, p.Pipe.EndFitting })
-            .Count(f => f < 0 || model.Fittings[f].Fitting.Fitting.Data.Kind is not (PartKind.ClampSpigot or PartKind.ClampThread));
+        (int joints, int hoseJoints) = CountJoints(model);
         if (options.Glue)
         {
             Add(Cement, joints * CementPerJoint);
@@ -129,6 +131,12 @@ public sealed class PurchasePlan
             }
         }
     }
+
+    /// <summary>The glued joints of pipes and hoses: every pipe is glued at both ends, a hose only where it is not clamped.</summary>
+    private static (int Pipe, int Hose) CountJoints(PlanModel model) =>
+        (model.Pipes.Count(p => !p.Pipe.IsHose) * 2,
+        model.Pipes.Where(p => p.Pipe.IsHose).SelectMany(p => new[] { p.Pipe.StartFitting, p.Pipe.EndFitting })
+            .Count(f => f < 0 || model.Fittings[f].Fitting.Fitting.Data.Kind is not (PartKind.ClampSpigot or PartKind.ClampThread)));
 
     private static PurchaseRow Cheapest(Part part, double volume) =>
         part.Data.Articles

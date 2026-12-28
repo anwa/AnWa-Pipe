@@ -2,6 +2,16 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.7.1 (2026-12-28)
+
+Preview of automatic routing, variants and the connection to Claude (milestone M8):
+
+- New: "Lay pipes automatically" connects skimmers, floor drains, pump, filter, treatment devices and inlets, also through the wall passages to the pool. It keeps away from devices, other pipes, doors and the space for maintenance, and adds ball valves and bypasses on request. Existing pipe runs can be kept.
+- New: Several variants are compared by price, glued joints, flow and hints, with a 3D preview and the current plan. Undo brings the previous pipes back.
+- New: An MCP server lets Claude read, change, compare, check and export plans. The command that connects it is in the settings. All lengths, prices and article numbers come from AnWa-Pipe.
+- New: An open plan shows changes that Claude or another program saves, as a step that can be undone, and asks first when you have unsaved changes.
+- Known limits: The devices stay where you put them, and exactly one pump is supported. In very narrow rooms a pipe run or a valve can be missing; the variant then names it. The flow is an estimate, as before. The server is only tested with Claude's protocol, not yet in a longer planning session.
+
 ## v0.7.0 (2026-12-28)
 
 First version that checks a plan. It completes water flow and checks (milestone M7) that were introduced with v0.6.1:

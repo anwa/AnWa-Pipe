@@ -28,17 +28,17 @@ public partial class LocalizationTests
         Assert.All(data.Concat(code).Distinct(), text => Assert.True(L.GermanTexts.ContainsKey(text), $"No German text for \"{text}\"."));
     }
 
-    /// <summary>Numbers the placeholders as the text handler does.</summary>
+    /// <summary>Numbers the placeholders as the text handler does, which keeps the format of a number.</summary>
     private static string Template(string interpolated)
     {
         int index = 0;
-        return Placeholder().Replace(interpolated, _ => $"{{{index++}}}");
+        return Placeholder().Replace(interpolated, m => $"{{{index++}{m.Groups[1].Value}}}");
     }
 
     [GeneratedRegex("""L\.F\(\$"((?:\{(?:[^{}"]|"[^"]*")*\}|[^"{}])+)"\)""")]
     private static partial Regex Templates();
 
-    [GeneratedRegex("""\{[^{}]*\}""")]
+    [GeneratedRegex("""\{[^{}]*?(:[-+0#.;]+)?\}""")]
     private static partial Regex Placeholder();
 
     private static string RepositoryRoot()

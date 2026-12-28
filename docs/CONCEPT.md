@@ -283,9 +283,17 @@ Ergebnis: geprüfter Plan
 
 Ergebnis: Vorschläge auf Knopfdruck
 
-- [ ] Automatische Leitungsführung für die ganze Anlage
-- [ ] Vergleich mehrerer Varianten
-- [ ] MCP-Server für die Bedienung durch Claude
+- [x] Automatische Leitungsführung für die ganze Anlage
+- [x] Vergleich mehrerer Varianten
+- [x] MCP-Server für die Bedienung durch Claude
+
+Umsetzung:
+
+- **Suche:** Ein A*-Verfahren sucht auf den Linien neben Geräten, Rohren und Wänden den günstigsten Weg. Ecken, frei im Raum hängende Rohre, Wartungsräume, Türbereiche und der Platz vor freien Anschlüssen kosten extra. Findet eine Leitung keinen Weg, wird sie im nächsten Versuch zuerst verlegt.
+- **Varianten:** Zehn Sucharten, jeweils mit 90°- und 45°-Winkeln. Nur Varianten mit den wenigsten Problemen werden verglichen; ausgewogen heißt: kleinste Summe der Abstände zum besten Preis, zur kleinsten Zahl der Klebestellen und zum größten Durchfluss.
+- **MCP-Server:** `AnWa-Pipe.exe --mcp` über Standardeingabe und -ausgabe, mit dem offiziellen C#-SDK (`ModelContextProtocol.Core`, Apache-Lizenz 2.0). Jeder Aufruf liest die Plandatei neu und speichert sofort. Bestehende Dateien überschreibt er nur auf ausdrücklichen Wunsch.
+- **Messung:** In 60 Räumen von 3,5 × 2,5 m mit zufällig verteilten Geräten entstand mit bis zu drei Sucharten immer ein vollständiger Kreislauf, in 53 davon ohne jeden Hinweis. In den übrigen fehlte neben eng stehenden Geräten Platz für ein Ventil, oder Rohre lagen zu dicht.
+- **Grenzen:** Die Geräte werden nicht verschoben, und es gibt genau eine Pumpe. Datenblätter auslesen und eine direkte Anbindung an die Claude API sind nicht enthalten.
 
 ### M9 – Für andere Anwender
 

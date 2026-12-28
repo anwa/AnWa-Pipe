@@ -57,6 +57,11 @@ dotnet format --verify-no-changes
 - Every minor or major version (`X.Y.0`) gets a GitHub release for its tag, with its `CHANGELOG.md` section, the MSI and the `.sha256` file, as `docs/DEPLOYMENT.md` describes. A patch version gets one only with the user's explicit approval for that version.
 - The repository is public and under the MIT License. Before a push, check that it contains no private data and no material of the shop.
 
+## MCP Server
+
+- `AnWaPipe.Mcp` holds the tools for Claude and contains no planning logic of its own; every length, price and check comes from Core. A new function of the planning that Claude should use gets a tool there and a test in `McpTests`.
+- The server never replaces an existing file without `overwrite`, and nothing except the protocol is written to the standard output.
+
 ## SolidCraft
 
 - `AnWaPipe.Core/SolidCraft` is the only place that calls SolidCraft, always through `solidcraft-cli`.

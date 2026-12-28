@@ -21,8 +21,14 @@ public partial class PlanView : UserControl
     private PlanSession? _session;
     private bool _updating;
     private bool _keepView;
+    private bool _dark;
+    private readonly FileWatch _watch;
 
-    public PlanView() => InitializeComponent();
+    public PlanView()
+    {
+        InitializeComponent();
+        _watch = new FileWatch(OnFileChanged);
+    }
 
     public PartScene View => Scene;
 
@@ -46,6 +52,7 @@ public partial class PlanView : UserControl
             _session.Changed -= Refresh;
             _session.Opened -= OnOpened;
             _session.Refused -= OnRefused;
+            _watch.Dispose();
             Properties.Stop();
             Water.Stop();
         }
@@ -53,6 +60,7 @@ public partial class PlanView : UserControl
 
     public void ApplyTheme(bool dark)
     {
+        _dark = dark;
         Scene.ApplyTheme(dark);
         Drawing.InvalidateVisual();
         Water.InvalidateChart();
@@ -90,7 +98,7 @@ public partial class PlanView : UserControl
             RoomOnly.IsChecked = false;
         }
 
-
+        _watch.Watch(session.History.File);
         IReadOnlyList<PlanProblem> problems = [.. session.Model.Problems, .. session.Check.Problems];
         _updating = true;
         Fill(Devices, [.. plan.Devices.Select(d => new Row(d.Name, new PlanSelection(Device: d.Id)))], s => s.Device == session.Selection.Device && s.Device is not null);
@@ -213,6 +221,50 @@ public partial class PlanView : UserControl
     private void OnUndo(object sender, RoutedEventArgs e) => _session!.Undo();
 
     private void OnRedo(object sender, RoutedEventArgs e) => _session!.Redo();
+
+    private void OnAutomatic(object sender, RoutedEventArgs e)
+    {
+        Properties.Commit();
+        var window = new AutoWindow(_session!, _dark) { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() == true)
+        {
+            _session!.Change(window.Chosen!, new PlanSelection());
+        }
+    }
+
+    /// <summary>Claude or another program has written the open plan.</summary>
+    private void OnFileChanged()
+    {
+        PlanHistory history = _session!.History;
+        RoomPlan plan;
+        try
+        {
+            plan = PlanFile.Load(history.File!);
+        }
+        catch (Exception exception) when (exception is PlanException or IOException or UnauthorizedAccessException)
+        {
+            // Removed or damaged from outside: the open plan stays and can be saved again.
+            return;
+        }
+
+        // The own save also arrives here.
+        if (PlanFile.Write(plan) == PlanFile.Write(history.SavedPlan))
+        {
+            return;
+        }
+
+        Properties.Commit();
+        if (!history.IsChanged || MessageDialog.Confirm(
+            Window.GetWindow(this),
+            L.T("Your changes are not saved. If you load the plan, they become an undo step. If you keep them, saving replaces the other changes."),
+            L.T("Another program has changed the plan"),
+            L.T("Load"),
+            L.T("Keep my changes"),
+            StatusKind.Warning))
+        {
+            _session.Reload(plan);
+        }
+    }
 
     private void OnCancelConnection(object sender, RoutedEventArgs e) => _session!.CancelConnection();
 

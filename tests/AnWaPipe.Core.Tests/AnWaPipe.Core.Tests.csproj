@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AnWaPipe.Core\AnWaPipe.Core.csproj" />
+    <ProjectReference Include="..\..\src\AnWaPipe.Mcp\AnWaPipe.Mcp.csproj" />
   </ItemGroup>
 
   <ItemGroup>
