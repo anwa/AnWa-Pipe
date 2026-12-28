@@ -1,0 +1,171 @@
+# AnWa-Pipe Manual
+
+AnWa-Pipe plans the pipework of a swimming pool in 50 mm PVC-U. Your plan becomes a cutting list, a shopping list with prices, building drawings and exploded views.
+
+> **Before the first cut:** Dimensions from the shop are non-binding, and some are missing there. Lengths that depend on an unconfirmed dimension are marked. Measure those parts on a sample before you cut pipes. The program does not replace a specialist. Electrical work belongs in the hands of a qualified electrician.
+
+## Contents
+
+- [First steps](#first-steps)
+- [Room and pool](#room-and-pool)
+- [Devices](#devices)
+- [Pipe runs](#pipe-runs)
+- [Lay pipes automatically](#lay-pipes-automatically)
+- [Flow and checks](#flow-and-checks)
+- [Cutting and shopping](#cutting-and-shopping)
+- [Drawings](#drawings)
+- [Parts library](#parts-library)
+- [Planning with Claude](#planning-with-claude)
+- [Files and settings](#files-and-settings)
+- [Troubleshooting](#troubleshooting)
+
+## First steps
+
+The program starts with an example room. Change anything in it to try things out. **Open an example** also offers an example with a pool.
+
+![Planning with the example](images/planning.en.png)
+
+How to make your own plan:
+
+1. Open an empty room with **New plan** and enter its dimensions under **Room and pool**.
+2. Add doors and wall openings, then the pool.
+3. Place the devices and enter their dimensions from the data sheets.
+4. Connect the ports by hand or let the program lay all pipes.
+5. Work through the list **Problems** at the bottom left.
+6. Measure the parts with unconfirmed dimensions and enter the values in the parts library.
+7. Save the cutting list, the shopping list and the drawings.
+
+The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected.
+
+| Key | Effect |
+|---|---|
+| Ctrl+O, Ctrl+S | Open, save |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Del | Delete the selection |
+| Esc | Cancel a connection that you have started |
+| F1 | This manual |
+
+## Room and pool
+
+All lengths are in millimetres. X runs from the left to the right wall, Y from the front to the back wall, Z from the floor upwards.
+
+- **Doors and openings:** The distance counts from the left end of the wall, or from the front end for the left and right walls. Pipes must not run through a door.
+- **Pool:** rectangular or round, with its inner dimensions. Its position is the front left corner, measured from the front left corner of the room. The value is negative when the pool is left of the room or in front of it. **Rim Z** is the height of the rim above the floor of the room.
+- **Built-in parts:** Skimmers, inlets and floor drains sit in a wall or the floor of the pool and move with it when you change the pool.
+
+Where a pipe run leads from the pool into the room, you place a passage in the wall.
+
+## Devices
+
+**Add a device** (the plus sign next to "Devices") offers a pump, filter, UV lamp, electrolysis cell, skimmer, inlet and more. Most of them are placeholders with assumed dimensions. Enter for your device:
+
+- **Dimensions and position**, and the place of every connection. Then tick **Dimensions are from a data sheet or measured**. Until then the connected pipes count as unconfirmed.
+- **Type of the connection:** 50 mm socket or a 1 1/2 or 2 inch thread. The program chooses the threaded adapters itself.
+- **Function**, for a pump the **curve** from its data sheet, for other devices the **Kv value** and the limits of the flow. The calculation of the flow uses them.
+- **Free space for maintenance:** the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.
+
+Under **Ready-made modules**, one click adds ball valves at all connections of the device or a bypass with three ball valves.
+
+## Pipe runs
+
+Click a green connection and then a second one. The program proposes a course and inserts elbows, adapters and couplings. If you click a pipe second, you get a branch with a tee.
+
+- **Move:** Drag a section in the drawing.
+- **Obstacle:** Select the section, then **Lead the pipe around something**.
+- **45° elbows:** A corner can have two 45° elbows, and an offset can run diagonally. Both lower the loss of pressure.
+- **Flexible hose:** A pipe run is either all pipe or all hose. The bend radius is checked, the ends are clamped or glued.
+- **Insert a part:** Ball valve, union, check valve, electrode holder, saddle and other parts go into a straight section.
+- **Modules for the whole pipe run:** electrode holder with dosing point, connection of all free inlets, or of all free skimmers and drains.
+
+The parts list on the right shows every cut length. That is the length to saw: the part inside the sockets is included.
+
+## Lay pipes automatically
+
+The magic wand in the toolbar lays all pipes of the circuit: skimmers and floor drains, pump, filter, water treatment, inlets. The devices stay where you put them. They need a function first.
+
+![Compare variants](images/variants.en.png)
+
+You see several variants with price, glued joints, flow and hints beside your current plan. Existing pipe runs can stay, and ball valves and bypasses are added on request. Anything that could not be connected is named with the variant. **Undo** brings the previous pipes back.
+
+## Flow and checks
+
+As soon as a pump with a curve is connected to the pool on both sides, the tab **Flow** shows the flow, velocity and loss of pressure of every pipe run, also for the dirty filter shortly before backwashing. This is an estimate with usual loss coefficients. Compare it with a pressure gauge or flow meter once everything is built.
+
+The list **Problems** names, for example:
+
+- collisions and too little free space for maintenance,
+- missing ball valves and unions at devices,
+- water that flows through a device in the wrong direction,
+- an unusual order of the devices,
+- too fast water, or a flow outside the limits of a device.
+
+A click on a line selects the place in the plan. Errors make the lists incomplete, hints do not.
+
+## Cutting and shopping
+
+![Shopping list](images/purchase.en.png)
+
+- **Shopping list:** all parts with quantity, article number, supplier, price and link. Devices and shipping are not included. The program does not order anything.
+- **Cutting list:** every piece of pipe with its number, length and place. Cut pieces marked "measure on site" last, when the rest of the pipe run is in place.
+- **Pipe distribution:** which piece comes from which pipe, at the lowest price.
+- **Deviations:** how far the tolerances of sawing and gluing can add up in a pipe run.
+- **Water flow** and **Checks:** the results as tables.
+
+The assumptions about sawing and gluing are on the left. Saw a few test pieces, measure them and enter your values. All lists can be saved as PDF, Excel or CSV.
+
+**Fix the prices in this plan** saves the prices of today in the plan. Newer prices of the parts library then no longer change it. Without the tick, the prices of the parts library always apply.
+
+## Drawings
+
+The page **Drawings** creates A3 sheets as PDF: an overview, dimensioned views and an exploded view with parts list for every pipe run. The pipes carry the same numbers as in the cutting list. On request you also get the 3D model as STEP and SolidCraft files. This needs [SolidCraft](https://github.com/tangency-labs/solidcraft). Everything else works without SolidCraft.
+
+## Parts library
+
+![Parts library](images/library.en.png)
+
+Every part has its articles, prices, connections and dimensions with their source: from the shop, measured, doubtful or estimated.
+
+### Measured dimensions
+
+Select a part, then **Enter measured dimensions**. Enter only what you have measured. The upper group decides the cut lengths. Your values apply to all plans on this computer.
+
+### Own parts and other suppliers
+
+Only parts of pvc-welt.de are included. If you buy a part elsewhere, add it yourself:
+
+1. Select the same kind of part in the library, then **Copy as own part**.
+2. Enter supplier, article number, price and dimensions. State for every dimension where it comes from.
+3. Tick **Use this part in all plans instead of …** if the program should use it in place of the included part. Its diameters and connections must be the same.
+
+![Own part](images/own-part.en.png)
+
+The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. **Export parts** and **Import parts** pass own parts on to others. After an import, plans only use a part once you set its tick.
+
+### Update prices
+
+**Update prices** reads the prices from the product pages of the parts. It takes about half a minute. Then you see all changes and choose which ones to use. Unusually large differences are not ticked. If a price is not found, the previous one stays. This is the only function that uses the internet, and it only runs when you start it. It sends nothing about you or your plan.
+
+## Planning with Claude
+
+The settings show a command that adds AnWa-Pipe to Claude Code. After that Claude can read, change, compare, check and export plans. An example:
+
+> "Create a plan for a room of 3 × 2 m with pump, filter and UV lamp at the back wall, and show me the cheapest variant."
+
+Save your changes first, so that Claude sees them. If the plan is open in the program, the changes appear there at once and can be undone. What Claude reads from a plan is sent to Claude as part of the conversation.
+
+## Files and settings
+
+Plans are files with the extension `.anwapipe`. Save them wherever you like. Settings, own parts, prices and measured dimensions are in `%LOCALAPPDATA%\AnWa-Pipe` and stay after updates and after uninstalling. Back up this folder together with your plans. A plan does not contain own parts: add them as an exported file if someone else should open the plan.
+
+Change the language and the light or dark theme with the cog at the top right.
+
+## Troubleshooting
+
+| Message or question | Solution |
+|---|---|
+| Windows warns about an unknown publisher during the installation | The setup is not signed. Download it only from the release page on GitHub and compare the SHA-256 checksum. |
+| "No pipe fits into this section" | There is too little space between the fittings. Move the section or the device. |
+| All lengths are "not confirmed" | Confirm the dimensions of the devices and measure the parts that the library marks as estimated or doubtful. |
+| There is no flow | The pump needs a curve, and the circuit must be connected from the skimmer or floor drain to the inlet. |
+| A plan reports an unknown part | The own part is missing on this computer. Import it. |
+| A plan cannot be opened | It was saved with a newer version. Update AnWa-Pipe. |

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 
 using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Parts;
 
 namespace AnWaPipe.Core.Rooms;
 
@@ -277,7 +278,8 @@ public sealed record PipeRoute(
 }
 
 /// <summary>A technical room with devices and pipe runs. Plans are immutable; <see cref="PlanEditor"/> creates changed ones.</summary>
-public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes, Pool? Pool = null)
+/// <param name="Prices">Prices that the user has fixed for this plan; without them the prices of the library apply.</param>
+public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes, Pool? Pool = null, PriceBook? Prices = null)
 {
     /// <summary>Everything that the plan shows: only the room, or the room with its walls, the pool and all between them.</summary>
     [JsonIgnore]

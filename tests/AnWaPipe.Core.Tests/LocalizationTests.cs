@@ -41,7 +41,7 @@ public partial class LocalizationTests
     [GeneratedRegex("""\{[^{}]*?(:[-+0#.;]+)?\}""")]
     private static partial Regex Placeholder();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         DirectoryInfo? folder = new(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "AnWaPipe.slnx")))

@@ -236,6 +236,12 @@ internal static class SceneBuilder
     /// <summary>The mesh of a part; every mesh is read once.</summary>
     private static (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) Load(Part part)
     {
+        if (part.IsOwn)
+        {
+            // An own part of the same shape shows the mesh of the library part, any other its simple bodies.
+            return ((App)System.Windows.Application.Current).Original(part) is { } original && original.Model.SequenceEqual(part.Model) ? Load(original) : Simple(part);
+        }
+
         if (!s_meshes.TryGetValue(part.Id, out (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) entry))
         {
             TriangleMesh mesh = StlReader.Read(ModelFiles.ShippedPath(part));
@@ -250,6 +256,32 @@ internal static class SceneBuilder
         }
 
         return entry;
+    }
+
+    /// <summary>The outside of a part without its bores.</summary>
+    private static (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) Simple(Part part)
+    {
+        var builder = new MeshBuilder();
+        foreach (Solid solid in part.Model.Where(s => !s.Cut))
+        {
+            switch (solid)
+            {
+                case Round round:
+                    builder.AddCone(ToVector(round.Start), ToVector(round.Axis), (float)round.Diameter / 2, (float)round.EndDiameter / 2, (float)round.Length, true, true, 48);
+                    break;
+                case Ball ball:
+                    builder.AddSphere(ToVector(ball.Centre), (float)ball.Diameter / 2, 32, 16);
+                    break;
+                case Block block:
+                    builder.AddBox(ToVector(block.Centre), (float)block.Size.X, (float)block.Size.Y, (float)block.Size.Z);
+                    break;
+            }
+        }
+
+        MeshGeometry3D mesh = builder.ToMeshGeometry3D();
+        Vector3 min = mesh.Positions!.Aggregate(Vector3.Min);
+        Vector3 max = mesh.Positions!.Aggregate(Vector3.Max);
+        return (mesh, new Vec3(min.X, min.Y, min.Z), new Vec3(max.X, max.Y, max.Z));
     }
 
     private static MeshGeometry3D PipeMesh(PlacedPipe pipe)

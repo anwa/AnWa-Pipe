@@ -6,11 +6,24 @@ using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Rooms;
 using AnWaPipe.Core.SolidCraft;
+using AnWaPipe.ModelBuilder;
+
+if (args is ["manual", { } manual])
+{
+    foreach (string language in new[] { L.German, L.English })
+    {
+        string page = ManualPage.Create(File.ReadAllText(Path.Combine(manual, $"manual.{language}.md")), language);
+        File.WriteAllText(Path.Combine(manual, $"manual.{language}.html"), page);
+    }
+
+    return 0;
+}
 
 if (args is not ["models" or "drawing", _])
 {
     Console.Error.WriteLine("Usage: AnWaPipe.ModelBuilder models <folder>   writes the meshes of the library parts");
     Console.Error.WriteLine("       AnWaPipe.ModelBuilder drawing <folder>  writes the drawings of the example room in German and English");
+    Console.Error.WriteLine("       AnWaPipe.ModelBuilder manual <folder>   writes the pages of the manual from its Markdown files");
     return 2;
 }
 

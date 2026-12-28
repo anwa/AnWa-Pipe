@@ -24,7 +24,7 @@ public partial class MeasureWindow : ChromeWindow
         var app = (App)Application.Current;
         _shopPart = app.ShopLibrary![part.Id];
         PartName.Text = part.Name;
-        IReadOnlyDictionary<string, double> measured = app.Measurements.Of(part.Id);
+        IReadOnlyDictionary<string, double> measured = app.Catalog.Measurements.Of(part.Id);
         foreach (IGrouping<bool, KeyValuePair<string, Dimension>> group in _shopPart.Dimensions.GroupBy(d => Part.IsCutRelevant(d.Key)).OrderByDescending(g => g.Key))
         {
             Fields.Children.Add(new TextBlock
@@ -74,7 +74,8 @@ public partial class MeasureWindow : ChromeWindow
 
         try
         {
-            ((App)Application.Current).Measure(_shopPart.Id, measured);
+            var app = (App)Application.Current;
+            app.Update(app.Catalog with { Measurements = app.Catalog.Measurements.Set(_shopPart.Id, measured) });
             Close();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

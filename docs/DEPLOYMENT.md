@@ -18,7 +18,7 @@ Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, whic
 
 Then copy the MSI and its `.sha256` file into the git-ignored `dist\installer\` of the repository, compare the SHA-256 and remove the worktree.
 
-The MSI is not signed, so Windows shows an unknown publisher. Settings in `%LOCALAPPDATA%\AnWa-Pipe` stay on uninstall.
+The MSI is not signed, so Windows shows an unknown publisher; the options are compared in milestone M9 of `docs/CONCEPT.md`. Settings in `%LOCALAPPDATA%\AnWa-Pipe` stay on uninstall.
 
 ## GitHub Release
 

@@ -528,7 +528,7 @@ public sealed class PlanProperties : StackPanel
             return;
         }
 
-        Children.Add(NumberField("bendRadius", L.F($"Bend radius (at least {Number(_session!.Library[PlanParts.Hose]["bendRadius"])} mm)"), hose.BendRadius, v => ChangeHose(h => h with { BendRadius = v }), 1));
+        Children.Add(NumberField("bendRadius", L.F($"Bend radius (at least {Number(_session!.Library.Standard(PlanParts.Hose)["bendRadius"])} mm)"), hose.BendRadius, v => ChangeHose(h => h with { BendRadius = v }), 1));
         Children.Add(Columns(
             Choice("startJoint", L.T("Start"), [false, true], Joint, hose.ClampStart, v => ChangeHose(h => h with { ClampStart = v })),
             Choice("endJoint", L.T("End"), [false, true], Joint, hose.ClampEnd, v => ChangeHose(h => h with { ClampEnd = v }))));

@@ -30,6 +30,16 @@
           <TextBlock x:Name="ProblemText" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
       </Border>
+      <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition />
+          <ColumnDefinition Width="8" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <Button Click="OnImport" Content="{w:Text 'Import parts'}" Padding="4,0" ToolTip="{w:Text 'Adds parts that someone has exported'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <Button x:Name="ExportButton" Grid.Column="2" Click="OnExport" Content="{w:Text 'Export parts'}" Padding="4,0" ToolTip="{w:Text 'Saves your own parts in a file'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+      </Grid>
+      <Button DockPanel.Dock="Bottom" Click="OnUpdatePrices" Content="{w:Text 'Update prices'}" Margin="0,8,0,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
       <TextBlock x:Name="Count" DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.Text.Muted}" Margin="0,8,0,0" />
       <ListBox x:Name="Parts"
                SelectionChanged="OnPartSelected"
@@ -59,7 +69,20 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
+              <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Origin}" TextWrapping="Wrap">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource AnWaSoft.Text.Muted}">
+                      <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </StackPanel>
               <TextBlock Grid.Column="1" Text="{Binding Price}" Style="{StaticResource AnWaSoft.Text.Muted}" />
             </Grid>
           </DataTemplate>
@@ -72,7 +95,12 @@
     <ScrollViewer x:Name="Details" Grid.Column="2" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="16,16,24,16">
         <TextBlock x:Name="PartName" Style="{StaticResource AnWaSoft.Text.Headline}" TextWrapping="Wrap" />
-        <TextBlock x:Name="PartInfo" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,12" />
+        <TextBlock x:Name="PartInfo" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,8" />
+        <WrapPanel Margin="0,0,0,12">
+          <Button x:Name="EditButton" Click="OnEdit" Content="{w:Text 'Edit'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+          <Button x:Name="DeleteButton" Click="OnDelete" Content="{w:Text 'Delete'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+          <Button x:Name="CopyButton" Click="OnCopy" Content="{w:Text 'Copy as own part'}" ToolTip="{w:Text 'For the same kind of part from another supplier'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        </WrapPanel>
 
         <Border x:Name="Unconfirmed" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,0,0,12">
           <TextBlock Text="{w:Text 'A dimension that decides the cut length is not confirmed. Measure a sample before cutting pipes.'}" TextWrapping="Wrap" />

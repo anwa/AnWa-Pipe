@@ -36,10 +36,9 @@ public partial class PurchaseView : UserControl
 
     public void Show(PlanSession session)
     {
+        (Spares.IsChecked, Glue.IsChecked) = (Options.Spares, Options.Glue);
         _session = session;
         session.Changed += OnPlanChanged;
-        Glue.IsChecked = Options.Glue;
-        Spares.IsChecked = Options.Spares;
         AddAssumption("kerf", L.T("Saw cut width in mm"), Cutting.Kerf, v => Cutting with { Kerf = v });
         AddAssumption("saw", L.T("Sawn length ± mm"), Cutting.SawTolerance, v => Cutting with { SawTolerance = v });
         AddAssumption("stop", L.T("Pipe stop of a fitting ± mm"), Cutting.PartTolerance, v => Cutting with { PartTolerance = v });
@@ -53,8 +52,24 @@ public partial class PurchaseView : UserControl
     private void AddAssumption(string id, string label, double value, Func<double, CuttingSettings> change) =>
         Assumptions.Children.Add(PlanProperties.NumberField(id, label, value, v => Apply(Settings with { Cutting = change(v) }), 0, 20));
 
-    private void OnOption(object sender, RoutedEventArgs e) =>
-        Apply(Settings with { Purchase = new PurchaseOptions(Spares.IsChecked == true, Glue.IsChecked == true) });
+    private void OnOption(object sender, RoutedEventArgs e)
+    {
+        // Without a session the view only shows the saved options.
+        if (_session is not null)
+        {
+            Apply(Settings with { Purchase = new PurchaseOptions(Spares.IsChecked == true, Glue.IsChecked == true) });
+        }
+    }
+
+    /// <summary>The prices belong to the plan, so this is a change that can be undone and is saved with it.</summary>
+    private void OnFixPrices(object sender, RoutedEventArgs e)
+    {
+        bool isFixed = FixedPrices.IsChecked == true;
+        if (_session is not null && isFixed != _session.Plan.Prices is not null)
+        {
+            _session.Change(_session.Plan with { Prices = isFixed ? PriceBook.Of(_session.Library) : null });
+        }
+    }
 
     private void Apply(AppSettings settings)
     {
@@ -107,6 +122,7 @@ public partial class PurchaseView : UserControl
 
         _outdated = false;
         _report = PlanReport.Create(session.Plan, session.Model, purchase, session.Check);
+        FixedPrices.IsChecked = session.Plan.Prices is not null;
         PlanName.Text = session.Plan.Name;
         TotalText.Text = PartDetails.Price(purchase.Total);
         PipeText.Text = L.F($"{purchase.Cutting.Pipes.Count} pipes and rolls for {purchase.Pieces.Count} pieces");

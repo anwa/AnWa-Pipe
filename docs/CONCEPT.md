@@ -51,7 +51,7 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Teiledaten:** Die 26 Teile stehen als JSON unter `src/AnWaPipe.Core/Data/Parts`. Jedes Maß hat eine Quelle: Shop, gemessen, zweifelhaft oder geschätzt. Ein fehlerhafter Eintrag wird gemeldet, die übrigen Teile werden geladen.
 - **Modelle:** 23 Teile haben ein 3D-Modell; Kleber, Gel und Reiniger brauchen keines. Je Bauart gibt es eine Vorlage in AnWa-Pipe, SolidCraft erzeugt daraus die Netze. Ein Test erkennt Netze, die nicht mehr zu den Maßen passen.
 - **Näherungen:** Gewindegänge, Rippen und Griffformen sind vereinfacht. Maße, die der Shop nicht nennt, sind geschätzt und so gekennzeichnet.
-- **Noch nicht enthalten:** Geräte anderer Lieferanten (Pumpe, Filter, Skimmer, Einläufe, Bodenabläufe), weil Herstellerdaten fehlen, und das Aktualisieren der Preise.
+- **Noch nicht enthalten:** Geräte anderer Lieferanten (Pumpe, Filter, Skimmer, Einläufe, Bodenabläufe), weil Herstellerdaten fehlen.
 
 ## Ergebnis von M3
 
@@ -131,7 +131,7 @@ Ein Eintrag je Artikel: Hersteller, Artikelnummer, Lieferant, Link, Preis mit Da
 - **Parametrische Modelle:** Eine SolidCraft-Vorlage je Bauart (Winkel, T-Stück, Muffe, Kugelhahn und so weiter), gefüllt aus der Maßtabelle. Eine neue Größe ist dann eine neue Datenzeile und kein neues Modell.
 - **Detailgrad:** Anschlüsse und Außenmaße sind genau, Zierformen vereinfacht. Die Modelle entstehen aus den veröffentlichten Maßen, freie Formen sind daher Näherungen.
 - **Zugekaufte Geräte:** Eine STEP-Datei des Herstellers lässt sich importieren; sonst dient ein Quader mit Anschlüssen.
-- **Preise:** Der Anwender startet die Aktualisierung, sieht die Unterschiede und bestätigt sie. Ein Plan behält die Preise, mit denen er erstellt wurde. Produktfotos und Texte des Shops werden nicht ins Repository kopiert.
+- **Preise:** Der Anwender startet die Aktualisierung, sieht die Unterschiede und bestätigt sie. Auf Wunsch hält ein Plan seine Preise fest. Produktfotos und Texte des Shops werden nicht ins Repository kopiert.
 
 ## Hydraulik
 
@@ -299,10 +299,28 @@ Umsetzung:
 
 Ergebnis: Version 1.0
 
-- [ ] Benutzerhandbuch auf Deutsch und Englisch
-- [ ] Weitere Lieferanten und eigene Teile
-- [ ] Preise aktualisieren
-- [ ] Signiertes Setup prüfen
+- [x] Benutzerhandbuch auf Deutsch und Englisch
+- [x] Weitere Lieferanten und eigene Teile
+- [x] Preise aktualisieren
+- [x] Signiertes Setup prüfen
+
+Umsetzung:
+
+- **Eigene Teile:** Jedes entsteht als Kopie eines mitgelieferten Teils und behält dessen Bauart und Anschlüsse. Steht es für das mitgelieferte Teil, setzen Leitungsführung, Module und Zuschnitt es überall dort ein. Lieferant und Preisdatum gehören zum Teil. Weitergabe über Export und Import. Ein zweiter Katalog wird nicht mitgeliefert, weil bestätigte Maße anderer Lieferanten fehlen.
+- **Preise:** Das Programm liest jede Produktseite einmal, nacheinander und mit Pause, und nur auf Knopfdruck. Es erkennt die Artikeltabelle von pvc-welt.de und Produktdaten nach schema.org, die viele Shops veröffentlichen. Ein Preis, der nicht eindeutig ist, wird nicht übernommen.
+- **Preise im Plan:** Ein Plan hält Preise nur fest, wenn der Anwender das wählt. Sonst gelten die Preise der Teilebibliothek, damit eine Einkaufsliste nicht unbemerkt veraltet.
+- **Handbuch:** Markdown unter `docs/manual`, daraus erzeugte HTML-Seiten liegen dem Programm bei.
+
+Signiertes Setup, geprüft am 28.12.2026:
+
+| Weg | Kosten | Für dieses Projekt |
+|---|---|---|
+| [Azure Artifact Signing](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) | etwa 10 $ im Monat | Nicht möglich: Einzelpersonen nur aus den USA und Kanada |
+| [SignPath Foundation](https://signpath.org/terms) | kostenlos für Open Source | Möglich, aber mit Auflagen: nachprüfbarer automatischer Build, Seite zur Signaturrichtlinie, Freigabe jeder Version, nachweisbare Bekanntheit des Projekts. Als Herausgeber erscheint SignPath Foundation. Der Build braucht bisher ein Paket aus einer lokalen Quelle und läuft deshalb nicht öffentlich. |
+| OV-Zertifikat einer Zertifizierungsstelle | etwa 150 bis 300 $ im Jahr | Möglich, mit Hardware-Token und Identitätsprüfung |
+| Ohne Signatur | keine | Windows nennt einen unbekannten Herausgeber. Die SHA-256-Prüfsumme belegt die Echtheit. |
+
+Auch ein signiertes Setup löst anfangs eine Warnung aus, bis genug Installationen bekannt sind ([SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)). Empfehlung: vorerst ohne Signatur bleiben und SignPath beantragen, sobald andere das Programm nutzen.
 
 ## Entscheidungen
 

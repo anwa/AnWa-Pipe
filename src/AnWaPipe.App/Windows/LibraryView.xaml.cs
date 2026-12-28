@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -8,6 +9,8 @@ using AnWaPipe.Core.Parts;
 
 using AnWaSoft.Design.Wpf.Controls;
 using AnWaSoft.Design.Wpf.Status;
+
+using Microsoft.Win32;
 
 namespace AnWaPipe.Windows;
 
@@ -30,7 +33,7 @@ public partial class LibraryView : UserControl
             .Concat(library.Parts.Select(p => p.Data.Category).Distinct().Select(c => new CategoryItem(c, PartDetails.Category(c)))).ToList();
         Categories.SelectedIndex = category;
 
-        _view = new ListCollectionView(library.Parts.Select(p => new PartItem(p, p.Name, PartDetails.PriceSummary(p), PartDetails.Category(p.Data.Category))).ToList())
+        _view = new ListCollectionView(library.Parts.Select(p => new PartItem(p, p.Name, PartDetails.PriceSummary(p), PartDetails.Category(p.Data.Category), Origin(library, p))).ToList())
         {
             Filter = item => Matches((PartItem)item)
         };
@@ -38,13 +41,18 @@ public partial class LibraryView : UserControl
         Parts.ItemsSource = _view;
         Parts.SelectedItem = _view.Cast<PartItem>().FirstOrDefault(p => p.Part.Id == selected) ?? _view.Cast<PartItem>().FirstOrDefault();
         UpdateCount();
+        ExportButton.IsEnabled = library.Parts.Any(p => p.IsOwn);
 
         Problems.Visibility = library.Problems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (library.Problems.Count > 0)
         {
-            ProblemText.Text = string.Join(Environment.NewLine, library.Problems.Select(p => $"{p.File}{(p.PartId is null ? string.Empty : $", {p.PartId}")}: {p.Message}"));
+            ProblemText.Text = string.Join(Environment.NewLine, library.Problems.Select(p => $"{p.File}{(p.PartId is null ? string.Empty : $", {p.PartId}")}: {L.T(p.Message)}"));
         }
     }
+
+    private static string Origin(PartLibrary library, Part part) =>
+        part.IsOwn ? library.Standard(part.Data.BasedOn!) == part ? L.F($"{part.Supplier}, used in plans") : part.Supplier
+            : library.Standard(part.Id) is { } standard && standard != part ? L.F($"replaced by {standard.Id}") : string.Empty;
 
     private bool Matches(PartItem item) =>
         (Categories.SelectedItem is not CategoryItem { Category: PartCategory category } || item.Part.Data.Category == category)
@@ -78,6 +86,10 @@ public partial class LibraryView : UserControl
 
         PartName.Text = part.Name;
         PartInfo.Text = part.Data.MaxPressureBar is double pressure ? L.F($"{part.Id} · up to {pressure} bar") : part.Id;
+        EditButton.Visibility = DeleteButton.Visibility = part.IsOwn ? Visibility.Visible : Visibility.Collapsed;
+        CopyButton.Visibility = part.IsOwn ? Visibility.Collapsed : Visibility.Visible;
+        MeasureButton.Visibility = part.IsOwn ? Visibility.Collapsed : Visibility.Visible;
+        ShopButton.Visibility = part.Data.Url is null ? Visibility.Collapsed : Visibility.Visible;
         Unconfirmed.Visibility = part.CutLengthIsUnconfirmed ? Visibility.Visible : Visibility.Collapsed;
         Articles.ItemsSource = PartDetails.Articles(part);
         PriceDate.Text = L.F($"Gross prices of {part.Supplier}, {part.PriceDate.ToString("d", L.Culture)}, without shipping");
@@ -105,6 +117,95 @@ public partial class LibraryView : UserControl
         }
     }
 
+    private void OnUpdatePrices(object sender, RoutedEventArgs e) => new PricesWindow { Owner = Window.GetWindow(this) }.ShowDialog();
+
+    private void OnCopy(object sender, RoutedEventArgs e) => Edit();
+
+    private void OnEdit(object sender, RoutedEventArgs e) => Edit();
+
+    private void Edit()
+    {
+        if (Parts.SelectedItem is PartItem { Part: Part part })
+        {
+            var window = new PartWindow(part) { Owner = Window.GetWindow(this) };
+            window.ShowDialog();
+            if (window.SavedId is { } id && _view!.Cast<PartItem>().FirstOrDefault(p => p.Part.Id == id) is { } saved)
+            {
+                Parts.SelectedItem = saved;
+                Parts.ScrollIntoView(saved);
+            }
+        }
+    }
+
+    private void OnDelete(object sender, RoutedEventArgs e)
+    {
+        if (Parts.SelectedItem is PartItem { Part: { IsOwn: true } part }
+            && MessageDialog.Confirm(Window.GetWindow(this), L.T("Plans that contain this part will report it as unknown."), L.F($"Delete {part.Name}?"), L.T("Delete"), L.T("Cancel"), StatusKind.Warning))
+        {
+            var app = (App)Application.Current;
+            Save(app.Catalog.Remove(part.Id));
+        }
+    }
+
+    private void OnExport(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog { Filter = $"{L.T("Parts of AnWa-Pipe")} (*.json)|*.json", DefaultExt = ".json", FileName = L.T("Own parts") };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            // With the prices that are shown, also when they were updated since the part was entered.
+            CatalogStore.WriteParts(dialog.FileName, [.. ((App)Application.Current).ShopLibrary!.Parts.Where(p => p.IsOwn).Select(p => p.Data with { PriceDate = p.PriceDate })]);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageDialog.Show(Window.GetWindow(this), exception.Message, L.T("The own parts could not be saved"), StatusKind.Error, L.T("OK"));
+        }
+    }
+
+    private void OnImport(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = $"{L.T("Parts of AnWa-Pipe")} (*.json)|*.json" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        var app = (App)Application.Current;
+        try
+        {
+            (UserCatalog catalog, int added, IReadOnlyList<PartProblem> left) = app.Catalog.Import(app.ShopLibrary!, CatalogStore.ReadParts(dialog.FileName) ?? []);
+            if (added > 0 && !Save(catalog))
+            {
+                return;
+            }
+
+            string details = string.Concat(left.Select(p => $"{Environment.NewLine}{p.PartId}: {L.T(p.Message)}"));
+            MessageDialog.Show(Window.GetWindow(this), L.F($"Added: {added}. Left out: {left.Count}.") + details, L.T("Import parts"), left.Count > 0 ? StatusKind.Warning : StatusKind.Neutral, L.T("OK"));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or PartDataException)
+        {
+            MessageDialog.Show(Window.GetWindow(this), exception.Message, L.T("The parts could not be read"), StatusKind.Error, L.T("OK"));
+        }
+    }
+
+    private bool Save(UserCatalog catalog)
+    {
+        try
+        {
+            ((App)Application.Current).Update(catalog);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageDialog.Show(Window.GetWindow(this), exception.Message, L.T("The own parts could not be saved"), StatusKind.Error, L.T("OK"));
+            return false;
+        }
+    }
+
     private void OnOpenShop(object sender, RoutedEventArgs e)
     {
         if (Parts.SelectedItem is not PartItem { Part: Part part })
@@ -115,7 +216,7 @@ public partial class LibraryView : UserControl
         try
         {
             // The library accepts https addresses only.
-            Process.Start(new ProcessStartInfo(part.Data.Url) { UseShellExecute = true })?.Dispose();
+            Process.Start(new ProcessStartInfo(part.Data.Url!) { UseShellExecute = true })?.Dispose();
         }
         catch (Win32Exception exception)
         {
@@ -125,5 +226,5 @@ public partial class LibraryView : UserControl
 
     private sealed record CategoryItem(PartCategory? Category, string Text);
 
-    private sealed record PartItem(Part Part, string Name, string Price, string Category);
+    private sealed record PartItem(Part Part, string Name, string Price, string Category, string Origin);
 }

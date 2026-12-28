@@ -352,8 +352,8 @@ public sealed class PlanFlow
 
     private double Bore(bool isHose)
     {
-        Part pipe = _library[PlanParts.Pipe];
-        return isHose ? _library[PlanParts.Hose]["bore"] : pipe["pipeDiameter"] - (2 * pipe["wallThickness"]);
+        Part pipe = _library.Standard(PlanParts.Pipe);
+        return isHose ? _library.Standard(PlanParts.Hose)["bore"] : pipe["pipeDiameter"] - (2 * pipe["wallThickness"]);
     }
 
     private static (double Loss, double Slope) Sum((double Loss, double Slope) a, (double Loss, double Slope) b) => (a.Loss + b.Loss, a.Slope + b.Slope);

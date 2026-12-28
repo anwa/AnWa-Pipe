@@ -194,8 +194,8 @@ public sealed class PlanCheck
             }
         }
 
-        static Stage? StageOfPart(Part part) => part.Data.Kind == PartKind.ElectrodeHolder || part.Id == PlanParts.ElectrodeSaddle ? Stage.Electrodes
-            : part.Id == PlanParts.DosingSaddle ? Stage.Dosing : null;
+        static Stage? StageOfPart(Part part) => part.Data.Kind == PartKind.ElectrodeHolder || part.IsLike(PlanParts.ElectrodeSaddle) ? Stage.Electrodes
+            : part.IsLike(PlanParts.DosingSaddle) ? Stage.Dosing : null;
     }
 
     private static Stage? StageOf(DeviceFunction function) => function switch

@@ -63,6 +63,12 @@ public sealed class Part
 
     public string Id => Data.Id;
 
+    /// <summary>True for a part that the user has added.</summary>
+    public bool IsOwn => Data.BasedOn is not null;
+
+    /// <summary>True for a library part and for own parts that were copied from it.</summary>
+    public bool IsLike(string libraryId) => Id == libraryId || Data.BasedOn == libraryId;
+
     public string Name => Data.Name.ToString();
 
     public string Supplier { get; }

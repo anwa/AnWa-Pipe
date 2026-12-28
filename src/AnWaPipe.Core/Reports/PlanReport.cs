@@ -13,12 +13,12 @@ public static class PlanReport
     private static readonly string[] s_axes = ["X", "Y", "Z"];
 
     public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase, PlanCheck check) =>
-        new(plan.Name, Notes(model, purchase),
+        new(plan.Name, Notes(plan, model, purchase),
         [
             Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase), Flow(plan, model, check), Checks(plan, model, check)
         ]);
 
-    private static List<string> Notes(PlanModel model, PurchasePlan purchase)
+    private static List<string> Notes(RoomPlan plan, PlanModel model, PurchasePlan purchase)
     {
         List<string> notes = [];
         if (model.Problems.Any(p => p.IsError))
@@ -42,9 +42,14 @@ public static class PlanReport
             notes.Add(L.T("The distribution over the pipes is good, but the search was stopped before all possibilities were checked."));
         }
 
-        foreach (Part part in purchase.Rows.Select(r => r.Part).DistinctBy(p => (p.Supplier, p.PriceDate)))
+        foreach (PurchaseRow row in purchase.Rows.DistinctBy(r => (r.Part.Supplier, r.PriceDate)))
         {
-            notes.Add(L.F($"Gross prices of {part.Supplier}, {part.PriceDate.ToString("d", L.Culture)}, without shipping"));
+            notes.Add(L.F($"Gross prices of {row.Part.Supplier}, {row.PriceDate.ToString("d", L.Culture)}, without shipping"));
+        }
+
+        if (plan.Prices is not null)
+        {
+            notes.Add(L.T("The prices are fixed in this plan. Newer prices of the parts library do not change it."));
         }
 
         return notes;
