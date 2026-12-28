@@ -2,6 +2,18 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.3.1 (2026-12-29)
+
+Preview of free angles and clips (milestone M13):
+
+- New: Elbows, tees and parts in a pipe turn around their pipe in steps of 15° or to any angle. Everything up to the open end turns along, and a connected branch gets a new course.
+- New: Pipes can be slanted, with exact cut lengths, flow, checks and dimensions in the drawings. The list "Slanted pipes" names their way, their slope and how the elbow is turned.
+- New: When two connections are offset in two directions, a course with one slanted pipe is among the proposals. A single 45° elbow can be attached by hand.
+- New: A pipe clip can be screwed to a wall, the floor or the ceiling, and pulls its pipe to the right distance. If devices hold the pipe, the program asks which one should move.
+- Changed: Warnings about collisions, missing room and parts outside the room name the parts, the cause and the missing millimetres.
+- New for Claude: The tools `turn_piece` and `fix_clip`; `attach_part` takes any angle.
+- Automatic laying keeps all pipes parallel to the walls. Plans with slanted pipes, turned parts or fixed clips cannot be opened with older versions.
+
 ## v1.3.0 (2026-12-28)
 
 Building pipe runs by hand, part by part. It completes milestone M12 that was introduced with v1.2.1:

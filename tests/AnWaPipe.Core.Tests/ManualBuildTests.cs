@@ -36,7 +36,7 @@ public sealed class ManualBuildTests
     }
 
     /// <summary>What every plan has to keep: no error, a file that can be read again, and free connections at their parts.</summary>
-    private static void Check(RoomPlan plan)
+    internal static void Check(RoomPlan plan)
     {
         Assert.Equal([], Errors(plan));
         Assert.Equal(PlanFile.Write(plan), PlanFile.Write(PlanFile.Read(PlanFile.Write(plan))));
@@ -82,7 +82,7 @@ public sealed class ManualBuildTests
         (plan, next) = Put(plan, next, PlanParts.Pipe);
         IReadOnlyList<PartOffer> offers = PlanBuilder.Offers(plan, Library, next);
         Assert.DoesNotContain(offers, o => o.Part.Data.Kind is PartKind.Pipe or PartKind.MaleAdapter or PartKind.Saddle);
-        Assert.Equal(4, offers.Count(o => o.Part.Data.Kind == PartKind.Elbow));
+        Assert.Equal((4, 4), (offers.Count(o => o.Part.Id == PlanParts.Elbow), offers.Count(o => o.Part.Id == PlanParts.Elbow45)));
         Assert.Throws<PlanException>(() => PlanBuilder.Attach(plan, Library, next, new PartOffer(Library[PlanParts.Pipe])));
 
         (plan, _) = Put(plan, next, PlanParts.Cap);
@@ -332,7 +332,7 @@ public sealed class ManualBuildTests
     [Fact]
     public void Building_and_removing_at_random_never_breaks_the_plan()
     {
-        const int Sequences = 60;
+        const int Sequences = 300;
         Parallel.For(0, Sequences, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, seed =>
         {
             var random = new Random(seed);
@@ -367,6 +367,21 @@ public sealed class ManualBuildTests
                 {
                     what = $"move a part of {run.Id}";
                     plan = PlanBuilder.MovePart(plan, Library, run.Id, 0, run.Parts[0].Coordinate + random.Next(-300, 300));
+                }
+                else if (random.Next(3) == 0 && pieces.Where(p => PlanBuilder.CanTurn(plan, p)).ToArray() is { Length: > 0 } turnable)
+                {
+                    PlanPiece piece = turnable[random.Next(turnable.Length)];
+                    double angle = random.Next(3) == 0 ? Math.Round(random.NextDouble() * 360, 1) : random.Next(24) * PlanBuilder.TurnStep;
+                    what = $"turn {piece} to {angle}";
+                    try
+                    {
+                        // A connected branch on the turned part can become too tight; the user sees it with its error.
+                        RoomPlan turned = PlanBuilder.Turn(plan, piece, angle);
+                        plan = Errors(turned).Length > 0 && plan.Routes.Any(r => !r.HasOpenEnd) ? plan : turned;
+                    }
+                    catch (PlanException)
+                    {
+                    }
                 }
                 else if (random.Next(8) == 0 && plan.Routes.All(r => r.HasOpenEnd))
                 {

@@ -69,11 +69,13 @@ internal sealed class Collisions
                     Round round => Boxed(
                         placement.Point(round.Start), placement.Point(round.Start + (round.Axis.Normalized() * round.Length)), Math.Max(round.Diameter, round.EndDiameter) / 2),
                     Ball ball => [Box3.Around(placement.Point(ball.Centre), placement.Point(ball.Centre), ball.Diameter / 2)],
-                    Block block => (IEnumerable<Box3>)[Box3.Around(placement.Point(block.Centre - (block.Size * 0.5)), placement.Point(block.Centre + (block.Size * 0.5)))],
+                    Block block => Boxed(placement, block),
                     _ => []
                 })
             ];
-            string name = planned.InlinePart is null ? string.Empty : L.F($"{planned.Fitting.Fitting.Name} in {plan.FindRoute(planned.Route)!.Name}");
+            string name = planned.InlinePart is null
+                ? L.F($"{planned.Fitting.Fitting.Name} in {plan.FindRoute(planned.Route)!.Name}, section {planned.Section + 1}")
+                : L.F($"{planned.Fitting.Fitting.Name} in {plan.FindRoute(planned.Route)!.Name}");
             return new Body(name, planned.Route, planned.Section, [index], planned, Around(boxes), boxes, null, 0);
         }
 
@@ -99,27 +101,49 @@ internal sealed class Collisions
             }
         }
 
+        /// <summary>The boxes around a block; one that is turned out of the axes is divided for the same reason.</summary>
+        private static IEnumerable<Box3> Boxed(Placement placement, Block block)
+        {
+            Vec3 low = block.Centre - (block.Size * 0.5);
+            bool isStraight = new[] { placement.XAxis, placement.ZAxis }.All(a => 1 - Math.Abs(a[a.MainAxis()]) < 1e-9);
+            int[] counts = [.. Enumerable.Range(0, 3).Select(axis => isStraight ? 1 : (int)Math.Ceiling(block.Size[axis] / (Step / 2)))];
+            var cell = new Vec3(block.Size.X / counts[0], block.Size.Y / counts[1], block.Size.Z / counts[2]);
+            return from x in Enumerable.Range(0, counts[0])
+                   from y in Enumerable.Range(0, counts[1])
+                   from z in Enumerable.Range(0, counts[2])
+                   let corner = low + new Vec3(cell.X * x, cell.Y * y, cell.Z * z)
+                   select isStraight
+                       ? Box3.Around(placement.Point(corner), placement.Point(corner + cell))
+                       : Box3.Around(placement.Point(corner + (cell * 0.5)), placement.Point(corner + (cell * 0.5)), cell[cell.MainAxis()] / 2);
+        }
+
         private static Box3 Around(Box3[] boxes) => boxes.Length == 0 ? default : new Box3(
             new Vec3(boxes.Min(b => b.Min.X), boxes.Min(b => b.Min.Y), boxes.Min(b => b.Min.Z)),
             new Vec3(boxes.Max(b => b.Max.X), boxes.Max(b => b.Max.Y), boxes.Max(b => b.Max.Z)));
 
         public bool Hits(Box3 box) => Outside.Intersects(box, Tolerance) && Boxes.Any(b => b.Intersects(box, Tolerance));
 
-        public bool Hits(Body other)
+        /// <summary>The millimetres that a box would have to be farther away; 0 when it is far enough.</summary>
+        public double Missing(IEnumerable<Box3> boxes) =>
+            boxes.Where(b => Outside.Intersects(b, Tolerance)).SelectMany(box => Boxes.Select(b => b.Overlap(box))).Where(d => d > Tolerance).DefaultIfEmpty().Max();
+
+        /// <summary>The millimetres that another body would have to be farther away; 0 when it is far enough.</summary>
+        public double Missing(Body other)
         {
             if (!Outside.Intersects(other.Outside, Tolerance))
             {
-                return false;
+                return 0;
             }
 
             if (Line is null || other.Line is null)
             {
-                return Boxes.Any(other.Hits);
+                return Missing(other.Boxes);
             }
 
-            double reach = Radius + other.Radius - Tolerance;
-            return Enumerable.Range(0, Line.Count - 1).Any(i => Enumerable.Range(0, other.Line.Count - 1)
-                .Any(j => Distance(Line[i], Line[i + 1], other.Line[j], other.Line[j + 1]) < reach));
+            double nearest = Enumerable.Range(0, Line.Count - 1).Min(i => Enumerable.Range(0, other.Line.Count - 1)
+                .Min(j => Distance(Line[i], Line[i + 1], other.Line[j], other.Line[j + 1])));
+            double missing = Radius + other.Radius - nearest;
+            return missing > Tolerance ? missing : 0;
         }
     }
 
@@ -145,7 +169,7 @@ internal sealed class Collisions
                 if (a.Fittings.Intersect(b.Fittings).Any(f => f >= 0)
                     || (sameSection && (a.IsAround != b.IsAround))
                     || (a.Fitting is not null && b.Fitting is not null && joined.Contains(Ordered(a.Fittings[0], b.Fittings[0])))
-                    || !a.Hits(b))
+                    || a.Missing(b) is not (> 0 and var missing))
                 {
                     continue;
                 }
@@ -158,7 +182,7 @@ internal sealed class Collisions
 
                 if (found.Add((a.Route, a.Section, b.Route, b.Section)))
                 {
-                    _problems.Add(new PlanProblem(false, L.F($"{Name(a)} and {Name(b)} collide."), Route: a.Route, Section: a.Section));
+                    _problems.Add(new PlanProblem(false, L.F($"{Name(a)} and {Name(b)} collide: {Math.Ceiling(missing)} mm are missing between them."), Route: a.Route, Section: a.Section));
                 }
             }
         }
@@ -185,16 +209,16 @@ internal sealed class Collisions
             {
                 if (found.Add((body.Route, body.Section, device.Id)))
                 {
-                    _problems.Add(new PlanProblem(false, L.F($"{Name(body)} and {device.Name} collide."), Route: body.Route, Section: body.Section));
+                    _problems.Add(new PlanProblem(false, L.F($"{Name(body)} and {device.Name} collide: {Math.Ceiling(body.Missing(device.Boxes))} mm are missing between them."), Route: body.Route, Section: body.Section));
                 }
             }
 
             // A clip is fixed to the wall, and joints sit at the wall passages.
             Room room = _plan.Room;
             bool isInside = room.Bounds.Contains(Box3.Around(body.Fitting!.Fitting.Placement.Origin, body.Fitting.Fitting.Placement.Origin));
-            if (isInside && !isJoint && body.Kind != PartKind.PipeClip && !room.Bounds.Contains(body.Outside, Tolerance) && found.Add((body.Route, body.Section, 0)))
+            if (isInside && !isJoint && body.Kind != PartKind.PipeClip && Surfaces.Beyond(room, body.Outside, Tolerance) is { } beyond && found.Add((body.Route, body.Section, 0)))
             {
-                _problems.Add(new PlanProblem(false, L.F($"{Name(body)} has too little room to the wall, the floor or the ceiling."), Route: body.Route, Section: body.Section));
+                _problems.Add(new PlanProblem(false, L.F($"{Name(body)} has too little room ({beyond.Surface.Name()}): {Math.Ceiling(beyond.Missing)} mm are missing."), Route: body.Route, Section: body.Section));
             }
         }
     }
@@ -206,20 +230,24 @@ internal sealed class Collisions
         {
             foreach ((string side, Box3 space) in Spaces(device))
             {
-                string? blocker = _plan.Devices.FirstOrDefault(d => d.Id != device.Id && d.Shape != DeviceShape.FreeSpace && d.Boxes.Any(b => b.Intersects(space, Tolerance)))?.Name;
-                if (blocker is null && _bodies.FirstOrDefault(b => !IsAt(_plan.FindRoute(b.Route)!, device) && b.Hits(space)) is { } body)
+                string? blocker = null;
+                double missing = 0;
+                if (_plan.Devices.FirstOrDefault(d => d.Id != device.Id && d.Shape != DeviceShape.FreeSpace && d.Boxes.Any(b => b.Intersects(space, Tolerance))) is { } other)
                 {
-                    blocker = Name(body);
+                    (blocker, missing) = (other.Name, other.Boxes.Max(space.Overlap));
                 }
-
-                if (blocker is null && device.Mount is null && !_plan.Room.Bounds.Contains(space, Tolerance))
+                else if (_bodies.FirstOrDefault(b => !IsAt(_plan.FindRoute(b.Route)!, device) && b.Hits(space)) is { } body)
                 {
-                    blocker = L.T("the wall, the floor or the ceiling");
+                    (blocker, missing) = (Name(body), body.Missing([space]));
+                }
+                else if (device.Mount is null && Surfaces.Beyond(_plan.Room, space, Tolerance) is { } beyond)
+                {
+                    (blocker, missing) = (beyond.Surface.Name(), beyond.Missing);
                 }
 
                 if (blocker is not null)
                 {
-                    _problems.Add(new PlanProblem(false, L.F($"{device.Name} needs free space for maintenance ({side}), but {blocker} is in it."), Device: device.Id));
+                    _problems.Add(new PlanProblem(false, L.F($"{device.Name} needs free space for maintenance ({side}), but {blocker} is in it: {Math.Ceiling(missing)} mm are missing."), Device: device.Id));
                 }
             }
         }

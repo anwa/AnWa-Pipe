@@ -351,7 +351,7 @@ public sealed class PlanCheck
         List<string> low = [];
         foreach (PipeRoute route in _plan.Routes)
         {
-            double[] slopes = [.. Enumerable.Range(0, route.SectionCount).Where(s => route.Axis(s) == 2).Select(s => route.Direction(s).Z)];
+            double[] slopes = [.. Enumerable.Range(0, route.SectionCount).Select(s => (double)Math.Sign(route.Direction(s).Z)).Where(z => z != 0)];
             for (int i = 1; i < slopes.Length; i++)
             {
                 if (slopes[i] != slopes[i - 1])

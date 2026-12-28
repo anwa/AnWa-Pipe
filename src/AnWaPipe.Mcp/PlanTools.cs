@@ -322,14 +322,21 @@ public sealed class PlanTools(PlanStore store)
         [Description(FileText)] string file,
         [Description("Free connection as read_plan names it, for example \"device 1 port 0\", \"run 3 end\" or \"run 3 part 0\".")] string connection,
         [Description("Id from list_parts.")] string part,
-        [Description("Where an elbow or the branch of a tee leads: +X, -X, +Y, -Y, +Z or -Z.")] string? direction = null,
+        [Description("Where an elbow or the branch of a tee leads: +X, -X, +Y, -Y, +Z or -Z. An elbow of 45° leads forwards as well.")] string? direction = null,
         [Description("True to put the pipe into the branch of a tee; direction is then the one of its run.")] bool atBranch = false,
-        [Description("Cut length of a pipe in mm.")] double length = PlanBuilder.UsualLength) =>
+        [Description("Cut length of a pipe in mm.")] double length = PlanBuilder.UsualLength,
+        [Description("In place of the direction: any angle around the pipe in degrees. 0 is upwards, or to the front at a vertical pipe; clockwise seen along the pipe towards the new part.")] double? angle = null) =>
         Change(file, plan =>
         {
             PlanTarget target = Free(plan, connection);
             IReadOnlyList<PartOffer> offers = PlanBuilder.Offers(plan, store.Library, target);
             string? way = direction?.ToUpperInvariant();
+            if (angle is double turned && double.IsFinite(turned) && way is null && offers.FirstOrDefault(o => o.Part.Id == part && o.AtBranch == atBranch && o.Direction is not null) is { } free)
+            {
+                Vec3 along = PlanBuilder.FreeConnections(plan, store.Library).First(f => f.Target == target).Direction;
+                return PlanBuilder.Attach(plan, store.Library, target, free with { Direction = InlinePart.Up(along, 0, turned) }, length).Plan;
+            }
+
             PartOffer offer = offers.FirstOrDefault(o => o.Part.Id == part && o.AtBranch == atBranch && (o.Direction is { } d ? PlanText.Direction(d) == way : way is null))
                 ?? throw new McpException($"This does not fit. Possible: {string.Join("; ", offers.GroupBy(o => (o.Part, o.AtBranch)).Select(Describe))}.");
             return PlanBuilder.Attach(plan, store.Library, target, offer, length).Plan;
@@ -341,7 +348,7 @@ public sealed class PlanTools(PlanStore store)
     {
         RoomPlan plan = PlanStore.Load(file);
         CheckSection(plan, route, 0);
-        return string.Join('\n', Pieces(plan, route).Select((p, i) => PlanText.Piece(i, p)));
+        return string.Join('\n', Pieces(plan, route).Select((p, i) => PlanText.Piece(i, p, PlanBuilder.AngleOf(plan, p))));
     }
 
     [McpServerTool(Name = "remove_pieces")]
@@ -380,6 +387,40 @@ public sealed class PlanTools(PlanStore store)
             InlinePart old = plan.FindRoute(route)!.Parts[part];
             plan = PlanEditor.UpdatePart(plan, route, part, old with { Turns = turns ?? old.Turns, Reversed = reversed ?? old.Reversed, IsClosed = closed ?? old.IsClosed });
             return coordinate is double place ? PlanBuilder.MovePart(plan, store.Library, route, part, place) : plan;
+        });
+
+    [McpServerTool(Name = "turn_piece", Destructive = false)]
+    [Description("Turns an elbow, a tee or a part in a pipe around the pipe that holds it, to any angle; steps of 15° are usual. Pipes behind it become slanted and turn along up to the open end. An elbow between two connected ends cannot turn: remove a pipe behind it, turn it, connect again.")]
+    public string TurnPiece(
+        [Description(FileText)] string file,
+        int route,
+        [Description("Number from list_pieces, which also names the present angle.")] int piece,
+        [Description("New angle in degrees. 0 is upwards, or to the front at a vertical pipe; clockwise seen along the pipe towards the piece.")] double angle) =>
+        Change(file, plan =>
+        {
+            CheckSection(plan, route, 0);
+            return PlanBuilder.Turn(plan, Piece(plan, route, piece), angle);
+        });
+
+    [McpServerTool(Name = "fix_clip", Destructive = false)]
+    [Description("Screws a pipe clip to a wall, the floor or the ceiling. The pipe moves with the clip to its distance from the face. When connected devices hold the pipe, nothing changes and the answer names the devices that could move; ask the user which one, then call again with moveDevices.")]
+    public string FixClip(
+        [Description(FileText)] string file,
+        int route,
+        [Description("Number of the clip in the pipe run, from read_plan.")] int part,
+        [Description("The face of the room; it has to be parallel to the pipe.")] Surface surface,
+        [Description("The devices that the user allows to move, by their numbers.")] int[]? moveDevices = null) =>
+        Change(file, plan =>
+        {
+            CheckSection(plan, route, 0);
+            if (part < 0 || part >= plan.FindRoute(route)!.Parts.Count)
+            {
+                throw new McpException($"Pipe run {route} has no part {part}.");
+            }
+
+            IReadOnlyList<ClipOffer> offers = PlanBuilder.ClipOffers(plan, store.Library, route, part, surface);
+            return offers.FirstOrDefault(o => o.Devices.Count == 0 || (moveDevices is not null && o.Devices.Order().SequenceEqual(moveDevices.Order())))?.Plan
+                ?? throw new McpException($"The connections hold the pipe {offers[0].Movement.Length.ToString("0.#", CultureInfo.InvariantCulture)} mm away. Ask the user what may move: {string.Join("; ", offers.Select(o => "devices " + string.Join(" and ", o.Devices.Select(d => $"{d} \"{plan.FindDevice(d)!.Name}\""))))}.");
         });
 
     [McpServerTool(Name = "set_pipe_length", Destructive = false)]

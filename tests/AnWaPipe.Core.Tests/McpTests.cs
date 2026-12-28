@@ -1,6 +1,7 @@
 using System.IO.Pipelines;
 using System.Text.Json;
 
+using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Rooms;
 using AnWaPipe.Mcp;
 
@@ -53,7 +54,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(33, tools.Count);
+        Assert.Equal(35, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);
@@ -161,6 +162,40 @@ public sealed class McpTests : IAsyncLifetime
 
         await Call("remove_pieces", new() { ["file"] = Plan, ["route"] = run, ["pieces"] = new[] { 0 } });
         Assert.DoesNotContain(PlanModel.Create(PlanFile.Load(Plan), TestParts.Library).Pipes, p => p.Route == run);
+    }
+
+    [Fact]
+    public async Task TurnsFittingsAndFixesClips()
+    {
+        await Call("create_plan", new() { ["file"] = Plan, ["template"] = "ExampleRoom" });
+        PipeRoute old = PlanFile.Load(Plan).Routes[0];
+        await Call("remove_pipe_run", new() { ["file"] = Plan, ["route"] = old.Id });
+        var start = (PortEnd)old.Start;
+        PartOffer first = PlanBuilder.Offers(PlanFile.Load(Plan), TestParts.Library, new PortTarget(start.Device, start.Port))[0];
+        await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"device {start.Device} port {start.Port}", ["part"] = first.Part.Id });
+        int run = PlanFile.Load(Plan).Routes[^1].Id;
+        foreach (string part in first.Part.Id == PlanParts.Pipe ? Array.Empty<string>() : [PlanParts.Pipe])
+        {
+            await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"run {run} end", ["part"] = part });
+        }
+
+        string text = await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"run {run} end", ["part"] = PlanParts.Elbow, ["angle"] = 30 });
+        Assert.Contains("slanted", text, StringComparison.Ordinal);
+        await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"run {run} end", ["part"] = PlanParts.Pipe });
+        string[] pieces = (await Call("list_pieces", new() { ["file"] = Plan, ["route"] = run })).Split('\n');
+        int elbow = Array.FindIndex(pieces, p => p.Contains(PlanParts.Elbow, StringComparison.Ordinal));
+        Assert.EndsWith("turned to 30°", pieces[elbow], StringComparison.Ordinal);
+        await Call("turn_piece", new() { ["file"] = Plan, ["route"] = run, ["piece"] = elbow, ["angle"] = 45 });
+        Assert.Contains("turned to 45°", await Call("list_pieces", new() { ["file"] = Plan, ["route"] = run }), StringComparison.Ordinal);
+
+        // The first pipe is held by its device, so the user has to decide.
+        PipeRoute route = PlanFile.Load(Plan).FindRoute(run)!;
+        Vec3 middle = (route.Points[0] + route.Points[1]) * 0.5;
+        await Call("add_part", new() { ["file"] = Plan, ["route"] = run, ["section"] = 0, ["coordinate"] = middle[route.Axis(0)], ["part"] = "AF0812.000.050" });
+        Surface face = PlanBuilder.SurfacesFor(PlanFile.Load(Plan), TestParts.Library, run, 0)[0].Surface;
+        await Refused("fix_clip", new() { ["file"] = Plan, ["route"] = run, ["part"] = 0, ["surface"] = face.ToString() });
+        text = await Call("fix_clip", new() { ["file"] = Plan, ["route"] = run, ["part"] = 0, ["surface"] = face.ToString(), ["moveDevices"] = new[] { start.Device } });
+        Assert.Contains($"fixed to {face.ToString().ToLowerInvariant()}", text, StringComparison.Ordinal);
     }
 
     [Fact]

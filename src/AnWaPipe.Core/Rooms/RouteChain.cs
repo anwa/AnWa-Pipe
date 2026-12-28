@@ -132,8 +132,8 @@ internal static class RouteChain
             return plan;
         }
 
-        int turns = InlinePart.TurnsTo(host.Direction(branch.Section), branch.Direction);
-        return PlanEditor.Replace(plan, host with { Parts = [.. host.Parts, new InlinePart(tee, branch.Section, branch.Coordinate, turns)] });
+        InlinePart part = new InlinePart(tee, branch.Section, branch.Coordinate).Towards(host.Direction(branch.Section), branch.Direction);
+        return PlanEditor.Replace(plan, host with { Parts = [.. host.Parts, part] });
     }
 
     /// <summary>Moves everything behind a place of a run, together with its open end.</summary>
@@ -158,48 +158,42 @@ internal static class RouteChain
     }
 
     /// <summary>Turns a run like the change from one direction to another one, and moves one of its points to another place.</summary>
-    public static RoomPlan Turn(RoomPlan plan, PipeRoute route, Vec3 from, Vec3 to, Vec3 point, Vec3 place)
+    public static RoomPlan Turn(RoomPlan plan, PipeRoute route, Vec3 from, Vec3 to, Vec3 point, Vec3 place) =>
+        (from - to).Length < 1e-9 && (point - place).Length < 1e-6 ? plan : Turn(plan, route, 0, Rotation.Between(from, to), point, place);
+
+    /// <summary>Turns a run from one of its sections on, and moves a point of it to another place.</summary>
+    /// <param name="first">The first section that turns; the corner before it has to keep its place.</param>
+    public static RoomPlan Turn(RoomPlan plan, PipeRoute route, int first, Rotation rotation, Vec3 point, Vec3 place)
     {
-        if ((from - to).Length < 1e-6 && (point - place).Length < 1e-6)
+        Vec3[] points = [.. route.Points.Select((p, i) => i > first || first == 0 ? Moved(p) : p)];
+        for (int i = Math.Max(1, first); i < points.Length; i++)
         {
-            return plan;
+            // A section that is parallel to an axis stays exactly parallel.
+            for (int axis = 0; axis < 3; axis++)
+            {
+                points[i] = Math.Abs(points[i][axis] - points[i - 1][axis]) < 1e-7 ? points[i].With(axis, points[i - 1][axis]) : points[i];
+            }
         }
 
         PipeRoute turned = route with
         {
-            Start = End(route.Start),
-            End = End(route.End),
-            Points = [.. route.Points.Select(Moved)],
-            Parts = [.. route.Parts.Select(p =>
-            {
-                Vec3 direction = p.Reversed ? -route.Direction(p.Section) : route.Direction(p.Section);
-                return p with { Coordinate = Coordinate(p.Section, p.Coordinate), Turns = InlinePart.TurnsTo(Turned(direction), Turned(p.UpIn(route))) };
-            })]
+            Start = first == 0 && route.Start is OpenEnd a ? a with { Point = points[0], Direction = Turned(a.Direction) } : route.Start,
+            End = route.End is OpenEnd b ? b with { Point = points[^1], Direction = Turned(b.Direction) } : route.End,
+            Points = points
         };
-        return WithBranches(PlanEditor.Replace(plan, turned), route.Id, b => b with { Coordinate = Coordinate(b.Section, b.Coordinate), Direction = Turned(b.Direction) });
-
-        RouteEnd End(RouteEnd end) => end is OpenEnd open ? open with { Point = Moved(open.Point), Direction = Turned(open.Direction) } : end;
-
-        double Coordinate(int section, double coordinate) => Moved(route.PointAt(section, coordinate))[Turned(route.Direction(section)).MainAxis()];
-
-        Vec3 Moved(Vec3 p) => Turned(p - point) + place;
-
-        Vec3 Turned(Vec3 v)
+        turned = turned with
         {
-            if ((from - to).Length < 1e-6)
-            {
-                return v;
-            }
+            Parts = [.. route.Parts.Select(p => p.Section < first ? p
+                : (p with { Coordinate = Coordinate(p.Section, p.Coordinate) }).Towards(turned.Direction(p.Section), Turned(p.UpIn(route))))]
+        };
+        return WithBranches(PlanEditor.Replace(plan, turned), route.Id, b => b.Section < first ? b
+            : b with { Coordinate = Coordinate(b.Section, b.Coordinate), Direction = Turned(b.Direction) });
 
-            if ((from + to).Length < 1e-6)
-            {
-                Vec3 half = from.MainAxis() == 2 ? Vec3.UnitX : Vec3.UnitZ;
-                return (half * (2 * half.Dot(v))) - v;
-            }
+        double Coordinate(int section, double coordinate) => Moved(route.PointAt(section, coordinate))[turned.Axis(section)];
 
-            Vec3 axis = from.Cross(to);
-            return (axis * axis.Dot(v)) + axis.Cross(v);
-        }
+        Vec3 Moved(Vec3 p) => rotation.Apply(p - point) + place;
+
+        Vec3 Turned(Vec3 v) => rotation.Apply(v).Snapped();
     }
 
     /// <summary>Changes the ends of other runs that branch off from a run.</summary>

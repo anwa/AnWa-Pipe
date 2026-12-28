@@ -8,8 +8,7 @@ namespace AnWaPipe.Core.Rooms;
 internal sealed record Leg(Vec3 Start, Vec3 End, Vec3 Direction, int Section, bool IsDiagonal);
 
 /// <summary>
-/// The way that a pipe run really takes. The points of a run stay parallel to the axes, which keeps them easy to move;
-/// 45° elbows cut their corners and a hose rounds them.
+/// The way that a pipe run really takes: 45° elbows can cut the corners between its points, and a hose rounds them.
 /// </summary>
 internal static class PipeCourse
 {
@@ -64,6 +63,10 @@ internal static class PipeCourse
         return legs;
     }
 
+    /// <summary>The section that is too short for the 45° elbows at its corners, and the length that is missing.</summary>
+    public static (int Section, double Missing) Missing(PipeRoute route) =>
+        Enumerable.Range(0, route.SectionCount).Select(s => (s, route.Setback(s) + route.Setback(s + 1) - route.Length(s))).MaxBy(s => s.Item2);
+
     /// <summary>
     /// The curve of a hose around the corners between two points, with the length that a section is short of.
     /// A small offset between parallel sections becomes an S with less than 90° in each bend.
@@ -83,7 +86,8 @@ internal static class PipeCourse
             Vec3 next = route.Direction(section + 1);
             Vec3 corner = route.Points[section + 1];
             double offset = route.Length(section + 1);
-            if (section + 2 <= lastSection && offset < 2 * radius && (route.Direction(section + 2) - direction).Length < 1e-6)
+            double straight = direction.Dot(next);
+            if (section + 2 <= lastSection && Math.Abs(straight) < 1e-6 && offset < 2 * radius && (route.Direction(section + 2) - direction).Length < 1e-6)
             {
                 // Both bends turn by the angle at which they reach half of the offset.
                 double angle = Math.Acos(1 - (offset / (2 * radius)));
@@ -99,9 +103,12 @@ internal static class PipeCourse
                 continue;
             }
 
-            AddStraight(corner - (direction * radius), direction, section);
-            pieces.Add(new CurvePiece(at, direction, radius * Math.PI / 2, at + (next * radius)));
-            at = corner + (next * radius);
+            // The bend begins and ends at the same distance from the corner.
+            double turn = Math.Abs(straight) < 1e-6 ? Math.PI / 2 : Math.Acos(straight);
+            double reach = Math.Abs(straight) < 1e-6 ? radius : radius * Math.Tan(turn / 2);
+            AddStraight(corner - (direction * reach), direction, section);
+            pieces.Add(new CurvePiece(at, direction, radius * turn, at + (next.Across(direction).Normalized() * radius)));
+            at = corner + (next * reach);
             section++;
         }
 
@@ -151,7 +158,7 @@ internal static class PipeCourse
         {
             foreach (Leg leg in legs)
             {
-                int count = leg.IsDiagonal ? (int)Math.Ceiling((leg.End - leg.Start).Length / Step) : 1;
+                int count = leg.IsDiagonal || route.IsSlanted(leg.Section) ? (int)Math.Ceiling((leg.End - leg.Start).Length / Step) : 1;
                 for (int i = 0; i < count; i++)
                 {
                     Vec3 step = (leg.End - leg.Start) * (1.0 / count);
@@ -165,6 +172,28 @@ internal static class PipeCourse
         for (int section = 0; section < route.SectionCount; section++)
         {
             yield return (route.Points[section], route.Points[section + 1], section);
+        }
+    }
+
+    /// <summary>The space of the sections between their points; a slanted section is divided, because its box would be much larger.</summary>
+    public static IEnumerable<Box3> Boxes(IReadOnlyList<Vec3> points, double margin)
+    {
+        for (int i = 0; i + 1 < points.Count; i++)
+        {
+            foreach (Box3 box in Boxes(points[i], points[i + 1], margin))
+            {
+                yield return box;
+            }
+        }
+    }
+
+    public static IEnumerable<Box3> Boxes(Vec3 from, Vec3 to, double margin)
+    {
+        int count = PipeRoute.IsSlanted(from, to) ? (int)Math.Ceiling((to - from).Length / Step) : 1;
+        Vec3 step = (to - from) * (1.0 / count);
+        for (int i = 0; i < count; i++)
+        {
+            yield return Box3.Around(from + (step * i), i == count - 1 ? to : from + (step * (i + 1)), margin);
         }
     }
 

@@ -317,30 +317,47 @@ public sealed record OpenEnd(Vec3 Point, Vec3 Direction, OpenEndKind Kind = Open
 /// <param name="Turns">Quarter turns around the pipe.</param>
 /// <param name="Reversed">True when the part looks against the direction of the pipe run.</param>
 /// <param name="IsClosed">True for a valve that is closed in normal operation.</param>
+/// <param name="Angle">Degrees that are added to the quarter turns.</param>
+/// <param name="FixedTo">The face of the room that a pipe clip is screwed to, or null while it has none.</param>
 /// <remarks>A tee among these parts has a branch that is not connected yet; with a pipe it becomes a <see cref="BranchEnd"/>.</remarks>
-public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false, bool IsClosed = false)
+public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false, bool IsClosed = false,
+    double Angle = 0, Surface? FixedTo = null)
 {
-    /// <summary>The Z axis of a part in a pipe: upwards for a horizontal pipe, to the front for a vertical one.</summary>
+    /// <summary>The Z axis of a part in a pipe: as far upwards as the pipe allows, and to the front for a vertical one.</summary>
     /// <param name="x">Direction in which the part looks along the pipe.</param>
-    public static Vec3 Up(Vec3 x, int turns)
+    public static Vec3 Up(Vec3 x, int turns, double angle = 0)
     {
-        Vec3 up = x.MainAxis() == 2 ? -Vec3.UnitY : Vec3.UnitZ;
+        Vec3 up = 1 - Math.Abs(x.Z) < 1e-9 ? -Vec3.UnitY : Vec3.UnitZ.Across(x).Normalized();
         for (int i = 0; i < ((turns % 4) + 4) % 4; i++)
         {
             up = x.Cross(up);
         }
 
-        return up;
+        return (angle == 0 ? up : Rotation.Around(x, angle).Apply(up)).Snapped();
     }
 
-    /// <summary>The quarter turns that bring the Z axis of a part into a direction across the pipe.</summary>
-    public static int TurnsTo(Vec3 x, Vec3 up) => Enumerable.Range(0, 4).MaxBy(turns => Up(x, turns).Dot(up));
+    /// <summary>The angle from 0 to 360° around the pipe at which a direction across it lies, clockwise seen along the pipe.</summary>
+    public static double AngleOf(Vec3 x, Vec3 up)
+    {
+        Vec3 start = Up(x, 0);
+        double degrees = Math.Round(double.RadiansToDegrees(Math.Atan2(up.Dot(x.Cross(start)), up.Dot(start))), 9);
+        return degrees < 0 ? degrees + 360 : degrees;
+    }
+
+    /// <summary>The part with its Z axis in a direction across the pipe.</summary>
+    /// <param name="direction">Direction of the pipe run in its section.</param>
+    public InlinePart Towards(Vec3 direction, Vec3 up)
+    {
+        double angle = AngleOf(Reversed ? -direction : direction, up);
+        int turns = (int)(angle / 90);
+        return this with { Turns = turns % 4, Angle = Math.Round(angle - (turns * 90), 9) };
+    }
 
     /// <summary>The Z axis of this part in its pipe run; for a tee the direction of its branch.</summary>
     public Vec3 UpIn(PipeRoute route)
     {
         Vec3 direction = route.Direction(Section);
-        return Up(Reversed ? -direction : direction, Turns);
+        return Up(Reversed ? -direction : direction, Turns, Angle);
     }
 }
 
@@ -359,8 +376,9 @@ public sealed record HoseRun(double BendRadius = HoseRun.UsualRadius, bool Clamp
 }
 
 /// <summary>
-/// A pipe run between two ends. Its points are the ends and the corners on the pipe axis; every section between two
-/// points is parallel to an axis of the room. The fittings follow from the points and are not stored.
+/// A pipe run between two ends. Its points are the ends and the corners on the pipe axis. The sections between them are
+/// parallel to an axis of the room or slanted; at every corner the run turns by 90° or 45°. The fittings follow from the
+/// points and are not stored.
 /// </summary>
 /// <param name="Bevels">The corners with 45° elbows; all others get a 90° elbow.</param>
 /// <param name="Hose">Not null when the run is made of hose, which has no elbows.</param>
@@ -377,12 +395,28 @@ public sealed record PipeRoute(
     [JsonIgnore]
     public int SectionCount => Points.Count - 1;
 
+    /// <summary>The axis of a section, or the one that a slanted section is nearest to. It counts the coordinates in the section.</summary>
     public int Axis(int section) => (Points[section + 1] - Points[section]).MainAxis();
 
-    public Vec3 Direction(int section)
+    /// <summary>True for a section that is not parallel to an axis of the room.</summary>
+    public bool IsSlanted(int section) => IsSlanted(Points[section], Points[section + 1]);
+
+    internal static bool IsSlanted(Vec3 from, Vec3 to) => (to - from) is var line && line.Length - Math.Abs(line[line.MainAxis()]) > 1e-6;
+
+    /// <summary>True for a direction of length 1 along an axis of the room.</summary>
+    public static bool IsAlongAxis(Vec3 direction) => !IsSlanted(Vec3.Zero, direction);
+
+    /// <summary>True for a section that is parallel to an axis of the room.</summary>
+    public bool IsOn(int section, int axis) => Axis(section) == axis && !IsSlanted(section);
+
+    /// <summary>The direction of a section with the length 1.</summary>
+    public Vec3 Direction(int section) => Direction(Points[section], Points[section + 1]);
+
+    internal static Vec3 Direction(Vec3 from, Vec3 to)
     {
-        int axis = Axis(section);
-        return Vec3.Along(axis, Points[section + 1][axis] - Points[section][axis]);
+        Vec3 line = to - from;
+        int axis = line.MainAxis();
+        return IsSlanted(from, to) ? line.Normalized().Snapped() : Vec3.Along(axis, line[axis]);
     }
 
     public double Length(int section) => (Points[section + 1] - Points[section]).Length;
@@ -398,7 +432,13 @@ public sealed record PipeRoute(
     public double Setback(int corner) => Bevels?.FirstOrDefault(b => b.Corner == corner)?.Setback ?? 0;
 
     /// <summary>The point of a section with a world coordinate along its axis.</summary>
-    public Vec3 PointAt(int section, double coordinate) => Points[section].With(Axis(section), coordinate);
+    public Vec3 PointAt(int section, double coordinate) => PointAt(Points[section], Points[section + 1], coordinate);
+
+    internal static Vec3 PointAt(Vec3 from, Vec3 to, double coordinate)
+    {
+        int axis = (to - from).MainAxis();
+        return IsSlanted(from, to) ? from + ((to - from) * ((coordinate - from[axis]) / (to[axis] - from[axis]))) : from.With(axis, coordinate);
+    }
 }
 
 /// <summary>A technical room with devices and pipe runs. Plans are immutable; <see cref="PlanEditor"/> creates changed ones.</summary>

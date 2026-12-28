@@ -282,8 +282,10 @@ public sealed class PlanDrawing : FrameworkElement
         if (drag.Selection.Part is int index)
         {
             InlinePart part = route.Parts[index];
-            int along = route.Axis(part.Section);
-            double delta = along == U ? du : along == V ? dv : 0;
+            // The movement of the mouse along the pipe as this view shows it.
+            Vec3 direction = route.Direction(part.Section);
+            double seen = (direction[U] * direction[U]) + (direction[V] * direction[V]);
+            double delta = seen < 0.01 ? 0 : ((du * direction[U]) + (dv * direction[V])) / seen * direction[route.Axis(part.Section)];
             return PlanBuilder.MovePart(plan, _session!.Library, run, index, Rounded(part.Coordinate + delta));
         }
 

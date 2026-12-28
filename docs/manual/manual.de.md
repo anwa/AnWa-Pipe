@@ -98,7 +98,21 @@ Klicke auf einen grünen Anschluss. Rechts stehen unter **Teil ansetzen** nur di
 - **Ein Teil ändern:** Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter **Gegen ein anderes Teil tauschen** ein Teil mit gleichen Anschlüssen.
 - **Ein Teil löschen:** Entf oder **Dieses Teil entfernen**. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.
 
-Teile lassen sich in Schritten von 90° ausrichten. Schräg verläuft ein Rohr nur zwischen zwei 45°-Winkeln.
+### Fittings drehen und schräg bauen
+
+![Einen Winkel drehen](images/turn.de.png)
+
+Klicke einen Winkel, ein T-Stück oder ein Teil im Rohr an. Mit **−15°** und **+15°** drehst du es schrittweise um das Rohr, unter **Winkel um das Rohr in °** gibst du jeden Winkel frei ein. 0° zeigt nach oben, bei einem senkrechten Rohr nach vorn. Nach dem Ansetzen eines Winkels stehen dieselben Felder gleich über den nächsten Teilen.
+
+- **Was sich mitdreht:** alles dahinter bis zum offenen Ende. Ein angeschlossener Abgang bekommt einen neuen Weg.
+- **Was fest ist:** Ist eine Leitung an beiden Enden angeschlossen, legen diese die Drehung ihrer Winkel fest. Nimm ein Rohr dahinter heraus, drehe den Winkel und verbinde es neu.
+- **Schräge Wege:** Liegen zwei Anschlüsse in zwei Richtungen versetzt, schlägt das Programm auch einen Weg mit einem schrägen Rohr vor. Das spart Winkel. Beim automatischen Verlegen bleiben alle Rohre parallel zu den Wänden.
+
+Schräge Rohre erscheinen mit genauer Länge in allen Listen. Die Tabelle **Schräge Rohre** nennt dazu den Weg in jeder Richtung, die Neigung und die Drehung des Winkels.
+
+### Rohrschellen an der Wand
+
+Setze eine Rohrschelle in einen Abschnitt und wähle unter **Befestigt an** eine Wand, den Boden oder die Decke. Die Schelle sitzt dann dort, und das Rohr rückt auf ihren Abstand. Halten Geräte das Rohr fest, bewegt sich nichts von selbst: Das Programm nennt die Geräte und die Strecke, und du klickst an, was verschoben werden soll. Liegt das Rohr später zu nah oder zu weit weg, steht unter den Problemen, wie viele Millimeter fehlen.
 
 ### Stückliste
 
@@ -126,7 +140,8 @@ Sobald eine Pumpe mit Kennlinie auf beiden Seiten mit dem Pool verbunden ist, ze
 
 Die Liste **Probleme** nennt zum Beispiel:
 
-- Kollisionen und zu wenig Freiraum für die Wartung,
+- Kollisionen und zu wenig Freiraum für die Wartung, mit den beteiligten Teilen und den fehlenden Millimetern,
+- Rohrschellen, deren Rohr nicht zur Wand passt,
 - fehlende Kugelhähne und Verschraubungen an Geräten,
 - Wasser, das ein Gerät in der falschen Richtung durchströmt,
 - eine unübliche Reihenfolge der Geräte,
@@ -142,6 +157,7 @@ Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen
 - **Zuschnittliste:** jedes Rohrstück mit Nummer, Länge und Einbauort. Stücke mit dem Hinweis „vor Ort messen“ schneidest du zuletzt, wenn der Rest der Leitung an seinem Platz ist.
 - **Rohraufteilung:** welches Stück aus welchem Rohr kommt, zum niedrigsten Preis.
 - **Abweichungen:** wie weit sich Säge- und Klebetoleranzen in einer Leitung aufsummieren können.
+- **Schräge Rohre:** nur wenn es welche gibt, mit Weg, Neigung und Drehung des Winkels.
 - **Wasserströmung** und **Prüfungen:** die Ergebnisse als Tabelle.
 
 Links stehen die Annahmen zu Säge und Klebung. Säge ein paar Probestücke, miss nach und trage deine Werte ein. Alle Listen lassen sich als PDF, Excel oder CSV speichern.

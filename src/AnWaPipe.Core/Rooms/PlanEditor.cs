@@ -196,6 +196,7 @@ public static class PlanEditor
     public static IReadOnlyList<RoomPlan> Proposals(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null)
     {
         const int Most = 6;
+        const int MostSlanted = 2;
         RoomPlan simple = Connect(plan, start, end, hose);
         hose = MaterialOf(plan, start, end, hose);
         int id = NextId(plan);
@@ -203,6 +204,7 @@ public static class PlanEditor
         RouteEnd[] ends = [.. Ends(plan, end)];
         plan = WithoutTees(plan, start, end);
         List<(PipeRoute Route, double Cost)> found = [];
+        List<(PipeRoute Route, double Cost)> slanted = [];
         foreach (RouteEnd a in starts)
         {
             foreach (RouteEnd b in ends)
@@ -210,7 +212,7 @@ public static class PlanEditor
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
                 var route = new PipeRoute(id, L.F($"Pipe run {id}"), a, b, [from.Point, to.Point], [], Hose: hose);
-                if ((start is OpenTarget or TeeTarget || end is OpenTarget or TeeTarget) && RouteFinder.Leaves(route.Points, from.Direction, to.Direction))
+                if ((start is OpenTarget or TeeTarget || end is OpenTarget or TeeTarget) && RouteFinder.Leaves(route.Points, from.Direction, to.Direction, hose is not null))
                 {
                     // Two connections in one line are joined by one pipe, however short it is.
                     found.Add((route, 0));
@@ -225,11 +227,15 @@ public static class PlanEditor
                 found.AddRange(RouteFinder.FindAll(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose, searched)
                     .Where(c => c.Points.Count > 2 || !found.Any(f => f.Route.SectionCount == 1))
                     .Select(c => (route with { Points = c.Points }, c.Cost)));
+                slanted.AddRange(RouteFinder.Slanted(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose).Select(c => (route with { Points = c.Points }, c.Cost)));
             }
         }
 
         // Without a course that can be built, the user sees what is wrong with the simple one.
-        return found.Count == 0 ? [simple] : [.. found.OrderBy(f => f.Cost).Take(Most).Select(f => Finish(plan, f.Route, start, end))];
+        // The usual courses come first, because clips hold them on the walls.
+        List<PipeRoute> straight = [.. slanted.OrderBy(f => f.Cost).Take(MostSlanted).Select(f => f.Route)];
+        return found.Count + straight.Count == 0 ? [simple]
+            : [.. found.OrderBy(f => f.Cost).Take(Most - straight.Count).Select(f => f.Route).Concat(straight).Select(r => Finish(plan, r, start, end))];
     }
 
     /// <summary>The id of the pipe run that <see cref="Connect"/> or <see cref="Proposals"/> has made. An open run is continued and keeps its id.</summary>
@@ -312,7 +318,7 @@ public static class PlanEditor
             return true;
         }
 
-        if (axis == route.Axis(section))
+        if (route.IsOn(section, axis))
         {
             return false;
         }
@@ -348,13 +354,13 @@ public static class PlanEditor
 
         Vec3[] points = [.. old.Points];
         int from = section;
-        while (old.Axis(from - 1) != axis)
+        while (!old.IsOn(from - 1, axis))
         {
             from--;
         }
 
         int to = section + 1;
-        while (old.Axis(to) != axis)
+        while (!old.IsOn(to, axis))
         {
             to++;
         }
@@ -370,7 +376,7 @@ public static class PlanEditor
         foreach (double place in neighbours.SelectMany(n => new[] { 0, 0.5, 1 }.SelectMany(f => new[] { n - (f * RouteFinder.ShortestSection), n + (f * RouteFinder.ShortestSection) })).OrderBy(p => Math.Abs(p - coordinate)))
         {
             IReadOnlyList<Vec3> course = RouteFinder.Simplify(At(place));
-            if (plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end && RouteFinder.Leaves(course, start.Direction, end.Direction)
+            if (plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end && RouteFinder.Leaves(course, start.Direction, end.Direction, old.Hose is not null)
                 && Reshape(plan, old, course) is var stopped && stopped.FindRoute(route) is { } possible && !IsCramped(stopped, possible))
             {
                 return stopped;
@@ -379,7 +385,8 @@ public static class PlanEditor
 
         return moved;
 
-        Vec3[] At(double place) => [.. points.Select((p, i) => i >= from && i <= to ? p.With(axis, place) : p)];
+        // The points of a slanted section keep their distance from each other.
+        Vec3[] At(double place) => [.. points.Select((p, i) => i >= from && i <= to ? p.With(axis, place + (p[axis] - points[section][axis])) : p)];
     }
 
     /// <summary>Moves a section and everything between it and the open end.</summary>
@@ -398,7 +405,7 @@ public static class PlanEditor
         }
 
         int before = section - 1;
-        while (before >= 0 && route.Axis(before) != axis)
+        while (before >= 0 && !route.IsOn(before, axis))
         {
             before--;
         }
@@ -440,13 +447,18 @@ public static class PlanEditor
             }
 
             bool socket = section == 0 && IsSocket(route.Start) || section == route.SectionCount - 1 && IsSocket(route.End);
-            if (route.Setback(section) == 0 && route.Setback(section + 1) == 0 && route.Length(section) < (socket ? Elbow : 2 * Elbow) - 0.01)
+            double needed = socket ? Math.Max(Room(section), Room(section + 1)) : Math.Max(Room(section), Elbow * (section == 0 ? 1 : 0)) + Math.Max(Room(section + 1), Elbow * (section == route.SectionCount - 1 ? 1 : 0));
+            if (route.Setback(section) == 0 && route.Setback(section + 1) == 0 && route.Length(section) < needed - 0.01)
             {
                 return true;
             }
         }
 
         return false;
+
+        // What the elbow at a corner needs of the sections beside it; nothing at the ends of the run.
+        double Room(int corner) => corner == 0 || corner == route.SectionCount ? 0
+            : route.Direction(corner - 1).Dot(route.Direction(corner)) > 0.1 ? RouteFinder.HalfElbow45 : Elbow;
 
         bool IsSocket(RouteEnd end) => end is OpenEnd || end is PortEnd port && plan.FindDevice(port.Device) is { } device && device.Ports[port.Port].Type == PortType.Socket;
     }
@@ -458,9 +470,9 @@ public static class PlanEditor
     public static RoomPlan AddDetour(RoomPlan plan, int route, int section, int axis, double offset)
     {
         PipeRoute old = plan.FindRoute(route)!;
-        if (axis == old.Axis(section))
+        if (axis == old.Axis(section) || old.IsSlanted(section))
         {
-            throw new ArgumentException("A detour leaves the axis of the section.", nameof(axis));
+            throw new PlanException(L.T("A detour is only possible across a section that is parallel to a wall."));
         }
 
         Vec3 a = old.Points[section];
@@ -474,9 +486,12 @@ public static class PlanEditor
         return Reshape(plan, old, [.. old.Points.Take(section + 1), first, first + aside, second + aside, second, .. old.Points.Skip(section + 1)]);
     }
 
-    /// <summary>False for a corner beside the free socket of a fitting, where two elbows have no place yet.</summary>
+    /// <summary>
+    /// True for a corner of 90° where two elbows of 45° can stand. Beside the free socket of a fitting they have no place yet.
+    /// </summary>
     public static bool CanBevel(PipeRoute route, int corner) =>
-        !(corner == 1 && route.Start is OpenEnd { Kind: OpenEndKind.Fitting }) && !(corner == route.SectionCount - 1 && route.End is OpenEnd { Kind: OpenEndKind.Fitting });
+        Math.Abs(route.Direction(corner - 1).Dot(route.Direction(corner))) < 1e-6
+        && !(corner == 1 && route.Start is OpenEnd { Kind: OpenEndKind.Fitting }) && !(corner == route.SectionCount - 1 && route.End is OpenEnd { Kind: OpenEndKind.Fitting });
 
     /// <summary>Sets the distance of the 45° elbows from a corner; 0 gives a 90° elbow.</summary>
     public static RoomPlan SetBevel(RoomPlan plan, int route, int corner, double setback)
@@ -493,7 +508,7 @@ public static class PlanEditor
     /// <summary>True for a section between two parallel ones that one diagonal can replace.</summary>
     public static bool IsOffset(PipeRoute route, int section) =>
         route.Hose is null && section > 0 && section < route.SectionCount - 1
-        && route.Direction(section - 1) == route.Direction(section + 1);
+        && (route.Direction(section - 1) - route.Direction(section + 1)).Length < 1e-6 && CanBevel(route, section) && CanBevel(route, section + 1);
 
     /// <summary>Replaces a section between two parallel ones by a diagonal with two 45° elbows.</summary>
     public static RoomPlan OffsetDiagonally(RoomPlan plan, int route, int section)
@@ -563,9 +578,11 @@ public static class PlanEditor
         double distance = double.PositiveInfinity;
         for (int i = 0; i + 1 < points.Count; i++)
         {
-            int axis = (points[i + 1] - points[i]).MainAxis();
-            double coordinate = Math.Clamp(point[axis], Math.Min(points[i][axis], points[i + 1][axis]), Math.Max(points[i][axis], points[i + 1][axis]));
-            double candidate = (points[i].With(axis, coordinate) - point).Length;
+            Vec3 line = points[i + 1] - points[i];
+            int axis = line.MainAxis();
+            double wanted = PipeRoute.IsSlanted(points[i], points[i + 1]) ? points[i][axis] + (line[axis] * (point - points[i]).Dot(line) / line.Dot(line)) : point[axis];
+            double coordinate = Math.Clamp(wanted, Math.Min(points[i][axis], points[i + 1][axis]), Math.Max(points[i][axis], points[i + 1][axis]));
+            double candidate = (PipeRoute.PointAt(points[i], points[i + 1], coordinate) - point).Length;
             if (candidate < distance - 1e-6)
             {
                 (best, distance) = ((i, coordinate), candidate);
@@ -597,7 +614,7 @@ public static class PlanEditor
             }
 
             (_, double coordinate) = Nearest([from, to], point);
-            double distance = (from.With(direction.MainAxis(), coordinate) - point).Length;
+            double distance = (PipeRoute.PointAt(points[i], points[i + 1], coordinate) - point).Length;
             if (best is null || distance < best.Value.Distance)
             {
                 best = (i, coordinate, distance);
@@ -629,11 +646,30 @@ public static class PlanEditor
         }
 
         var pipe = (PipeTarget)target;
-        int along = plan.FindRoute(pipe.Route)!.Axis(pipe.Section);
+        PipeRoute run = plan.FindRoute(pipe.Route)!;
+        if (run.IsSlanted(pipe.Section))
+        {
+            return Enumerable.Range(0, 4).Select(turns => new BranchEnd(pipe.Route, pipe.Section, pipe.Coordinate, InlinePart.Up(run.Direction(pipe.Section), turns)));
+        }
+
+        int along = run.Axis(pipe.Section);
         return Enumerable.Range(0, 3).Where(axis => axis != along)
             .SelectMany(axis => new[] { Vec3.Along(axis), Vec3.Along(axis, -1) })
             .Select(direction => new BranchEnd(pipe.Route, pipe.Section, pipe.Coordinate, direction));
     }
+
+    /// <summary>The best course between the ends that a run has now, without changing their directions.</summary>
+    internal static (IReadOnlyList<Vec3> Points, double Cost) CourseOf(RoomPlan plan, PipeRoute route)
+    {
+        (Vec3 Point, Vec3 Direction) start = plan.Locate(route.Start)!.Value;
+        (Vec3 Point, Vec3 Direction) end = plan.Locate(route.End)!.Value;
+        (IReadOnlyList<Vec3> Points, double Cost) best = RouteFinder.Find(plan, route.Id, start.Point, start.Direction, end.Point, end.Direction, route.Hose);
+        return RouteFinder.Slanted(plan, route.Id, start.Point, start.Direction, end.Point, end.Direction, route.Hose).Append(best).MinBy(c => c.Cost);
+    }
+
+    /// <summary>Replaces a run, whose ends can be other ones, and gives it a course between them.</summary>
+    internal static RoomPlan WithNewCourse(RoomPlan plan, PipeRoute route, IReadOnlyList<Vec3> course) =>
+        Reattach(WithCourse(Replace(plan, route), route, course));
 
     internal static RoomPlan Replace(RoomPlan plan, PipeRoute route) => plan with { Routes = [.. plan.Routes.Select(r => r.Id == route.Id ? route : r)] };
 
@@ -644,14 +680,25 @@ public static class PlanEditor
     {
         IReadOnlyList<Vec3> points = RouteFinder.Simplify(course);
         bool sameSections = points.Count == old.Points.Count
-            && Enumerable.Range(0, old.SectionCount).All(s => (points[s + 1] - points[s]).MainAxis() == old.Axis(s));
+            && Enumerable.Range(0, old.SectionCount).All(s => IsSlanted(s) ? old.IsSlanted(s) : old.IsOn(s, (points[s + 1] - points[s]).MainAxis()));
         (int Section, double Coordinate) Move(int section, double coordinate) =>
-            sameSections ? (section, coordinate) : NearestStraight(points, old.Hose, old.PointAt(section, coordinate));
+            !sameSections ? NearestStraight(points, old.Hose, old.PointAt(section, coordinate))
+            : IsSlanted(section) ? (section, Nearest([points[section], points[section + 1]], old.PointAt(section, coordinate)).Coordinate)
+            : (section, coordinate);
 
         InlinePart MovePart(InlinePart part)
         {
             (int section, double coordinate) = Move(part.Section, part.Coordinate);
-            return part with { Section = section, Coordinate = coordinate };
+            InlinePart moved = part with { Section = section, Coordinate = coordinate };
+            if (!old.IsSlanted(part.Section) && !IsSlanted(section))
+            {
+                return moved;
+            }
+
+            // Beside a slanted section the turns are counted from another direction; the part itself keeps its own as far as possible.
+            Vec3 direction = PipeRoute.Direction(points[section], points[section + 1]);
+            Vec3 up = part.UpIn(old).Across(direction);
+            return up.Length < 0.1 ? moved with { Turns = 0, Angle = 0 } : moved.Towards(direction, up.Normalized());
         }
 
         RouteEnd MoveEnd(RouteEnd end)
@@ -662,7 +709,10 @@ public static class PlanEditor
             }
 
             (int section, double coordinate) = Move(branch.Section, branch.Coordinate);
-            return branch with { Section = section, Coordinate = coordinate };
+            Vec3 direction = PipeRoute.Direction(points[section], points[section + 1]);
+            Vec3 across = branch.Direction.Across(direction);
+            bool isTurned = old.IsSlanted(branch.Section) && IsSlanted(section) && across.Length is > 0.1 and < 1 - 1e-9;
+            return branch with { Section = section, Coordinate = coordinate, Direction = isTurned ? across.Normalized().Snapped() : branch.Direction };
         }
 
         // 45° elbows stay at corners that still exist.
@@ -682,11 +732,9 @@ public static class PlanEditor
             Routes = [.. plan.Routes.Select(r => r.Id == old.Id ? route : r with { Start = MoveEnd(r.Start), End = MoveEnd(r.End) })]
         };
 
-        Vec3 Toward(int from, int to)
-        {
-            Vec3 section = points[to] - points[from];
-            return Vec3.Along(section.MainAxis(), section[section.MainAxis()]);
-        }
+        Vec3 Toward(int from, int to) => PipeRoute.Direction(points[from], points[to]);
+
+        bool IsSlanted(int section) => PipeRoute.IsSlanted(points[section], points[section + 1]);
     }
 
     /// <summary>
@@ -712,7 +760,7 @@ public static class PlanEditor
             }
 
             Vec3[] points = Follow(route, start.Point, end.Point);
-            bool valid = RouteFinder.Leaves(RouteFinder.Simplify(points), start.Direction, end.Direction)
+            bool valid = RouteFinder.Leaves(RouteFinder.Simplify(points), start.Direction, end.Direction, route.Hose is not null)
                 && !IsAlong(plan, route.Start) && !IsAlong(plan, route.End);
 
             // A hose whose end was moved gets a new course when it can no longer bend; a section that the user moved stays.
@@ -830,15 +878,18 @@ public static class PlanEditor
     }
 
     private static IEnumerable<RouteEnd> Alternatives(RoomPlan plan, RouteEnd end) =>
-        end is BranchEnd branch ? Ends(plan, new PipeTarget(branch.Route, branch.Section, branch.Coordinate)) : [end];
+        end is not BranchEnd branch ? [end]
+        : PipeRoute.IsSlanted(Vec3.Zero, branch.Direction) && !IsAlong(plan, end) ? [end, .. Ends(plan, new PipeTarget(branch.Route, branch.Section, branch.Coordinate))]
+        : Ends(plan, new PipeTarget(branch.Route, branch.Section, branch.Coordinate));
 
-    private static bool Has(PipeRoute route, int from, int to, int axis) => Enumerable.Range(from, to - from).Any(s => route.Axis(s) == axis);
+    private static bool Has(PipeRoute route, int from, int to, int axis) => Enumerable.Range(from, to - from).Any(s => route.IsOn(s, axis));
 
     private static bool IsTeeOn(RoomPlan plan, RouteEnd end, int axis) =>
-        end is BranchEnd branch && plan.FindRoute(branch.Route)!.Axis(branch.Section) == axis;
+        end is BranchEnd branch && plan.FindRoute(branch.Route)!.IsOn(branch.Section, axis);
 
+    /// <summary>True for a branch that no longer leaves its host at a right angle.</summary>
     private static bool IsAlong(RoomPlan plan, RouteEnd end) =>
-        end is BranchEnd branch && IsTeeOn(plan, end, branch.Direction.MainAxis());
+        end is BranchEnd branch && Math.Abs(plan.FindRoute(branch.Route)!.Direction(branch.Section).Dot(branch.Direction)) > 1e-6;
 
     /// <summary>
     /// The course with moved ends. For every axis, the points before the first section along it follow the start and
@@ -847,6 +898,11 @@ public static class PlanEditor
     private static Vec3[] Follow(PipeRoute route, Vec3 start, Vec3 end)
     {
         Vec3[] points = [.. route.Points];
+        if (Enumerable.Range(0, route.SectionCount).Any(route.IsSlanted))
+        {
+            return (start - points[0]).Length < 1e-6 && (end - points[^1]).Length < 1e-6 ? points : SlantedCourse.Follow(route, start, end) ?? [start, end];
+        }
+
         for (int axis = 0; axis < 3; axis++)
         {
             int[] sections = [.. Enumerable.Range(0, route.SectionCount).Where(s => route.Axis(s) == axis)];

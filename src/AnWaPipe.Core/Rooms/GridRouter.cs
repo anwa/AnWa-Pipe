@@ -84,12 +84,18 @@ internal sealed class GridRouter
         // A pipe right in front of a door or a window is in the way.
         _obstacles.AddRange(_room.Openings.Select(o => InFront(o, NearWall)));
         _pipes.AddRange(plan.Routes.Where(r => r.Id != route)
-            .SelectMany(r => Enumerable.Range(0, r.SectionCount).Select(s => Box3.Around(r.Points[s], r.Points[s + 1], RouteFinder.Clearance))));
+            .SelectMany(r => PipeCourse.Boxes(r.Points, RouteFinder.Clearance)));
     }
 
     /// <summary>The best course between two ends inside the room; its cost is infinite when there is none.</summary>
     public static (IReadOnlyList<Vec3> Points, double Cost) Find(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, RouteStyle style)
     {
+        if (PipeRoute.IsSlanted(Vec3.Zero, startDirection) || PipeRoute.IsSlanted(Vec3.Zero, endDirection))
+        {
+            // The lines of the search are parallel to the axes.
+            return ([start, end], double.PositiveInfinity);
+        }
+
         var router = new GridRouter(plan, route, start, end, style);
         double direct = (end - start).Dot(startDirection);
         if (startDirection == -endDirection && Math.Abs(direct - (end - start).Length) < 1e-6 && direct >= Shortest

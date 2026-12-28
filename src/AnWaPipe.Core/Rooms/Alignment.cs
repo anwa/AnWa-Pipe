@@ -118,6 +118,11 @@ public static class Alignment
         for (int section = 1; section < route.SectionCount - 1; section++)
         {
             int axis = route.Axis(section);
+            if (route.IsSlanted(section))
+            {
+                continue;
+            }
+
             double offset = route.Points[section + 1][axis] - route.Points[section][axis];
             if (Math.Abs(offset) > LongestOffset)
             {
@@ -186,7 +191,7 @@ public static class Alignment
             {
                 for (int section = 1; section < route.SectionCount - 1; section++)
                 {
-                    if (route.Axis(section) == axis)
+                    if (route.IsOn(section, axis))
                     {
                         Vec3 from = route.Points[section];
                         Vec3 to = route.Points[section + 1];

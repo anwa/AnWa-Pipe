@@ -61,6 +61,9 @@ public sealed class PlanSession
     /// <summary>The first end of a pipe run while the user chooses the second one.</summary>
     public PlanTarget? ConnectFrom { get; private set; }
 
+    /// <summary>The fitting that was attached just now, while the user chooses the part behind it.</summary>
+    public PlanPiece? LastAttached { get; private set; }
+
     /// <summary>The plan or the selection has changed.</summary>
     public event Action? Changed;
 
@@ -198,6 +201,8 @@ public sealed class PlanSession
             if (next is not null)
             {
                 StartConnection(next);
+                LastAttached = offer.Direction is null ? null : Attached(offer.Part.Id, next);
+                Changed?.Invoke();
             }
         }
         catch (PlanException exception)
@@ -206,8 +211,38 @@ public sealed class PlanSession
         }
     }
 
+    /// <summary>Turns the fitting that was attached just now; the plan still continues at its free end.</summary>
+    public void TurnLast(double angle)
+    {
+        if (LastAttached is not { } piece || ConnectFrom is not { } from)
+        {
+            return;
+        }
+
+        try
+        {
+            Change(PlanBuilder.Turn(History.Current, piece, angle));
+            StartConnection(from);
+            LastAttached = Attached(piece.Article, from);
+            Changed?.Invoke();
+        }
+        catch (PlanException exception)
+        {
+            Refused?.Invoke(exception.Message);
+        }
+    }
+
+    /// <summary>The fitting of an article that a free connection belongs to.</summary>
+    private PlanPiece? Attached(string article, PlanTarget next) =>
+        PlanBuilder.FreeConnections(Plan, Library).FirstOrDefault(f => f.Target == next) is { } free
+            ? Model.Fittings.Select(PlanPieces.Of).Where(p => p.Article == article && PlanBuilder.CanTurn(Plan, p)).MinBy(p => (p.Place - free.Point).Length) : null;
+
+    /// <summary>Tells the user why something is not possible.</summary>
+    public void Refuse(string message) => Refused?.Invoke(message);
+
     public void StartConnection(PlanTarget from)
     {
+        LastAttached = null;
         CancelProposal();
         ConnectFrom = from;
         Changed?.Invoke();

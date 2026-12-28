@@ -41,6 +41,18 @@ public static class PlanParts
         _ => library.Parts.FirstOrDefault(p => p.Data is { Kind: PartKind.FemaleAdapter, Thread: "2\"" } && p["pipeDiameter"] == library.Standard(Pipe)["pipeDiameter"])
     };
 
+    /// <summary>A smaller gap between a clip and its wall is no reason for a warning.</summary>
+    public const double ClipTolerance = 1;
+
+    /// <summary>Distance of the pipe axis from the face that a pipe clip is screwed to.</summary>
+    public static double Foot(Part clip) => clip["seatHeight"] + (clip["pipeDiameter"] / 2);
+
+    /// <summary>The direction behind an elbow.</summary>
+    /// <param name="onwards">The direction of the pipe before it.</param>
+    /// <param name="across">The direction across this pipe into which the elbow leads.</param>
+    internal static Vec3 Way(Part elbow, Vec3 onwards, Vec3 across) =>
+        Math.Abs(elbow["angle"] - 90) < 1 ? across : ((onwards + across) * Math.Sqrt(0.5)).Snapped();
+
     /// <summary>False for a part that sits around a pipe.</summary>
     public static bool IsAtPipeEnd(Part part) => part.Connections[0].Type != ConnectionType.Saddle;
 
