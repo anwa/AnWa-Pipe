@@ -10,19 +10,9 @@ namespace AnWaPipe.Core.SolidCraft;
 /// <summary>Turns the model of a part into SolidCraft commands.</summary>
 public static class PartModel
 {
-    public static IReadOnlyList<SolidCraftCommand> Create(Part part) => [.. part.Model.Select(Command)];
+    public static IReadOnlyList<SolidCraftCommand> Create(Part part) => Create(part.Model);
 
-    /// <summary>A pipe from the origin along the X axis.</summary>
-    public static IReadOnlyList<SolidCraftCommand> Create(Part pipe, double length)
-    {
-        double outside = pipe["pipeDiameter"];
-        double inside = outside - (2 * pipe["wallThickness"]);
-        return
-        [
-            Command(new Round(false, Vec3.Zero, Vec3.UnitX, length, outside, outside), 0),
-            Command(new Round(true, Vec3.Zero, Vec3.UnitX, length, inside, inside), 1)
-        ];
-    }
+    public static IReadOnlyList<SolidCraftCommand> Create(IReadOnlyList<Solid> solids) => [.. solids.Select(Command)];
 
     /// <summary>Identifies a model, so that a mesh made from an older version is recognized.</summary>
     public static string Fingerprint(IReadOnlyList<SolidCraftCommand> model) =>

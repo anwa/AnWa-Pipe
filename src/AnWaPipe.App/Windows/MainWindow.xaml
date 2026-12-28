@@ -24,11 +24,11 @@
     <TabItem Header="{w:Text 'Cutting and shopping'}">
       <w:PurchaseView x:Name="Purchase" />
     </TabItem>
+    <TabItem Header="{w:Text 'Drawings'}">
+      <w:DrawingsView x:Name="Drawings" />
+    </TabItem>
     <TabItem Header="{w:Text 'Parts library'}">
       <w:LibraryView x:Name="Library" />
-    </TabItem>
-    <TabItem x:Name="ExamplePage" Header="{w:Text 'Example pipe run'}">
-      <w:ExampleView x:Name="Example" />
     </TabItem>
   </TabControl>
 </aw:ChromeWindow>

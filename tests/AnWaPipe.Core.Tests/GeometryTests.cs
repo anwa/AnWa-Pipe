@@ -64,15 +64,31 @@ public class GeometryTests
     }
 
     [Fact]
-    public void BalloonsStandBelowHorizontalAndLeftOfVerticalPipes()
+    public void RimPointsLieOnTheOutlineOfACircle()
     {
-        Assert.True(IsometricView.Beside(Vec3.UnitX).Y < 0);
-        Assert.True(IsometricView.Beside(-Vec3.UnitX).Y < 0);
-        Assert.Equal(-1, IsometricView.Beside(Vec3.UnitZ).X, 9);
-        Assert.Equal(-1, IsometricView.Beside(-Vec3.UnitZ).X, 9);
-        PaperPoint side = IsometricView.Beside(Vec3.UnitX);
-        Assert.Equal(0, IsometricView.Unproject(side).Dot(Vec3.UnitX), 9);
+        var centre = new Vec3(100, 200, 300);
+        foreach (ViewDirection view in new[] { ViewDirection.Isometric, ViewDirection.FromTop, ViewDirection.FromFront, ViewDirection.FromRight })
+        {
+            foreach (Vec3 axis in new[] { Vec3.UnitX, Vec3.UnitY, Vec3.UnitZ })
+            {
+                Vec3[] rim = [.. view.Rim(centre, axis, 50)];
+
+                Assert.Equal(view.IsEndOn(axis) ? 4 : 2, rim.Length);
+                Assert.All(rim, p => Assert.Equal(25, (p - centre).Length, 9));
+                Assert.All(rim, p => Assert.Equal(0, (p - centre).Dot(axis), 9));
+                Assert.All(rim, p => Assert.Equal(25, (view.Project(p) - view.Project(centre)).Length, 9));
+            }
+        }
     }
+
+    [Theory]
+    [InlineData(-5, 5, 15, 5, true)]
+    [InlineData(5, 5, 6, 6, true)]
+    [InlineData(-5, 11, 15, 11, false)]
+    [InlineData(-5, 4, 4, -5, false)]
+    [InlineData(-1, 5, -9, 5, false)]
+    public void ALineThroughARectangleIsFound(double x1, double y1, double x2, double y2, bool expected) =>
+        Assert.Equal(expected, new PaperRect(default, new PaperPoint(10, 10)).Intersects(new PaperPoint(x1, y1), new PaperPoint(x2, y2)));
 
     private static bool HasRing(TriangleMesh mesh, Connection connection, double distance, double radius) =>
         mesh.Vertices.Any(v =>

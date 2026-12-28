@@ -2,6 +2,24 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.5.0 (2026-12-28)
+
+First version with drawings of your own plans. It completes the drawings (milestone M5) that were introduced with v0.4.1:
+
+- A complete set of A3 drawings as PDF: an overview, dimensioned views of the devices and pipes, and an exploded view with parts list for every pipe run, on several sheets if it is long.
+- The 3D model of the room as STEP and SolidCraft file.
+- Known limits: drawings need SolidCraft, devices are simplified, and on crowded sheets a text or leader can cross a line. Only 50 mm pipes and 90° elbows, no check for collisions between pipes. Lengths that depend on unconfirmed dimensions are marked in the parts lists; measure samples before cutting pipes.
+
+## v0.4.1 (2026-12-28)
+
+Preview of the drawings (milestone M5):
+
+- New: The page "Drawings" creates a complete set of A3 drawings of your own plan as PDF: an overview, the devices with their dimensions, the pipes in the floor plan and from the front and the right with their distances from the walls and the floor, and an exploded view with parts list for every pipe run.
+- New: Long pipe runs are spread over several sheets. Position numbers are placed so that they do not overlap, and pipes carry the numbers of the cutting list.
+- New: The 3D model of the room with all devices and pipes can be saved as STEP and SolidCraft file.
+- Removed: The page with the fixed example pipe run.
+- Drawings need SolidCraft. A plan with errors gets no drawings.
+
 ## v0.4.0 (2026-12-28)
 
 First version for buying and building. It completes cutting and purchasing (milestone M4) that was introduced with v0.3.2:

@@ -1,8 +1,13 @@
 using System.Text.Json.Nodes;
 
+using AnWaPipe.Core.Drawings;
 using AnWaPipe.Core.Parts;
-using AnWaPipe.Core.Planning;
+using AnWaPipe.Core.Purchasing;
+using AnWaPipe.Core.Rooms;
 using AnWaPipe.Core.SolidCraft;
+
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 namespace AnWaPipe.Core.Tests;
 
@@ -11,25 +16,14 @@ public class SolidCraftTests
     private const string Integration = "ANWAPIPE_INTEGRATION";
 
     [Fact]
-    public void ScriptContainsTheCommandsInOrder()
-    {
-        JsonNode script = JsonNode.Parse(SolidCraftCommand.ToScript(PartModel.Create(TestParts.Pipe, 451)))!;
-
-        JsonArray commands = script["commands"]!.AsArray();
-        Assert.Equal(["new", "cut"], commands.Select(c => c!["params"]!["operation"]!.GetValue<string>()));
-        Assert.Equal(45.2, commands[1]!["params"]!["diameter"]!.GetValue<double>(), 9);
-        Assert.All(commands, c => Assert.Equal(451, c!["params"]!["height"]!.GetValue<double>()));
-    }
-
-    [Fact]
     public void OnlyTheFirstShapeOfAPartStartsANewBody() =>
         Assert.All(TestParts.Library.Parts.Where(p => p.Model.Count > 0), f => Assert.Single(PartModel.Create(f), c => c.Parameters["operation"]!.GetValue<string>() == "new"));
 
     [Fact]
     public void ADifferentPartsListIsRefused()
     {
-        PipeAssembly assembly = ProofAssembly.Create(TestParts.Library);
-        JsonArray rows = [.. PartsList.Create(assembly).Select(r => (JsonNode)new JsonObject
+        ExplodedSheet sheet = Example().Exploded[0];
+        JsonArray rows = [.. sheet.PartsList.Select(r => (JsonNode)new JsonObject
         {
             ["part_number"] = r.ArticleNumber,
             ["description"] = r.Description,
@@ -37,9 +31,9 @@ public class SolidCraftTests
         })];
         var bom = new JsonObject { ["rows"] = rows };
 
-        SolidCraftExporter.CheckPartsList(assembly, bom);
+        SolidCraftExporter.CheckPartsList(sheet.PartsList, bom);
         rows[0]!["count"] = 7;
-        Assert.Throws<SolidCraftException>(() => SolidCraftExporter.CheckPartsList(assembly, bom));
+        Assert.Throws<SolidCraftException>(() => SolidCraftExporter.CheckPartsList(sheet.PartsList, bom));
     }
 
     [Fact]
@@ -52,7 +46,7 @@ public class SolidCraftTests
     }
 
     [Fact]
-    public async Task ExportWritesTheDrawing()
+    public async Task ExportWritesAllSheetsAndTheModels()
     {
         // Needs SolidCraft; run with the environment variable ANWAPIPE_INTEGRATION=1.
         Assert.SkipUnless(Environment.GetEnvironmentVariable(Integration) == "1", $"{Integration} is not set.");
@@ -60,10 +54,17 @@ public class SolidCraftTests
         try
         {
             var exporter = new SolidCraftExporter(new SolidCraftCli(SolidCraftCli.DefaultExecutable));
+            DrawingSet set = Example() with { Name = "Test ä" };
+            double last = 0;
+            var progress = new Watch(share => last = Math.Max(last, share));
 
-            ExportResult result = await exporter.ExportAsync(ProofAssembly.Create(TestParts.Library), "Test ä", folder.FullName, "test", TestContext.Current.CancellationToken);
+            ExportResult result = await exporter.ExportAsync(set, Path.Combine(folder.FullName, "test.pdf"), withModels: true, progress, TestContext.Current.CancellationToken);
 
-            Assert.All([result.Drawing, result.Design, result.Step], file => Assert.True(new FileInfo(file).Length > 10_000));
+            Assert.All([result.Drawing, result.Design!, result.Step!], file => Assert.True(new FileInfo(file).Length > 10_000));
+            using PdfDocument pdf = PdfReader.Open(result.Drawing, PdfDocumentOpenMode.Import);
+            Assert.Equal(set.SheetCount, pdf.PageCount);
+            Assert.All(pdf.Pages.Cast<PdfPage>(), page => Assert.Equal((420, 297), (Math.Round(page.Width.Millimeter), Math.Round(page.Height.Millimeter))));
+            Assert.Equal(1, last, 9);
         }
         finally
         {
@@ -80,5 +81,23 @@ public class SolidCraftTests
         SolidCraftException exception = await Assert.ThrowsAsync<SolidCraftException>(
             () => cli.RunAsync([new SolidCraftCommand("no.such.command", [])], null, [], TestContext.Current.CancellationToken));
         Assert.Contains("no.such.command", exception.Message, StringComparison.Ordinal);
+    }
+
+    private static DrawingSet Example()
+    {
+        RoomPlan plan = PlanTemplates.Example();
+        var model = PlanModel.Create(plan, TestParts.Library);
+        return DrawingSet.Create(plan, model, PurchasePlan.Create(plan, model, TestParts.Library, new CuttingSettings(), new PurchaseOptions()).Pieces);
+    }
+
+    private sealed class Watch(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value)
+        {
+            lock (this)
+            {
+                report(value);
+            }
+        }
     }
 }
