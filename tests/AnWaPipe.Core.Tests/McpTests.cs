@@ -53,7 +53,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(25, tools.Count);
+        Assert.Equal(28, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);

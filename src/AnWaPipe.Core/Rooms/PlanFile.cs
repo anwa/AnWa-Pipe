@@ -10,7 +10,10 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 4;
+    private const int FormatVersion = 5;
+
+    /// <summary>More bodies make the automatic routing slow and show nothing that the planning needs.</summary>
+    internal const int MostBodies = 60;
 
     private static readonly JsonSerializerOptions s_options = new()
     {
@@ -59,13 +62,10 @@ public static class PlanFile
         if (plan.Name is null || plan.Room?.Openings is null || plan.Devices is null || plan.Routes is null
             || !IsSize(plan.Room.Length) || !IsSize(plan.Room.Width) || !IsSize(plan.Room.Height)
             || plan.Room.Openings.Any(o => o is null || !Enum.IsDefined(o.Wall))
-            || plan.Devices.Any(d => d?.Name is null || d.Ports is null || !IsSize(d.Size.X) || !IsSize(d.Size.Y) || !IsSize(d.Size.Z)
-                || (d.Head is { } head && (!IsSize(head.Diameter) || !IsSize(head.Height) || head.Height >= d.Size.Z))
-                || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction) || p.SocketDepth is < 0 or > 1000))
-            || plan.Devices.Any(d => !IsHydraulics(d.Hydraulics) || !IsSpace(d.Space))
+            || !plan.Devices.All(IsDevice) || plan.Extras?.All(IsExtra) == false
             || !IsSize(plan.Room.WallThickness) || plan.Prices is { IsValid: false }
             || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
-            || plan.Devices.Any(d => d.Mount is { } mount && (!Enum.IsDefined(mount.Side) || !IsNumber(mount.Along) || !IsNumber(mount.Offset) || (mount.OnPool ? plan.Pool is null : mount.Side == MountSide.Floor)))
+            || plan.Devices.Any(d => d.Mount is { OnPool: true } && plan.Pool is null)
             || plan.Devices.DistinctBy(d => d.Id).Count() != plan.Devices.Count
             || plan.Routes.Any(r => r is null) || plan.Routes.DistinctBy(r => r.Id).Count() != plan.Routes.Count)
         {
@@ -84,15 +84,41 @@ public static class PlanFile
                 && plan.FindRoute(branch.Route)!.Axis(branch.Section) != branch.Direction.MainAxis()));
     }
 
+    /// <summary>What every device needs, in a plan and in the library.</summary>
+    internal static bool IsDevice(Device? d) =>
+        d?.Name is not null && d.Ports is not null && Enum.IsDefined(d.Shape) && IsSize(d.Size.X) && IsSize(d.Size.Y) && IsSize(d.Size.Z)
+        && (d.Head is not { } head || (IsSize(head.Diameter) && IsSize(head.Height) && head.Height < d.Size.Z))
+        && d.Ports.All(p => p?.Name is not null && Enum.IsDefined(p.Type) && IsAxis(p.Direction) && p.SocketDepth is not (< 0 or > 1000))
+        && IsHydraulics(d.Hydraulics) && IsSpace(d.Space)
+        && (d.Mount is not { } mount || (Enum.IsDefined(mount.Side) && IsNumber(mount.Along) && IsNumber(mount.Offset) && (mount.OnPool || mount.Side != MountSide.Floor)))
+        && (d.Bodies is null || (d.Bodies.Count is > 0 and <= MostBodies && d.Bodies.All(IsBody)))
+        && (d.Article is not { } article || (article.Number is not null && article.Supplier is not null && article.Price is null or (> 0 and < 1_000_000) && IsLink(article.Url)));
+
+    /// <summary>The window opens links on a click, so a plan of someone else must not start anything but a web page.</summary>
+    internal static bool IsLink(string? link) => link is null || (Uri.TryCreate(link, UriKind.Absolute, out Uri? url) && url.Scheme == Uri.UriSchemeHttps);
+
+    private static bool IsBody(DeviceBody? body) =>
+        body is not null && Enum.IsDefined(body.Shape) && body.Axis is >= 0 and <= 2
+        && Enumerable.Range(0, 3).All(axis => IsNumber(body.Centre[axis]) && IsSize(body.Size[axis]));
+
+    private static bool IsExtra(ExtraItem? item) =>
+        item is { Quantity: > 0 and <= PlanExtras.MostPieces } && (item.PartId is null) != (item.Device is null) && (item.Device is null || IsDevice(item.Device));
+
     /// <summary>
-    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 4 its fixed prices, with 3 the functions of the
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 5 its parts without a place, 3D models and
+    /// articles of devices and further types of connections, with 4 its fixed prices, with 3 the functions of the
     /// devices and closed valves, with 2 the pool, hoses and 45° elbows.
     /// </summary>
     private static int NeededVersion(RoomPlan plan)
     {
-        if (plan.Prices is not null)
+        if (plan.Extras is not null || plan.Devices.Any(d => d.Bodies is not null || d.Article is not null || d.Ports.Any(p => p.Type > PortType.Thread2)))
         {
             return FormatVersion;
+        }
+
+        if (plan.Prices is not null)
+        {
+            return 4;
         }
 
         if (plan.Devices.Any(d => d.Hydraulics is not null || d.Space is not null || d.Ports.Any(p => p.Flow != PortFlow.None || p.HasUnion))
@@ -120,12 +146,13 @@ public static class PlanFile
 
     private static bool IsSize(double value) => value is > 0 and <= 100_000;
 
+    /// <summary>True for a direction of length 1 along an axis.</summary>
     private static bool IsAxis(Vec3 direction) => direction == Vec3.Along(direction.MainAxis(), direction[direction.MainAxis()]);
 
     private sealed record Document(int Version, RoomPlan? Plan);
 
     /// <summary>Points and directions as [x, y, z].</summary>
-    private sealed class Vec3Converter : JsonConverter<Vec3>
+    internal sealed class Vec3Converter : JsonConverter<Vec3>
     {
         public override Vec3 Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {

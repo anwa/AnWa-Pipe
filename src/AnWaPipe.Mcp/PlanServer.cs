@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Rooms;
 using AnWaPipe.Core.SolidCraft;
 
@@ -21,7 +22,8 @@ public static class PlanServer
         A plan is a file. Every tool reads it again and saves its change at once, and an open AnWa-Pipe window shows the
         change by itself. Ask the user for the real sizes of the room and the devices instead of inventing them.
         Usual way: create_plan, set_room, set_pool, add_device for every device, compare_variants, apply_variant,
-        check_plan, read_lists. The user decides on a variant. Take lengths, prices and article numbers only from the
+        check_plan, read_lists. For a device or part that is missing, call describe_library_format, write a library file
+        with the data sheet of the user and check it with check_library_file; the user imports it in the window. The user decides on a variant. Take lengths, prices and article numbers only from the
         tools. Dimensions that are not confirmed have to be measured before cutting, and the checks do not replace a
         specialist for the safety of drains and electricity.
         """;
@@ -68,7 +70,7 @@ public static class PlanServer
                 store.Refresh();
                 return await base.InvokeAsync(request, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is PlanException or McpException or SolidCraftException or IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            catch (Exception exception) when (exception is PlanException or PartDataException or McpException or SolidCraftException or IOException or UnauthorizedAccessException or JsonException or ArgumentException)
             {
                 return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = exception.Message }] };
             }

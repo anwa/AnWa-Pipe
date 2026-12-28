@@ -324,7 +324,11 @@ public sealed class PlanProperties : StackPanel
         int id = device.Id;
         Title(device.Name);
         Children.Add(TextField("name", L.T("Name"), device.Name, v => ChangeDevice(id, d => d with { Name = v })));
-        Children.Add(Choice("shape", L.T("Shape"), Enum.GetValues<DeviceShape>(), ShapeName, device.Shape, v => ChangeDevice(id, d => d with { Shape = v })));
+        if (device.Bodies is null)
+        {
+            Children.Add(Choice("shape", L.T("Shape"), Enum.GetValues<DeviceShape>(), ShapeName, device.Shape, v => ChangeDevice(id, d => d with { Shape = v })));
+        }
+
         Children.Add(Columns(Axes().Select(axis => SizeField($"size{axis}", SizeName(axis), device.Size[axis], v => Change(PlanEditor.Resize(Plan, id, Plan.FindDevice(id)!.Size.With(axis, v))))).ToArray()));
         if (device.Mount is { } mount)
         {
@@ -362,7 +366,30 @@ public sealed class PlanProperties : StackPanel
             _openPort = Plan.FindDevice(id)!.Ports.Count;
             ChangeDevice(id, d => d with { Ports = [.. d.Ports, new Port(L.F($"Connection {d.Ports.Count + 1}"), new Vec3(d.Size.X / 2, 0, d.Size.Z / 2), Vec3.UnitX, PortType.Socket)] });
         }));
+        if (device.Article?.Price is decimal price)
+        {
+            Note(L.F($"{device.Article.Supplier}, {device.Article.Number}: counts with {PartDetails.Price(price)} in the shopping list."));
+        }
+
+        if (device.Shape != DeviceShape.FreeSpace)
+        {
+            Children.Add(Action(L.T("Save to the library"), () => SaveToLibrary(id)));
+        }
+
         Children.Add(Action(L.T("Delete the device"), DeleteSelected));
+    }
+
+    private void SaveToLibrary(int id)
+    {
+        Commit();
+        if (Plan.FindDevice(id) is not { } device)
+        {
+            return;
+        }
+
+        DeviceEntry? known = ((App)Application.Current).Catalog.Devices.FirstOrDefault(d => d.Name.De == device.Name || d.Name.En == device.Name);
+        bool isSame = known is not null && known.Size == device.Size && known.Ports.SequenceEqual(device.Ports);
+        new DeviceWindow(DeviceEntry.From(device, known?.Id ?? string.Empty, known?.Name ?? new LocalText(device.Name, device.Name), isSame ? known!.Sources : null)) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
     /// <summary>What can be added to the device in one step.</summary>
@@ -520,7 +547,7 @@ public sealed class PlanProperties : StackPanel
         DockPanel.SetDock(connect, Dock.Right);
         row.Children.Add(edit);
         row.Children.Add(connect);
-        row.Children.Add(new TextBlock { Text = $"{port.Name} · {TypeName(port.Type)}", TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = $"{port.Name} · {PortTexts.Type(port.Type)}", TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
         Children.Add(row);
         if (_openPort != index)
         {
@@ -536,11 +563,11 @@ public sealed class PlanProperties : StackPanel
                 Change(PlanEditor.RemovePort(Plan, id, index));
             }));
         Children.Add(Columns(
-            Choice($"type{index}", L.T("Type"), Enum.GetValues<PortType>(), TypeName, port.Type, v => ChangePort(id, index, p => p with { Type = v })),
+            Choice($"type{index}", L.T("Type"), Enum.GetValues<PortType>(), PortTexts.Type, port.Type, v => ChangePort(id, index, p => p with { Type = v })),
             Choice($"direction{index}", L.T("Direction"), Directions(), DirectionName, port.Direction, v => ChangePort(id, index, p => p with { Direction = v }))));
         Children.Add(Columns(
             Choice($"flow{index}", L.T("Water"), Enum.GetValues<PortFlow>(), FlowName, port.Flow, v => ChangePort(id, index, p => p with { Flow = v })),
-            Choice($"union{index}", L.T("Union at the device"), [false, true], has => has ? L.T("Yes") : L.T("No"), port.HasUnion, v => ChangePort(id, index, p => p with { HasUnion = v }))));
+            Choice($"union{index}", L.T("Union included"), [false, true], has => has ? L.T("Yes") : L.T("No"), port.HasUnion, v => ChangePort(id, index, p => p with { HasUnion = v }))));
         if (port.Type == PortType.Socket)
         {
             Children.Add(NumberField($"depth{index}", L.F($"Socket depth ({Number(PlanModel.AssumedSocketDepth)} mm assumed while empty)"), port.SocketDepth, v => ChangePort(id, index, p => p with { SocketDepth = v }), 0));
@@ -824,13 +851,6 @@ public sealed class PlanProperties : StackPanel
         DeviceShape.Cylinder => L.T("Upright cylinder"),
         DeviceShape.Tube => L.T("Lying cylinder"),
         _ => L.T("Free space")
-    };
-
-    private static string TypeName(PortType type) => type switch
-    {
-        PortType.Socket => L.T("50 mm socket"),
-        PortType.Thread112 => L.T("Thread 1 1/2 inch"),
-        _ => L.T("Thread 2 inch")
     };
 
     private void Title(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Headline"), TextWrapping = TextWrapping.Wrap });

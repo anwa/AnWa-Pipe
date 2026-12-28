@@ -39,7 +39,8 @@ public sealed class UnusualDrawingTests
             templates[0] with { Name = "Pumpe", Position = new Vec3(3000, 1500, 200), Turns = 2 },
             templates[4] with { Position = new Vec3(4000, 1300, 800), Turns = 1 },
             templates[^1] with { Position = new Vec3(5000, 1500, 0) },
-            templates[1] with { Position = new Vec3(4900, 2200, 0), Turns = 3 }
+            templates[1] with { Position = new Vec3(4900, 2200, 0), Turns = 3 },
+            DeviceLibraryTests.Example.ToDevice() with { Position = new Vec3(1000, 1900, 0), Turns = 1 }
         })
         {
             plan = PlanEditor.Add(plan, device);

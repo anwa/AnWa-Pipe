@@ -15,7 +15,8 @@ public static class PlanReport
     public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase, PlanCheck check) =>
         new(plan.Name, Notes(plan, model, purchase),
         [
-            Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase), Flow(plan, model, check), Checks(plan, model, check)
+            Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase), Flow(plan, model, check), Checks(plan, model, check),
+            .. purchase.Waiting.Count > 0 ? new[] { Waiting(purchase) } : []
         ]);
 
     private static List<string> Notes(RoomPlan plan, PlanModel model, PurchasePlan purchase)
@@ -42,14 +43,14 @@ public static class PlanReport
             notes.Add(L.T("The distribution over the pipes is good, but the search was stopped before all possibilities were checked."));
         }
 
-        foreach (PurchaseRow row in purchase.Rows.DistinctBy(r => (r.Part.Supplier, r.PriceDate)))
+        foreach (PurchaseRow row in purchase.Rows.DistinctBy(r => (r.Supplier, r.PriceDate)))
         {
-            notes.Add(L.F($"Gross prices of {row.Part.Supplier}, {row.PriceDate.ToString("d", L.Culture)}, without shipping"));
+            notes.Add(L.F($"Gross prices of {row.Supplier}, {row.PriceDate.ToString("d", L.Culture)}, without shipping"));
         }
 
         if (plan.Prices is not null)
         {
-            notes.Add(L.T("The prices are fixed in this plan. Newer prices of the parts library do not change it."));
+            notes.Add(L.T("The prices are fixed in this plan. Newer prices of the library do not change it."));
         }
 
         return notes;
@@ -67,10 +68,24 @@ public static class PlanReport
             new(L.T("Link"), ColumnKind.Link, 32)
         ],
         [
-            .. purchase.Rows.OrderBy(r => r.Part.Supplier, StringComparer.CurrentCulture).Select(r => new ReportRow(
-                [r.Quantity, Name(r.Part, r.Article), r.Article.Number, r.Part.Supplier, r.Article.Price, r.Total, r.Part.Data.Url]))
+            .. purchase.Rows.OrderBy(r => r.Supplier, StringComparer.CurrentCulture).Select(r => new ReportRow(
+                [r.Quantity, r.Name, r.Article.Number, r.Supplier, r.Article.Price, r.Total, r.Url]))
         ],
         [null, L.T("Total"), null, null, null, purchase.Total, null]);
+
+    private static ReportTable Waiting(PurchasePlan purchase) => new(
+        L.T("Not installed yet"),
+        [
+            new(L.T("Quantity"), ColumnKind.Integer, 8),
+            new(L.T("Part"), ColumnKind.Text, 40),
+            new(L.T("Article number"), ColumnKind.Text, 20),
+            new(L.T("Price"), ColumnKind.Money, 10),
+            new(L.T("Note"), ColumnKind.Text, 28)
+        ],
+        [
+            .. purchase.Waiting.Select(w => new ReportRow(
+                [w.Quantity, w.Name, w.Number, w.Price, w.Price is null ? L.T("price not known, not counted") : L.T("included in the shopping list")]))
+        ]);
 
     private static ReportTable Cuts(RoomPlan plan, PlanModel model, PurchasePlan purchase) => new(
         L.T("Cutting list"),
@@ -216,8 +231,4 @@ public static class PlanReport
     private static string End(RoomPlan plan, PlanModel model, int fitting, RouteEnd end) =>
         fitting >= 0 ? model.Fittings[fitting].Fitting.Fitting.Name
             : end is PortEnd port && plan.FindDevice(port.Device) is { } device ? $"{device.Name}, {device.Ports[port.Port].Name}" : string.Empty;
-
-    private static string Name(Part part, Article article) =>
-        article.LengthMm is double length ? $"{part.Name}, {(length / 1000).ToString("0.##", L.Culture)} m"
-            : article.VolumeMl is double volume ? $"{part.Name}, {volume.ToString("0", L.Culture)} ml" : part.Name;
 }

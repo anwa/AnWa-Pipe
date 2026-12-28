@@ -159,12 +159,12 @@ public sealed class PurchasingTests
         PurchasePlan bare = Purchase(plan, new PurchaseOptions(Glue: false));
         PurchasePlan spares = Purchase(plan, new PurchaseOptions(Spares: true, Glue: false));
 
-        Assert.Equal(model.Fittings.Count, bare.Rows.Where(r => r.Part.Id != PlanParts.Pipe).Sum(r => r.Quantity));
-        Assert.Equal(bare.Cutting.Cost, bare.Rows.Where(r => r.Part.Id == PlanParts.Pipe).Sum(r => r.Total));
+        Assert.Equal(model.Fittings.Count, bare.Rows.Where(r => r.Part?.Id != PlanParts.Pipe).Sum(r => r.Quantity));
+        Assert.Equal(bare.Cutting.Cost, bare.Rows.Where(r => r.Part?.Id == PlanParts.Pipe).Sum(r => r.Total));
         Assert.Equal(bare.Total, bare.Rows.Sum(r => r.Quantity * r.Article.Price));
-        Part[] fittings = [.. bare.Rows.Select(r => r.Part).Where(p => p.Data.Category == PartCategory.Fitting)];
+        Part[] fittings = [.. bare.Rows.Select(r => r.Part!).Where(p => p.Data.Category == PartCategory.Fitting)];
         Assert.Equal(bare.Total + fittings.Sum(p => p.Data.Articles[0].Price), spares.Total);
-        Assert.Contains(Purchase(plan).Rows, r => r.Part.Id == "AZ0HTC.KLE");
+        Assert.Contains(Purchase(plan).Rows, r => r.Part?.Id == "AZ0HTC.KLE");
     }
 
     [Fact]

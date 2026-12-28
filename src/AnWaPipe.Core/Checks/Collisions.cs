@@ -180,7 +180,7 @@ internal sealed class Collisions
             }
 
             PipeRoute route = _plan.FindRoute(body.Route)!;
-            bool isJoint = body.Kind is PartKind.MaleAdapter or PartKind.FemaleAdapter or PartKind.ClampThread or PartKind.ClampSpigot;
+            bool isJoint = body.Kind is PartKind.Coupling or PartKind.MaleAdapter or PartKind.FemaleAdapter or PartKind.ClampThread or PartKind.ClampSpigot;
             foreach (Device device in _plan.Devices.Where(d => !(isJoint && IsAt(route, d)) && d.Boxes.Any(body.Hits)))
             {
                 if (found.Add((body.Route, body.Section, device.Id)))

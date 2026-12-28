@@ -199,7 +199,7 @@ public sealed class PoolSideTests
         // Only the socket needs a short pipe: 31 mm in the device, 20 mm free, 30 mm in the clamp.
         Assert.Equal([31 + 20 + 30.0], model.Pipes.Where(p => !p.Pipe.IsHose).Select(p => p.Pipe.Length.Cut));
         PurchasePlan purchase = PurchasePlan.Create(plan, model, s_library, new CuttingSettings(), new PurchaseOptions());
-        Assert.DoesNotContain(purchase.Rows, r => r.Part.Id == "AZ0HTC.GEL");
+        Assert.DoesNotContain(purchase.Rows, r => r.Part?.Id == "AZ0HTC.GEL");
     }
 
     [Fact]

@@ -2,6 +2,18 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.1.1 (2026-12-28)
+
+Preview of the library (milestone M11):
+
+- New: The page "Library" shows devices beside the parts, with their connections, sources and 3D view. Own devices have a supplier and a price and are offered first when you add a device to a plan.
+- New: "Add to the project" puts a part or device into the plan before it is installed. It counts in the parts list, the shopping list and the price, and is used first when the part is installed.
+- New: Connections are described precisely: glue socket or spigot, female or male thread with its size, socket depth and included union. Spigots and male threads get the right coupling or adapter.
+- New: Devices can have a 3D model made of several bodies. It is used in the 3D view, the collision check and the drawings.
+- New: "New with AI" gives instructions for Claude or another AI that turns a data sheet into a part or device, and checks the answer. Claude Code can use the skill `anwa-pipe-library`, which comes with the program.
+- Changed: Devices with a price count in the shopping list. Export and import cover own devices.
+- Plans that use the new functions cannot be opened with older versions.
+
 ## v1.1.0 (2026-12-28)
 
 Aligning devices, choosing between pipe runs and editing the parts list. It completes milestone M10 that was introduced with v1.0.1 and v1.0.2:

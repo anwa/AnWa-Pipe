@@ -14,7 +14,7 @@ AnWa-Pipe plant die Verrohrung eines Swimmingpools aus PVC-U in 50 mm. Aus deine
 - [Strömung und Prüfungen](#strömung-und-prüfungen)
 - [Zuschnitt und Einkauf](#zuschnitt-und-einkauf)
 - [Zeichnungen](#zeichnungen)
-- [Teilebibliothek](#teilebibliothek)
+- [Bibliothek](#bibliothek)
 - [Planen mit Claude](#planen-mit-claude)
 - [Dateien und Einstellungen](#dateien-und-einstellungen)
 - [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
@@ -32,7 +32,7 @@ So entsteht dein eigener Plan:
 3. Stelle die Geräte auf und trage ihre Maße aus den Datenblättern ein.
 4. Verbinde die Anschlüsse von Hand oder lass alle Leitungen automatisch verlegen.
 5. Arbeite die Liste **Probleme** unten links ab.
-6. Miss die Teile mit unbestätigten Maßen und trage die Werte in der Teilebibliothek ein.
+6. Miss die Teile mit unbestätigten Maßen und trage die Werte in der Bibliothek ein.
 7. Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.
 
 Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. **Röntgenblick** macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.
@@ -61,11 +61,13 @@ Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführun
 **Gerät hinzufügen** (das Pluszeichen neben „Geräte“) bietet Pumpe, Filter, UV-Klärer, Elektrolysezelle, Skimmer, Einlauf und weitere Geräte an. Die meisten sind Platzhalter mit angenommenen Maßen. Trage für dein Gerät ein:
 
 - **Maße und Position**, dazu die Lage jedes Anschlusses. Setze danach das Häkchen **Maße stammen aus einem Datenblatt oder sind gemessen**. Bis dahin gelten die angeschlossenen Rohre als unbestätigt.
-- **Art des Anschlusses:** Muffe 50 mm oder Gewinde 1 1/2 oder 2 Zoll. Übergänge auf Gewinde wählt das Programm selbst.
+- **Art des Anschlusses:** Klebemuffe oder Klebestutzen 50 mm, Innen- oder Außengewinde 1 1/2 oder 2 Zoll. Muffen und Übergänge wählt das Programm selbst. Nur für Außengewinde 2 Zoll fehlt ein Teil; dafür legst du ein eigenes an. **Verschraubung liegt bei** heißt, dass sich das Gerät ohne weiteres Teil lösen lässt.
 - **Funktion**, bei der Pumpe die **Kennlinie** aus dem Datenblatt, bei anderen Geräten den **Kv-Wert** und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.
 - **Freiraum für die Wartung:** der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.
 
 Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
+
+**In die Bibliothek übernehmen** speichert ein Gerät mit allen Angaben, damit du es auch in anderen Plänen verwenden kannst.
 
 Unter **Fertige Module** setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.
 
@@ -123,7 +125,7 @@ Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen
 
 ![Einkaufsliste](images/purchase.de.png)
 
-- **Einkaufsliste:** alle Teile mit Menge, Artikelnummer, Lieferant, Preis und Link. Geräte und Versand sind nicht enthalten. Das Programm bestellt nichts.
+- **Einkaufsliste:** alle Teile mit Menge, Artikelnummer, Lieferant, Preis und Link. Geräte zählen mit, wenn du für sie einen Preis eingetragen hast. Der Versand ist nicht enthalten. Das Programm bestellt nichts.
 - **Zuschnittliste:** jedes Rohrstück mit Nummer, Länge und Einbauort. Stücke mit dem Hinweis „vor Ort messen“ schneidest du zuletzt, wenn der Rest der Leitung an seinem Platz ist.
 - **Rohraufteilung:** welches Stück aus welchem Rohr kommt, zum niedrigsten Preis.
 - **Abweichungen:** wie weit sich Säge- und Klebetoleranzen in einer Leitung aufsummieren können.
@@ -131,17 +133,21 @@ Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen
 
 Links stehen die Annahmen zu Säge und Klebung. Säge ein paar Probestücke, miss nach und trage deine Werte ein. Alle Listen lassen sich als PDF, Excel oder CSV speichern.
 
-**Preise im Plan festhalten** speichert die heutigen Preise im Plan. Neuere Preise der Teilebibliothek ändern ihn dann nicht mehr. Ohne das Häkchen gelten immer die Preise der Teilebibliothek.
+**Preise im Plan festhalten** speichert die heutigen Preise im Plan. Neuere Preise der Bibliothek ändern ihn dann nicht mehr. Ohne das Häkchen gelten immer die Preise der Bibliothek.
 
 ## Zeichnungen
 
 Die Seite **Zeichnungen** erstellt A3-Blätter als PDF: eine Übersicht, bemaßte Ansichten und zu jeder Leitung eine Explosionszeichnung mit Stückliste. Die Rohre tragen dieselben Nummern wie in der Zuschnittliste. Auf Wunsch entsteht auch das 3D-Modell als STEP- und SolidCraft-Datei. Dafür muss [SolidCraft](https://github.com/tangency-labs/solidcraft) installiert sein. Alle anderen Funktionen laufen ohne SolidCraft.
 
-## Teilebibliothek
+## Bibliothek
 
-![Teilebibliothek](images/library.de.png)
+![Bibliothek](images/library.de.png)
 
-Zu jedem Teil stehen Artikel, Preise, Anschlüsse und Maße mit ihrer Quelle: vom Shop, gemessen, zweifelhaft oder geschätzt.
+Die Bibliothek enthält Geräte und Teile. Zu jedem Eintrag stehen Artikel, Preise, Anschlüsse und Maße mit ihrer Quelle: vom Shop, aus einem Datenblatt, gemessen, zweifelhaft oder geschätzt.
+
+### Zum Projekt hinzufügen
+
+**Zum Projekt hinzufügen** legt ein Teil oder Gerät in deinen Plan, ohne es einzubauen. Es steht in der Stückliste als „noch nicht eingebaut“ und zählt in Einkaufsliste und Preis mit. In der Stückliste änderst du die Menge und stellst Geräte in den Raum; Entf nimmt den Eintrag heraus. Setzt du später dasselbe Teil in eine Leitung oder stellst das Gerät auf, verwendet das Programm zuerst das wartende Stück.
 
 ### Gemessene Maße
 
@@ -157,7 +163,22 @@ Mitgeliefert sind nur Teile von pvc-welt.de. Kaufst du ein Teil woanders, legst 
 
 ![Eigenes Teil](images/own-part.de.png)
 
-Die Einkaufsliste ist nach Lieferanten sortiert. Einzelne Kugelhähne, die schon im Plan sitzen, bleiben beim bisherigen Teil. Weicht ein eigenes Teil in seinen Maßen ab, zeigt die 3D-Ansicht es vereinfacht, ohne Bohrungen. Mit **Teile exportieren** und **Teile importieren** gibst du eigene Teile weiter. Nach dem Import verwenden Pläne sie erst, wenn du bei einem Teil das Häkchen setzt.
+Die Einkaufsliste ist nach Lieferanten sortiert. Einzelne Kugelhähne, die schon im Plan sitzen, bleiben beim bisherigen Teil. Weicht ein eigenes Teil in seinen Maßen ab, zeigt die 3D-Ansicht es vereinfacht, ohne Bohrungen. Mit **Exportieren** und **Importieren** gibst du eigene Teile und Geräte weiter. Nach dem Import verwenden Pläne sie erst, wenn du bei einem Teil das Häkchen setzt.
+
+### Eigene Geräte
+
+**Als eigenes Gerät kopieren** legt ein mitgeliefertes Gerät mit deinem Lieferanten und Preis an. Eigene Geräte stehen beim Pluszeichen auf der Seite **Planung** ganz oben. Ein Gerät mit Preis zählt in der Einkaufsliste mit. Lass den Preis leer, wenn du es schon hast.
+
+### Neue Teile und Geräte mit KI
+
+Eine KI wie Claude kann aus einem Datenblatt einen fertigen Eintrag machen, auch mit 3D-Modell:
+
+1. Klicke auf **Neu mit KI** und dann auf **Anleitung kopieren**.
+2. Füge die Anleitung in einen Chat ein und hänge Datenblatt, Maßzeichnung und Fotos an. Beantworte die Rückfragen.
+3. Füge die Antwort im Fenster ein. Das Programm prüft sie und zeigt Größe und Anschlüsse. Vergleiche sie mit dem Datenblatt.
+4. Klicke auf **In die Bibliothek aufnehmen** und vergleiche die 3D-Ansicht mit einem Foto.
+
+Eine KI kann Maße falsch lesen. Miss Anschlüsse nach, bevor du Rohre zuschneidest. AnWa-Pipe sendet dabei nichts; was du in den Chat einfügst, geht an dessen Anbieter.
 
 ### Preise aktualisieren
 
@@ -171,9 +192,13 @@ In den Einstellungen steht ein Befehl, der AnWa-Pipe in Claude Code einträgt. D
 
 Speichere deine Änderungen vorher, damit Claude sie sieht. Ist der Plan im Programm geöffnet, erscheinen die Änderungen dort sofort und lassen sich rückgängig machen. Was Claude aus einem Plan liest, wird als Teil des Gesprächs an Claude übertragen.
 
+### Skill für neue Teile und Geräte
+
+Für Claude Code liegt dem Programm der Skill `anwa-pipe-library` bei. Er führt vom Datenblatt über Maße mit Quelle und Anschlüsse zum 3D-Modell und lässt das Ergebnis von AnWa-Pipe prüfen. Kopiere dafür den Ordner `Skills\anwa-pipe-library` aus dem Programmordner nach `%USERPROFILE%\.claude\skills`. Bitte Claude dann zum Beispiel: „Nimm die Pumpe aus diesem Datenblatt in AnWa-Pipe auf.“ Die fertige Datei übernimmst du mit **Importieren**.
+
 ## Dateien und Einstellungen
 
-Pläne sind Dateien mit der Endung `.anwapipe`. Speichere sie, wo du möchtest. Einstellungen, eigene Teile, Preise und gemessene Maße liegen in `%LOCALAPPDATA%\AnWa-Pipe` und bleiben bei Updates und beim Deinstallieren erhalten. Sichere diesen Ordner zusammen mit deinen Plänen. Ein Plan enthält eigene Teile nicht: Gib sie als exportierte Datei mit, wenn jemand anderes den Plan öffnen soll.
+Pläne sind Dateien mit der Endung `.anwapipe`. Speichere sie, wo du möchtest. Einstellungen, eigene Teile und Geräte, Preise und gemessene Maße liegen in `%LOCALAPPDATA%\AnWa-Pipe` und bleiben bei Updates und beim Deinstallieren erhalten. Sichere diesen Ordner zusammen mit deinen Plänen. Ein Plan enthält seine Geräte, aber keine eigenen Teile: Gib diese als exportierte Datei mit, wenn jemand anderes den Plan öffnen soll.
 
 Die Sprache änderst du über das Zahnrad oben rechts. Der Knopf daneben wechselt zwischen hellem Design, dunklem Design und dem Design von Windows. **Über AnWa-Pipe** zeigt Version und Ordner; **Kopieren** übernimmt die Angaben für eine Fehlermeldung.
 

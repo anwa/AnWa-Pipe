@@ -5,6 +5,7 @@ using AnWaPipe.Core.Automation;
 using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Reports;
 using AnWaPipe.Core.Rooms;
 
@@ -39,7 +40,7 @@ internal static class PlanText
             {
                 Port port = device.Ports[i];
                 string state = PlanEditor.IsConnected(plan, device.Id, i) ? "connected" : "free";
-                text.AppendLine(CultureInfo.InvariantCulture, $"    port {i} \"{port.Name}\": {port.Type}, flow {Lower(port.Flow)}, at {P(device.PortPoint(i))}, pipe leaves {Direction(device.PortDirection(i))}, {state}");
+                text.AppendLine(CultureInfo.InvariantCulture, $"    port {i} \"{port.Name}\": {port.Type}{(port.HasUnion ? " with union" : string.Empty)}, flow {Lower(port.Flow)}, at {P(device.PortPoint(i))}, pipe leaves {Direction(device.PortDirection(i))}, {state}");
             }
         }
 
@@ -56,6 +57,16 @@ internal static class PlanText
             {
                 InlinePart part = route.Parts[i];
                 text.AppendLine(CultureInfo.InvariantCulture, $"    part {i}: {part.PartId} in section {part.Section} at {"XYZ"[route.Axis(part.Section)]} {N(part.Coordinate)}{(part.IsClosed ? ", closed" : string.Empty)}");
+            }
+        }
+
+        IReadOnlyList<WaitingRow> waiting = PurchasePlan.Wait(plan, store.Library);
+        if (waiting.Count > 0)
+        {
+            text.AppendLine("Not installed yet, but counted in the shopping list:");
+            for (int i = 0; i < waiting.Count; i++)
+            {
+                text.AppendLine(CultureInfo.InvariantCulture, $"  {waiting[i].Quantity} x {plan.Extras![i].PartId ?? $"device \"{waiting[i].Name}\""}{(waiting[i].Price is null ? ", without a price" : string.Empty)}");
             }
         }
 
@@ -96,7 +107,7 @@ internal static class PlanText
     public static string Figures(PlanFigures f)
     {
         string flow = f.Flow is { } m3 ? string.Create(CultureInfo.InvariantCulture, $"{m3:0.0} m³/h at a head of {f.Head:0.0} m") : "no flow";
-        return string.Create(CultureInfo.InvariantCulture, $"{f.Price:0.00} EUR without devices and shipping, {f.Joints} glued joints, {f.PipeLength:0.0} m pipe and hose, {flow}, {f.Errors} errors, {f.Hints} hints");
+        return string.Create(CultureInfo.InvariantCulture, $"{f.Price:0.00} EUR without shipping, devices only with a known price, {f.Joints} glued joints, {f.PipeLength:0.0} m pipe and hose, {flow}, {f.Errors} errors, {f.Hints} hints");
     }
 
     public static string Table(ReportTable table)

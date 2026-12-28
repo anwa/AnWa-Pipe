@@ -436,7 +436,22 @@ public sealed class PlanDrawing : FrameworkElement
 
         IReadOnlyList<Box3> boxes = device.Boxes;
         Rect area = Area(boxes[0]);
-        if (device.Shape == DeviceShape.Cylinder && Direction == PlanDirection.Top)
+        if (device.Bodies is not null)
+        {
+            // Axis of the view: a cylinder along it and every ball look round.
+            int depth = 3 - U - V;
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                DeviceBody body = device.Bodies[i];
+                Rect part = Area(boxes[i]);
+                bool round = body.Shape == BodyShape.Ball || (body.Shape == BodyShape.Cylinder && device.Placement.Direction(Vec3.Along(body.Axis)).MainAxis() == depth);
+                double radius = round ? Math.Min(part.Width, part.Height) / 2 : 0;
+                drawing.DrawRoundedRectangle(fill, pen, part, radius, radius);
+            }
+
+            boxes = [];
+        }
+        else if (device.Shape == DeviceShape.Cylinder && Direction == PlanDirection.Top)
         {
             double radius = Math.Min(area.Width, area.Height) / 2;
             drawing.DrawEllipse(fill, pen, area.Location + ((area.BottomRight - area.TopLeft) / 2), radius, radius);
@@ -469,7 +484,7 @@ public sealed class PlanDrawing : FrameworkElement
     /// <summary>The name lies on a light plate above everything else.</summary>
     private void DrawName(DrawingContext drawing, Device device)
     {
-        Rect area = Area(device.Boxes[0]);
+        Rect area = Area(device.Bodies is null ? device.Boxes[0] : device.Bounds);
         FormattedText name = Text(device.Name, (Brush)FindResource("MaterialDesign.Brush.Foreground"));
         double x = Math.Clamp(area.X + ((area.Width - name.Width) / 2), 2, Math.Max(2, ActualWidth - name.Width - 2));
         double y = area.Height > name.Height + 4 ? area.Y + ((area.Height - name.Height) / 2) : area.Y - name.Height - 2;

@@ -90,7 +90,7 @@ public class LibraryTests
     {
         Assert.Equal("ab 2,82 €", PartDetails.PriceSummary(TestParts.Pipe));
         Assert.Equal("mindestens 6 Stück", PartDetails.Articles(TestParts.Pipe)[1].MinimumOrder);
-        Assert.Equal(["2 × Klebemuffe 50 mm"], PartDetails.Connections(TestParts.Elbow));
+        Assert.Equal(["2 × Klebemuffe 50 mm, 31 mm tief"], PartDetails.Connections(TestParts.Elbow));
         Assert.Contains(new DimensionRow("Rohranschlag bis Achse", "27 mm", DimensionSource.Shop, "Shop", true), PartDetails.Dimensions(TestParts.Elbow));
     }
 

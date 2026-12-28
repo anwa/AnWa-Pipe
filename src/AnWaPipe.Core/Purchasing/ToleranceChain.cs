@@ -69,7 +69,7 @@ public sealed record ToleranceChain(int Route, int Axis, IReadOnlyList<int> Pipe
         {
             deviations.Add(settings.GlueGap * share);
             deviations.Add((isConfirmed ? settings.PartTolerance : CuttingSettings.UnconfirmedTolerance) * share);
-            if (fitting >= 0 && model.Fittings[fitting].Fitting.Fitting.Data.Kind == PartKind.MaleAdapter)
+            if (fitting >= 0 && model.Fittings[fitting].Fitting.Fitting.Data.Kind is PartKind.MaleAdapter or PartKind.FemaleAdapter)
             {
                 deviations.Add(settings.ThreadGap * share);
             }

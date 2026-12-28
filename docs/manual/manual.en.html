@@ -32,7 +32,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><a href="#flow-and-checks">Flow and checks</a></li>
 <li><a href="#cutting-and-shopping">Cutting and shopping</a></li>
 <li><a href="#drawings">Drawings</a></li>
-<li><a href="#parts-library">Parts library</a></li>
+<li><a href="#library">Library</a></li>
 <li><a href="#planning-with-claude">Planning with Claude</a></li>
 <li><a href="#files-and-settings">Files and settings</a></li>
 <li><a href="#troubleshooting">Troubleshooting</a></li>
@@ -47,7 +47,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li>Place the devices and enter their dimensions from the data sheets.</li>
 <li>Connect the ports by hand or let the program lay all pipes.</li>
 <li>Work through the list <strong>Problems</strong> at the bottom left.</li>
-<li>Measure the parts with unconfirmed dimensions and enter the values in the parts library.</li>
+<li>Measure the parts with unconfirmed dimensions and enter the values in the library.</li>
 <li>Save the cutting list, the shopping list and the drawings.</li>
 </ol>
 <p>The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected. <strong>X-ray view</strong> makes devices and fittings transparent and shows the pipes inside them.</p>
@@ -97,11 +97,12 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <p><strong>Add a device</strong> (the plus sign next to &quot;Devices&quot;) offers a pump, filter, UV lamp, electrolysis cell, skimmer, inlet and more. Most of them are placeholders with assumed dimensions. Enter for your device:</p>
 <ul>
 <li><strong>Dimensions and position</strong>, and the place of every connection. Then tick <strong>Dimensions are from a data sheet or measured</strong>. Until then the connected pipes count as unconfirmed.</li>
-<li><strong>Type of the connection:</strong> 50 mm socket or a 1 1/2 or 2 inch thread. The program chooses the threaded adapters itself.</li>
+<li><strong>Type of the connection:</strong> glue socket or glue spigot 50 mm, female or male thread 1 1/2 or 2 inch. The program chooses couplings and adapters itself. Only the 2 inch male thread has no part; add an own one for it. <strong>Union included</strong> means that the device can be disconnected without another part.</li>
 <li><strong>Function</strong>, for a pump the <strong>curve</strong> from its data sheet, for other devices the <strong>Kv value</strong> and the limits of the flow. The calculation of the flow uses them.</li>
 <li><strong>Free space for maintenance:</strong> the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.</li>
 </ul>
 <p>While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.</p>
+<p><strong>Save to the library</strong> keeps a device with all its data, so that you can use it in other plans.</p>
 <p>Under <strong>Ready-made modules</strong>, one click adds ball valves at all connections of the device or a bypass with three ball valves.</p>
 <h2 id="pipe-runs">Pipe runs</h2>
 <p>Click a green connection and then a second one. You see a preview, and up to six courses with corners and length are listed on the right. <strong>Other course</strong> shows the next one, <strong>Accept</strong> adds the pipe run. The program inserts elbows, adapters and couplings by itself. If you click a pipe second, you get a branch with a tee.</p>
@@ -151,19 +152,21 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <h2 id="cutting-and-shopping">Cutting and shopping</h2>
 <p><img src="images/purchase.en.png" alt="Shopping list" /></p>
 <ul>
-<li><strong>Shopping list:</strong> all parts with quantity, article number, supplier, price and link. Devices and shipping are not included. The program does not order anything.</li>
+<li><strong>Shopping list:</strong> all parts with quantity, article number, supplier, price and link. Devices count when you have entered a price for them. Shipping is not included. The program does not order anything.</li>
 <li><strong>Cutting list:</strong> every piece of pipe with its number, length and place. Cut pieces marked &quot;measure on site&quot; last, when the rest of the pipe run is in place.</li>
 <li><strong>Pipe distribution:</strong> which piece comes from which pipe, at the lowest price.</li>
 <li><strong>Deviations:</strong> how far the tolerances of sawing and gluing can add up in a pipe run.</li>
 <li><strong>Water flow</strong> and <strong>Checks:</strong> the results as tables.</li>
 </ul>
 <p>The assumptions about sawing and gluing are on the left. Saw a few test pieces, measure them and enter your values. All lists can be saved as PDF, Excel or CSV.</p>
-<p><strong>Fix the prices in this plan</strong> saves the prices of today in the plan. Newer prices of the parts library then no longer change it. Without the tick, the prices of the parts library always apply.</p>
+<p><strong>Fix the prices in this plan</strong> saves the prices of today in the plan. Newer prices of the library then no longer change it. Without the tick, the prices of the library always apply.</p>
 <h2 id="drawings">Drawings</h2>
 <p>The page <strong>Drawings</strong> creates A3 sheets as PDF: an overview, dimensioned views and an exploded view with parts list for every pipe run. The pipes carry the same numbers as in the cutting list. On request you also get the 3D model as STEP and SolidCraft files. This needs <a href="https://github.com/tangency-labs/solidcraft">SolidCraft</a>. Everything else works without SolidCraft.</p>
-<h2 id="parts-library">Parts library</h2>
-<p><img src="images/library.en.png" alt="Parts library" /></p>
-<p>Every part has its articles, prices, connections and dimensions with their source: from the shop, measured, doubtful or estimated.</p>
+<h2 id="library">Library</h2>
+<p><img src="images/library.en.png" alt="Library" /></p>
+<p>The library contains devices and parts. Every entry has its articles, prices, connections and dimensions with their source: from the shop, from a data sheet, measured, doubtful or estimated.</p>
+<h3 id="add-to-the-project">Add to the project</h3>
+<p><strong>Add to the project</strong> puts a part or device into your plan without installing it. The parts list shows it as &quot;not installed yet&quot;, and it counts in the shopping list and the price. In the parts list you change the quantity and place devices in the room; Del takes the entry out. When you later insert the same part into a pipe run or place the device, the program uses the waiting piece first.</p>
 <h3 id="measured-dimensions">Measured dimensions</h3>
 <p>Select a part, then <strong>Enter measured dimensions</strong>. Enter only what you have measured. The upper group decides the cut lengths. Your values apply to all plans on this computer.</p>
 <h3 id="own-parts-and-other-suppliers">Own parts and other suppliers</h3>
@@ -174,7 +177,18 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li>Tick <strong>Use this part in all plans instead of …</strong> if the program should use it in place of the included part. Its diameters and connections must be the same.</li>
 </ol>
 <p><img src="images/own-part.en.png" alt="Own part" /></p>
-<p>The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. <strong>Export parts</strong> and <strong>Import parts</strong> pass own parts on to others. After an import, plans only use a part once you set its tick.</p>
+<p>The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. <strong>Export</strong> and <strong>Import</strong> pass own parts and devices on to others. After an import, plans only use a part once you set its tick.</p>
+<h3 id="own-devices">Own devices</h3>
+<p><strong>Copy as own device</strong> makes a copy of a shipped device with your supplier and price. Own devices are at the top of the menu behind the plus sign on the page <strong>Planning</strong>. A device with a price counts in the shopping list. Leave the price empty when you already own it.</p>
+<h3 id="new-parts-and-devices-with-ai">New parts and devices with AI</h3>
+<p>An AI such as Claude can turn a data sheet into a complete entry, including the 3D model:</p>
+<ol>
+<li>Click <strong>New with AI</strong>, then <strong>Copy instructions</strong>.</li>
+<li>Paste the instructions into a chat and attach the data sheet, the dimension drawing and photos. Answer its questions.</li>
+<li>Paste the answer into the window. The program checks it and shows the size and the connections. Compare them with the data sheet.</li>
+<li>Click <strong>Add to the library</strong> and compare the 3D view with a photo.</li>
+</ol>
+<p>An AI can misread dimensions. Measure the connections before you cut pipes. AnWa-Pipe sends nothing here; what you paste into the chat goes to its provider.</p>
 <h3 id="update-prices">Update prices</h3>
 <p><strong>Update prices</strong> reads the prices from the product pages of the parts. It takes about half a minute. Then you see all changes and choose which ones to use. Unusually large differences are not ticked. If a price is not found, the previous one stays. This is the only function that uses the internet, and it only runs when you start it. It sends nothing about you or your plan.</p>
 <h2 id="planning-with-claude">Planning with Claude</h2>
@@ -183,8 +197,10 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <p>&quot;Create a plan for a room of 3 × 2 m with pump, filter and UV lamp at the back wall, and show me the cheapest variant.&quot;</p>
 </blockquote>
 <p>Save your changes first, so that Claude sees them. If the plan is open in the program, the changes appear there at once and can be undone. What Claude reads from a plan is sent to Claude as part of the conversation.</p>
+<h3 id="skill-for-new-parts-and-devices">Skill for new parts and devices</h3>
+<p>The program comes with the skill <code>anwa-pipe-library</code> for Claude Code. It leads from the data sheet through dimensions with their source and the connections to the 3D model, and has AnWa-Pipe check the result. Copy the folder <code>Skills\anwa-pipe-library</code> from the program folder to <code>%USERPROFILE%\.claude\skills</code>. Then ask Claude, for example: &quot;Add the pump of this data sheet to AnWa-Pipe.&quot; <strong>Import</strong> takes over the finished file.</p>
 <h2 id="files-and-settings">Files and settings</h2>
-<p>Plans are files with the extension <code>.anwapipe</code>. Save them wherever you like. Settings, own parts, prices and measured dimensions are in <code>%LOCALAPPDATA%\AnWa-Pipe</code> and stay after updates and after uninstalling. Back up this folder together with your plans. A plan does not contain own parts: add them as an exported file if someone else should open the plan.</p>
+<p>Plans are files with the extension <code>.anwapipe</code>. Save them wherever you like. Settings, own parts and devices, prices and measured dimensions are in <code>%LOCALAPPDATA%\AnWa-Pipe</code> and stay after updates and after uninstalling. Back up this folder together with your plans. A plan contains its devices, but no own parts: add those as an exported file if someone else should open the plan.</p>
 <p>Change the language with the cog at the top right. The button beside it switches between the light theme, the dark theme and the theme of Windows. <strong>About AnWa-Pipe</strong> shows the version and the folders; <strong>Copy</strong> takes these details for a problem report.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <table>

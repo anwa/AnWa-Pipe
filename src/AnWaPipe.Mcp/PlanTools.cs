@@ -5,6 +5,7 @@ using AnWaPipe.Core.Automation;
 using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Drawings;
 using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Reports;
@@ -112,10 +113,10 @@ public sealed class PlanTools(PlanStore store)
         });
 
     [McpServerTool(Name = "list_device_templates", ReadOnly = true)]
-    [Description("Devices that add_device can place: pumps, filters, UV lamp, electrolysis cell, skimmer, inlet, floor drain, wall passages.")]
-    public static string ListDeviceTemplates() => string.Join('\n', Templates().Select(d => string.Create(
+    [Description("Devices that add_device can place: pumps, filters, UV lamp, electrolysis cell, skimmer, inlet, floor drain, wall passages, and the own devices of the user from the library.")]
+    public string ListDeviceTemplates() => string.Join('\n', Templates().Select(d => string.Create(
         CultureInfo.InvariantCulture,
-        $"{d.Name}: {d.Function}, {d.Size.X} x {d.Size.Y} x {d.Size.Z} mm, ports {string.Join(", ", d.Ports.Select(p => p.Name))}{(d.Mount is null ? string.Empty : d.Mount.OnPool ? ", built into the pool" : ", built into a wall of the room")}")));
+        $"{d.Name}: {d.Function}, {d.Size.X} x {d.Size.Y} x {d.Size.Z} mm, ports {string.Join(", ", d.Ports.Select(p => $"{p.Name} ({p.Type})"))}{(d.Mount is null ? string.Empty : d.Mount.OnPool ? ", built into the pool" : ", built into a wall of the room")}")));
 
     [McpServerTool(Name = "add_device", Destructive = false)]
     [Description("Places a device from list_device_templates. Without a position it gets the first free place. Built-in devices (skimmer, inlet, drain, wall passage) take side, along and offset instead of a position.")]
@@ -139,6 +140,8 @@ public sealed class PlanTools(PlanStore store)
                 throw new McpException("This device needs a pool. Call set_pool first.");
             }
 
+            // A piece that waits in the project is used first.
+            plan = PlanExtras.TakeDevice(plan, device.Name);
             device = device with { Name = name ?? device.Name, Turns = turns };
             return device.Mount is null && (x is null || y is null) || (device.Mount is not null && side is null && along is null && offset is null)
                 ? PlanEditor.Place(plan, device with { Position = device.Position with { Z = z ?? device.Position.Z } })
@@ -271,7 +274,7 @@ public sealed class PlanTools(PlanStore store)
         });
 
     [McpServerTool(Name = "list_parts", ReadOnly = true)]
-    [Description("The parts library with article numbers, prices and suppliers, also the own parts of the user. Parts marked with * can be put into a pipe run with add_part.")]
+    [Description("The parts of the library with article numbers, prices and suppliers, also the own parts of the user. Parts marked with * can be put into a pipe run with add_part.")]
     public string ListParts()
     {
         HashSet<Part> insertable = [.. PlanParts.Insertable(store.Library)];
@@ -299,6 +302,52 @@ public sealed class PlanTools(PlanStore store)
                 ? PlanEditor.RemovePart(plan, route, part)
                 : throw new McpException($"Pipe run {route} has no part {part}.");
         });
+
+    [McpServerTool(Name = "add_to_project", Destructive = false)]
+    [Description("Adds parts or devices to the project that have no place yet. They count in the shopping list and the price. add_part and add_device use such pieces first. A negative quantity takes pieces away.")]
+    public string AddToProject(
+        [Description(FileText)] string file,
+        [Description("Id from list_parts, or nothing for a device.")] string? part = null,
+        [Description("Name from list_device_templates, or nothing for a part.")] string? device = null,
+        int quantity = 1,
+        [Description("Article number, for a part that comes in several sizes.")] string? article = null) =>
+        Change(file, plan =>
+        {
+            if ((part is null) == (device is null) || quantity == 0)
+            {
+                throw new McpException("Give either a part or a device, and a quantity other than 0.");
+            }
+
+            if (device is not null)
+            {
+                Device found = Templates().FirstOrDefault(d => string.Equals(d.Name, device, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new McpException($"There is no device \"{device}\". Call list_device_templates.");
+                return PlanExtras.Add(plan, new ExtraItem(quantity, Device: found));
+            }
+
+            Part known = store.Library.Parts.FirstOrDefault(p => string.Equals(p.Id, part, StringComparison.OrdinalIgnoreCase)) ?? throw new McpException($"There is no part \"{part}\". Call list_parts.");
+            return article is null || known.Data.Articles.Any(a => a.Number == article)
+                ? PlanExtras.Add(plan, new ExtraItem(quantity, known.Id, known.Data.Articles.Count > 1 ? article ?? known.Data.Articles[0].Number : null))
+                : throw new McpException($"{part} has the articles {string.Join(", ", known.Data.Articles.Select(a => a.Number))}.");
+        });
+
+    [McpServerTool(Name = "describe_library_format", ReadOnly = true)]
+    [Description("How to turn a data sheet into a new part or device of the library: steps, file format with examples and checklist. Read it before you write a library file.")]
+    public string DescribeLibraryFormat() => LibraryPrompt.Create(store.Library, L.English);
+
+    [McpServerTool(Name = "check_library_file", ReadOnly = true)]
+    [Description("Checks a library file (.json) with new parts and devices and tells what the program understands: size, connections, sources, errors and hints. Changes nothing; the user imports the file in the window under Library.")]
+    public string CheckLibraryFile([Description("Absolute path of the library file (.json).")] string file)
+    {
+        if (!Path.IsPathFullyQualified(file) || !string.Equals(Path.GetExtension(file), ".json", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new McpException("A library file needs an absolute path with the extension .json.");
+        }
+
+        return File.Exists(file)
+            ? string.Join('\n', LibraryCheck.Create(store.Library, CatalogStore.Read(File.ReadAllText(file))).SelectMany(LibraryCheck.Lines))
+            : throw new McpException($"{file} does not exist.");
+    }
 
     [McpServerTool(Name = "add_module", Destructive = false)]
     [Description("Adds a ready-made group of parts at a place where it fits. ShutOffValves and Bypass need a device, the others a pipe run.")]
@@ -391,7 +440,7 @@ public sealed class PlanTools(PlanStore store)
 
     [McpServerTool(Name = "read_lists", ReadOnly = true)]
     [Description("Shopping list with prices, cutting list, distribution over the pipes, deviations, water flow and checks of a plan as tables.")]
-    public string ReadLists([Description(FileText)] string file, [Description("Number of one table from 0 to 5, or nothing for all.")] int? table = null)
+    public string ReadLists([Description(FileText)] string file, [Description("Number of one table from 0 to 5, 6 for parts that are not installed yet, or nothing for all.")] int? table = null)
     {
         Report report = CreateReport(PlanStore.Load(file));
         IEnumerable<ReportTable> tables = table is int index
@@ -449,11 +498,11 @@ public sealed class PlanTools(PlanStore store)
     [Description("Takes back the last change that this server made to a plan.")]
     public string Undo([Description(FileText)] string file) => PlanText.Plan(store.Undo(file), store);
 
-    private static IReadOnlyList<Device> Templates()
+    private IReadOnlyList<Device> Templates()
     {
         // As in the window, the wall passage is the one with two sides; the other one serves rooms without a pool.
         IReadOnlyList<Device> pool = PlanTemplates.PoolDevices();
-        return [.. PlanTemplates.Devices().Where(d => d.Name != pool[^1].Name), .. pool];
+        return [.. store.Devices.Select(d => d.ToDevice()), .. PlanTemplates.Devices().Where(d => d.Name != pool[^1].Name), .. pool];
     }
 
     private IReadOnlyList<PlanVariant> Variants(RoomPlan plan, bool keep, bool valves, bool bypass, CancellationToken cancellation) =>

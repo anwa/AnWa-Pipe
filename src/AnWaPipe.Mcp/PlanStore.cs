@@ -25,6 +25,9 @@ public sealed class PlanStore(string settingsFolder)
 
     public PartLibrary Library { get; private set; } = null!;
 
+    /// <summary>The devices that the user has added to the library.</summary>
+    public IReadOnlyList<DeviceEntry> Devices { get; private set; } = [];
+
     public CuttingSettings Cutting => Settings.Cutting ?? new CuttingSettings();
 
     public PurchaseOptions Purchase => Settings.Purchase ?? new PurchaseOptions();
@@ -38,10 +41,12 @@ public sealed class PlanStore(string settingsFolder)
         L.SetLanguage(Settings.Language);
         Thread.CurrentThread.CurrentCulture = L.Culture;
         List<PartProblem> problems = [];
-        Library = _shop.With(new CatalogStore(settingsFolder).Load(problems));
+        UserCatalog catalog = new CatalogStore(settingsFolder).Load(problems);
+        Library = _shop.With(catalog);
+        Devices = catalog.Devices;
         if (problems.Count > 0)
         {
-            throw new McpException($"The own parts, prices or measured dimensions of the user cannot be read: {string.Join("; ", problems.Select(p => $"{p.File}: {p.Message}"))}");
+            throw new McpException($"The own parts, devices, prices or measured dimensions of the user cannot be read: {string.Join("; ", problems.Select(p => $"{p.File}: {p.Message}"))}");
         }
     }
 

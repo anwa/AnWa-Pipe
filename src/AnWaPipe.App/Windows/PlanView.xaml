@@ -12,6 +12,13 @@
       <Setter Property="Height" Value="38" />
       <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
     </Style>
+    <Style x:Key="RowTool" TargetType="Button" BasedOn="{StaticResource Tool}">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+    </Style>
     <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
       <Setter Property="Padding" Value="8,5" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -116,7 +123,7 @@
             <Border x:Name="Unconfirmed" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="8,0,12,12">
               <TextBlock Text="{w:Text 'Some cut lengths depend on placeholders or unconfirmed dimensions. Do not cut pipes with them yet.'}" TextWrapping="Wrap" />
             </Border>
-            <TextBlock DockPanel.Dock="Top" Margin="8,0,12,8" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Text="{w:Text 'Choose several parts with Ctrl or Shift. Del removes parts that you have inserted.'}" />
+            <TextBlock DockPanel.Dock="Top" Margin="8,0,12,8" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Text="{w:Text 'Choose several parts with Ctrl or Shift. Del removes parts that you have inserted and parts that are not installed yet.'}" />
             <ListBox x:Name="Parts" SelectionMode="Extended" SelectionChanged="OnPartsSelected" PreviewKeyDown="OnPartsKey" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{w:Text 'Parts list'}">
               <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -132,6 +139,7 @@
                       <ColumnDefinition Width="28" />
                       <ColumnDefinition Width="36" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button Click="OnExpand" Visibility="{Binding ExpandVisibility}" Style="{StaticResource MaterialDesignIconButton}" Width="24" Height="24" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Top" Focusable="False" ToolTip="{Binding ExpandTip}" AutomationProperties.Name="{Binding ExpandTip}">
                       <materialDesign:PackIcon Kind="{Binding ExpandIcon}" Width="18" Height="18" />
@@ -140,6 +148,11 @@
                     <StackPanel Grid.Column="2">
                       <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Detail}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding ExtraVisibility}">
+                      <Button Style="{StaticResource RowTool}" Click="OnPlaceExtra" Visibility="{Binding DeviceVisibility}" ToolTip="{w:Text 'Place in the room'}"><materialDesign:PackIcon Kind="HomeImportOutline" Width="18" Height="18" /></Button>
+                      <Button Style="{StaticResource RowTool}" Click="OnFewerExtras" ToolTip="{w:Text 'One piece fewer'}"><materialDesign:PackIcon Kind="Minus" Width="18" Height="18" /></Button>
+                      <Button Style="{StaticResource RowTool}" Click="OnMoreExtras" ToolTip="{w:Text 'One piece more'}"><materialDesign:PackIcon Kind="Plus" Width="18" Height="18" /></Button>
                     </StackPanel>
                   </Grid>
                 </DataTemplate>

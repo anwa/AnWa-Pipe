@@ -17,7 +17,7 @@
           <StackPanel>
             <TextBlock x:Name="PlanName" Style="{StaticResource AnWaSoft.Text.CardTitle}" TextWrapping="Wrap" />
             <TextBlock x:Name="TotalText" Style="{StaticResource AnWaSoft.Text.Headline}" Margin="0,8,0,0" AutomationProperties.AutomationId="total" />
-            <TextBlock Text="{w:Text 'Without devices and shipping'}" Style="{StaticResource AnWaSoft.Text.Muted}" />
+            <TextBlock Text="{w:Text 'Without shipping, devices only with a known price'}" Style="{StaticResource AnWaSoft.Text.Muted}" />
             <TextBlock x:Name="PipeText" TextWrapping="Wrap" Margin="0,8,0,0" />
           </StackPanel>
         </materialDesign:Card>
@@ -29,7 +29,7 @@
         <TextBlock Text="{w:Text 'Shopping list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,4" />
         <CheckBox x:Name="Glue" Checked="OnOption" Unchecked="OnOption" Content="{w:Text 'Cement and cleaner'}" Margin="0,4" />
         <CheckBox x:Name="Spares" Checked="OnOption" Unchecked="OnOption" Content="{w:Text 'One spare of every fitting'}" Margin="0,4" />
-        <CheckBox x:Name="FixedPrices" Checked="OnFixPrices" Unchecked="OnFixPrices" Content="{w:Text 'Fix the prices in this plan'}" ToolTip="{w:Text 'The plan keeps the prices of today when you update the parts library.'}" Margin="0,4" />
+        <CheckBox x:Name="FixedPrices" Checked="OnFixPrices" Unchecked="OnFixPrices" Content="{w:Text 'Fix the prices in this plan'}" ToolTip="{w:Text 'The plan keeps the prices of today when you update the prices of the library.'}" Margin="0,4" />
 
         <TextBlock Text="{w:Text 'Cutting list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,0" />
         <StackPanel x:Name="Assumptions" />

@@ -29,6 +29,7 @@ public partial class PlanView : UserControl
     private readonly HashSet<string> _expanded = [];
     private HashSet<string> _chosen = [];
     private const string Consumable = "consumable|";
+    private const string Extra = "extra|";
 
     public PlanView()
     {
@@ -189,13 +190,18 @@ public partial class PlanView : UserControl
         if ((((App)Application.Current).Settings.Purchase ?? new PurchaseOptions()).Glue)
         {
             rows.AddRange(PurchasePlan.Consumables(session.Plan, session.Model, session.Library)
-                .Select(r => new PartRow($"{Consumable}{r.Article.Number}", L.F($"{r.Quantity} ×"), r.Part.Name, $"{r.Article.Number} · {L.T("Consumable")}", [], false, false)));
+                .Select(r => new PartRow($"{Consumable}{r.Article.Number}", L.F($"{r.Quantity} ×"), r.Part!.Name, $"{r.Article.Number} · {L.T("Consumable")}", [], false, false)));
         }
+
+        IReadOnlyList<WaitingRow> waiting = PurchasePlan.Wait(session.Plan, session.Library);
+        rows.InsertRange(0, waiting.Select((w, i) => new PartRow(
+            $"{Extra}{w.Number}|{w.Name}", L.F($"{w.Quantity} ×"), w.Name, w.Number.Length == 0 ? L.T("not installed yet") : $"{w.Number} · {L.T("not installed yet")}",
+            [], false, false, i, session.Plan.Extras![i].Device is not null)));
 
         if (session.Pieces.Count == 0)
         {
-            // A consumable has no pieces and keeps its mark.
-            _chosen.RemoveWhere(key => !key.StartsWith(Consumable, StringComparison.Ordinal));
+            // Consumables and extras have no pieces and keep their mark.
+            _chosen.RemoveWhere(key => !key.StartsWith(Consumable, StringComparison.Ordinal) && !key.StartsWith(Extra, StringComparison.Ordinal));
         }
 
         bool updating = _updating;
@@ -262,6 +268,48 @@ public partial class PlanView : UserControl
         }
     }
 
+    private void OnMoreExtras(object sender, RoutedEventArgs e) => ChangeExtra((PartRow)((Button)sender).DataContext, 1);
+
+    private void OnFewerExtras(object sender, RoutedEventArgs e) => ChangeExtra((PartRow)((Button)sender).DataContext, -1);
+
+    private void ChangeExtra(PartRow row, int pieces)
+    {
+        _session!.CancelProposal();
+        int quantity = _session.Plan.Extras![row.Extra!.Value].Quantity + pieces;
+        _session.Try(() => PlanExtras.SetQuantity(_session.Plan, row.Extra.Value, quantity));
+    }
+
+    private void OnPlaceExtra(object sender, RoutedEventArgs e)
+    {
+        _session!.CancelProposal();
+        Place(_session.Plan.Extras![((PartRow)((Button)sender).DataContext).Extra!.Value].Device!);
+    }
+
+    /// <summary>Puts a device on the first free place. A piece that waits in the project is used first.</summary>
+    private void Place(Device device)
+    {
+        if (device.Mount is { OnPool: true } && _session!.Plan.Pool is null)
+        {
+            OnRefused(L.T("This device belongs to a pool. Add a pool to the plan first."));
+            return;
+        }
+
+        RoomPlan plan = PlanEditor.Place(PlanExtras.TakeDevice(_session!.Plan, device.Name), device);
+        _session.Change(plan, new PlanSelection(Device: plan.Devices[^1].Id));
+    }
+
+    /// <summary>Removes the chosen parts that are not installed yet.</summary>
+    private bool DeleteExtras()
+    {
+        int[] extras = [.. Parts.SelectedItems.Cast<PartRow>().Where(r => r.Extra is not null).Select(r => r.Extra!.Value).OrderDescending()];
+        if (extras.Length > 0)
+        {
+            _session!.Change(extras.Aggregate(_session.Plan, (plan, i) => PlanExtras.SetQuantity(plan, i, 0)));
+        }
+
+        return extras.Length > 0;
+    }
+
     private void DeletePieces()
     {
         IReadOnlyList<PlanPiece> pieces = _session!.Pieces;
@@ -290,22 +338,19 @@ public partial class PlanView : UserControl
     {
         _session!.CancelProposal();
         var menu = new ContextMenu { PlacementTarget = AddDevice };
-        IReadOnlyList<Device> devices = PlanTemplates.Devices();
-        if (_session!.Plan.Pool is not null)
+        IReadOnlyList<DeviceEntry> own = ((App)Application.Current).Catalog.Devices;
+        int shipped = DeviceLibrary.For(_session.Plan, []).Count;
+        IReadOnlyList<Device> devices = DeviceLibrary.For(_session.Plan, own);
+        for (int i = 0; i < devices.Count; i++)
         {
-            // The passage of the room alone has one side only; beside a pool there is one with two.
-            string passage = PlanTemplates.PoolDevices()[^1].Name;
-            devices = [.. PlanTemplates.PoolDevices(), .. devices.Where(d => d.Name != passage)];
-        }
-
-        foreach (Device device in devices)
-        {
-            var item = new MenuItem { Header = device.Name };
-            item.Click += (_, _) =>
+            Device device = devices[i];
+            if (i > 0 && i == devices.Count - shipped)
             {
-                RoomPlan plan = PlanEditor.Place(_session!.Plan, device);
-                _session.Change(plan, new PlanSelection(Device: plan.Devices[^1].Id));
-            };
+                menu.Items.Add(new Separator());
+            }
+
+            var item = new MenuItem { Header = device.Name.Replace("_", "__", StringComparison.Ordinal) };
+            item.Click += (_, _) => Place(device);
             menu.Items.Add(item);
         }
 
@@ -336,6 +381,8 @@ public partial class PlanView : UserControl
                 break;
             case Key.Escape when _session!.ConnectFrom is not null:
                 _session.CancelConnection();
+                break;
+            case Key.Delete when !typing && Parts.IsKeyboardFocusWithin && DeleteExtras():
                 break;
             case Key.Delete when !typing && _session!.Pieces.Count > 0:
                 DeletePieces();
@@ -524,9 +571,15 @@ public partial class PlanView : UserControl
 
     private sealed record Row(string Text, PlanSelection Selection) : IRow;
 
-    /// <summary>A row of the parts list: equal pieces, a single piece below them, or a consumable without pieces.</summary>
-    private sealed record PartRow(string Key, string Quantity, string Text, string Detail, IReadOnlyList<PlanPiece> Pieces, bool CanExpand, bool IsOpen)
+    /// <summary>A row of the parts list: equal pieces, a single piece below them, a consumable, or something that is not installed yet.</summary>
+    /// <param name="Extra">Index in the extras of the plan.</param>
+    private sealed record PartRow(
+        string Key, string Quantity, string Text, string Detail, IReadOnlyList<PlanPiece> Pieces, bool CanExpand, bool IsOpen, int? Extra = null, bool IsDevice = false)
     {
+        public Visibility ExtraVisibility => Extra is null ? Visibility.Collapsed : Visibility.Visible;
+
+        public Visibility DeviceVisibility => IsDevice ? Visibility.Visible : Visibility.Collapsed;
+
         public string Name => $"{Quantity} {Text}".Trim();
 
         public Visibility ExpandVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;

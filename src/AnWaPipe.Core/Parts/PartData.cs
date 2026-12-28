@@ -59,14 +59,17 @@ public enum DimensionSource
     Doubtful,
 
     /// <summary>Not stated; estimated, for example from the proportions of a drawing.</summary>
-    Estimated
+    Estimated,
+
+    /// <summary>Stated in a data sheet or drawing of the manufacturer.</summary>
+    DataSheet
 }
 
 /// <summary>A dimension in millimetres (angles in degrees) with its source.</summary>
 [JsonConverter(typeof(DimensionConverter))]
 public readonly record struct Dimension(double Value, DimensionSource Source)
 {
-    public bool IsConfirmed => Source is DimensionSource.Shop or DimensionSource.Measured;
+    public bool IsConfirmed => Source is DimensionSource.Shop or DimensionSource.Measured or DimensionSource.DataSheet;
 }
 
 /// <summary>A text in both languages of the application.</summary>

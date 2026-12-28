@@ -115,6 +115,22 @@ public static class PlanTemplates
 
     private static double Middle(PipeRoute route, int section) => ((route.Points[section] + route.Points[section + 1]) * 0.5)[route.Axis(section)];
 
+    /// <summary>The sources of a shipped device; placeholders have usual sizes without any source.</summary>
+    internal static IReadOnlyList<SourceNote> Sources(string name) =>
+        name == BaduMagic().Name
+            ?
+            [
+                new(L.T("Size and connections"), DimensionSource.DataSheet, "Speck D91.40.018-P, D91.40.013"),
+                new(L.T("Curve of the pump"), DimensionSource.DataSheet, "Speck KL91.40.021")
+            ]
+            : name == BaliFilter().Name
+            ?
+            [
+                new(L.T("Diameter and height of the valve"), DimensionSource.DataSheet, "OKU 300919SET"),
+                new(L.T("Height of the tank, places of the threads, Kv value"), DimensionSource.Estimated)
+            ]
+            : [new(L.T("All dimensions"), DimensionSource.Estimated, L.T("placeholder with usual sizes"))];
+
     /// <summary>
     /// Speck BADU Magic II 6, data sheet D91.40.018-P and drawing D91.40.013. The ports are the unions with a 50 mm
     /// glue socket that belong to the pump; the depth of these sockets is not stated.

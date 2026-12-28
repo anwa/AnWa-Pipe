@@ -14,7 +14,7 @@ using HelixToolkit.SharpDX;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Main window with the planning, the lists, the drawings and the parts library.</summary>
+/// <summary>Main window with the planning, the lists, the drawings and the library.</summary>
 public partial class MainWindow : ChromeWindow
 {
     private readonly ThemeService _themes;
@@ -34,11 +34,12 @@ public partial class MainWindow : ChromeWindow
         Planning.Show(session);
         Purchase.Show(session);
         Drawings.Show(session);
+        Library.Start(session);
         ShowParts(library);
     }
 
     /// <summary>Shows the parts, also again after their dimensions have changed.</summary>
-    public void ShowParts(PartLibrary library) => Library.Show(library);
+    public void ShowParts(PartLibrary library) => Library.Show(library, ((App)Application.Current).Catalog.Devices);
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -52,6 +53,7 @@ public partial class MainWindow : ChromeWindow
         Planning.Stop();
         Purchase.Stop();
         Drawings.Stop();
+        Library.Stop();
         _themes.EffectiveThemeChanged -= OnEffectiveThemeChanged;
         _effects.Dispose();
         base.OnClosed(e);

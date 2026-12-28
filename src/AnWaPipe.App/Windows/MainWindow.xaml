@@ -41,7 +41,7 @@
     <TabItem Header="{w:Text 'Drawings'}">
       <w:DrawingsView x:Name="Drawings" />
     </TabItem>
-    <TabItem Header="{w:Text 'Parts library'}">
+    <TabItem Header="{w:Text 'Library'}">
       <w:LibraryView x:Name="Library" />
     </TabItem>
   </TabControl>

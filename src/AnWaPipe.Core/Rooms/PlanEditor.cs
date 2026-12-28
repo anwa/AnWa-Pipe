@@ -106,11 +106,14 @@ public static class PlanEditor
         double Lift(double position) => device.Head is not null && position > device.BodyHeight ? position + height : Scale(position, 2);
         double Scale(double position, int axis) => Math.Round(position * size[axis] / device.Size[axis], 1);
 
+        Vec3 Scaled(Vec3 value) => new(Scale(value.X, 0), Scale(value.Y, 1), Scale(value.Z, 2));
+
         // The head keeps its diameter.
         double Side(Vec3 position, int axis) => device.Head is not null && position.Z > device.BodyHeight ? position[axis] : Scale(position[axis], axis);
         return Update(plan, device with
         {
             Size = size,
+            Bodies = device.Bodies is null ? null : [.. device.Bodies.Select(b => b with { Centre = Scaled(b.Centre), Size = Scaled(b.Size) })],
             Ports = [.. device.Ports.Select(p => p with { Position = new Vec3(Side(p.Position, 0), Side(p.Position, 1), Lift(p.Position.Z)) })]
         });
     }
@@ -389,10 +392,11 @@ public static class PlanEditor
         return bevels.Length == 0 ? null : bevels;
     }
 
+    /// <summary>Puts a part into a pipe run. A piece that waits in the project is used first.</summary>
     public static RoomPlan AddPart(RoomPlan plan, int route, InlinePart part)
     {
         PipeRoute old = plan.FindRoute(route)!;
-        return Replace(plan, old with { Parts = [.. old.Parts, part] });
+        return Replace(PlanExtras.TakePart(plan, part.PartId), old with { Parts = [.. old.Parts, part] });
     }
 
     public static RoomPlan UpdatePart(RoomPlan plan, int route, int index, InlinePart part)

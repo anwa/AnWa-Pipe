@@ -20,6 +20,11 @@ public static class PartDetails
         _ => L.T("Mounting and consumables")
     };
 
+    /// <summary>The name with the length or content of an article.</summary>
+    public static string Name(Part part, Article article) =>
+        article.LengthMm is double length ? $"{part.Name}, {(length / 1000).ToString("0.##", L.Culture)} m"
+            : article.VolumeMl is double volume ? $"{part.Name}, {volume.ToString("0", L.Culture)} ml" : part.Name;
+
     public static string Price(decimal price) => $"{price.ToString("N2", L.Culture)} €";
 
     /// <summary>The price, or the lowest one when the part has several articles.</summary>
@@ -56,11 +61,11 @@ public static class PartDetails
     [
         .. part.Connections.Select(c => c.Type switch
         {
-            ConnectionType.Socket => L.F($"Socket {Size(c.Diameter)}"),
-            ConnectionType.Spigot => L.F($"Spigot {Size(c.Diameter)}"),
-            ConnectionType.FemaleThread => L.F($"Female thread {part.Data.Thread}"),
-            ConnectionType.MaleThread => L.F($"Male thread {part.Data.Thread}"),
-            ConnectionType.Clamp => L.F($"Hose clamp {Size(c.Diameter)}"),
+            ConnectionType.Socket => L.F($"Glue socket {Size(c.Diameter)}, {Size(c.Depth)} deep"),
+            ConnectionType.Spigot => L.F($"Glue spigot {Size(c.Diameter)}, {Size(c.Depth)} long"),
+            ConnectionType.FemaleThread => L.F($"Female thread {part.Data.Thread}, {Size(c.Depth)} long"),
+            ConnectionType.MaleThread => L.F($"Male thread {part.Data.Thread}, {Size(c.Depth)} long"),
+            ConnectionType.Clamp => L.F($"Hose clamp {Size(c.Diameter)}, {Size(c.Depth)} deep"),
             _ => L.F($"Around the pipe {Size(c.Diameter)}")
         }).GroupBy(text => text).Select(group => group.Count() == 1 ? group.Key : $"{group.Count()} × {group.Key}")
     ];
@@ -74,9 +79,10 @@ public static class PartDetails
 
     private static string Size(double diameter) => $"{diameter.ToString("0.##", L.Culture)} mm";
 
-    private static string Source(DimensionSource source) => source switch
+    public static string Source(DimensionSource source) => source switch
     {
         DimensionSource.Shop => L.T("shop"),
+        DimensionSource.DataSheet => L.T("data sheet"),
         DimensionSource.Measured => L.T("measured"),
         DimensionSource.Doubtful => L.T("doubtful"),
         _ => L.T("estimated")
