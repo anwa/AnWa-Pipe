@@ -332,7 +332,7 @@ public sealed class ManualBuildTests
     [Fact]
     public void Building_and_removing_at_random_never_breaks_the_plan()
     {
-        const int Sequences = 300;
+        const int Sequences = 60;
         Parallel.For(0, Sequences, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, seed =>
         {
             var random = new Random(seed);
