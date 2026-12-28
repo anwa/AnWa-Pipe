@@ -163,7 +163,7 @@ Wie bei AnWa-Solar und AnWa-E-Planer: C# auf .NET 11, WPF, die Designbibliothek 
 | M6 | Poolseite: Skimmer, Einläufe, Bodenabläufe, Flexschlauch | ganze Anlage |
 | M7 | Hydraulik, Prüfungen, fertige Module | geprüfter Plan |
 | M8 | Automatische Leitungsführung und KI | Vorschläge auf Knopfdruck |
-| M9 | Installer und Release | |
+| M9 | Release; den Installer gibt es seit 0.2.1 | |
 
 ## Entscheidungen
 

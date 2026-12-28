@@ -2,6 +2,11 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.2.1 (2026-12-28)
+
+- New: Installer for Windows (MSI) with a German setup wizard and a Start menu entry. .NET does not need to be installed.
+- New: Application icon.
+
 ## v0.2.0 (2026-12-28)
 
 - New: Parts library with 26 parts in 3D, with search, categories, articles, prices, shop links, connections and dimensions. Doubtful and estimated dimensions are marked, and a warning appears when one of them decides a cut length.

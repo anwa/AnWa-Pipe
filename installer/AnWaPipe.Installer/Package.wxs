@@ -1,0 +1,71 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!--
+    Per-machine MSI for AnWa-Pipe with a German setup wizard. The UpgradeCode never changes; every build with a
+    higher version replaces the installed one (major upgrade).
+    The installation folder is read-only for the application: user settings live in
+    %LOCALAPPDATA%\AnWa-Pipe and are not removed on uninstall.
+  -->
+  <Package Name="AnWa-Pipe"
+           Manufacturer="Andreas Wansner"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="03225324-5d86-4a7a-b7ea-cd494dbe79d4"
+           Language="1031"
+           Codepage="1252"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="Eine neuere Version von AnWa-Pipe ist bereits installiert." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.AppIconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="AnWa-Pipe" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="AnWa-Pipe" Level="1">
+      <!-- All files of the self-contained publish output (including Data\Parts and Data\Models), without debug symbols. -->
+      <Files Directory="INSTALLFOLDER" Include="$(var.PublishDir)**">
+        <Exclude Files="$(var.PublishDir)**\*.pdb" />
+      </Files>
+      <ComponentRef Id="LicenseFile" />
+      <ComponentRef Id="NoticesFile" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <Component Id="LicenseFile" Directory="INSTALLFOLDER">
+      <File Id="LicenseTxt" Source="$(var.LicenseFile)" Name="LICENSE.txt" KeyPath="yes" />
+    </Component>
+
+    <Component Id="NoticesFile" Directory="INSTALLFOLDER">
+      <File Id="ThirdPartyNoticesTxt" Source="$(var.NoticesFile)" Name="THIRD-PARTY-NOTICES.txt" KeyPath="yes" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="e6aa81f8-227e-460e-b784-3419c06da628">
+      <Shortcut Id="AppShortcut"
+                Name="AnWa-Pipe"
+                Description="Pool-Verrohrung planen"
+                Target="[INSTALLFOLDER]AnWa-Pipe.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.ico" />
+      <RegistryValue Root="HKCU" Key="Software\AnWa-Pipe" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- "AnWa-Pipe starten" (launch) on the last page, checked by default; runs as the user who started the setup. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="AnWa-Pipe starten" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="LaunchApplication" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />
+
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <Publish Dialog="ExitDialog" Control="Finish" Property="WixShellExecTarget" Value="[INSTALLFOLDER]AnWa-Pipe.exe" Order="1"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication" Order="2"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.AssetsDir)\License.rtf" />
+  </Package>
+</Wix>
