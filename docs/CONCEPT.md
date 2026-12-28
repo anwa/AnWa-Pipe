@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: 28.12.2026. Alle Meilensteine M1 bis M9 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 28.12.2026. Die Meilensteine M1 bis M9 sind abgeschlossen, M10 ist in Arbeit. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
@@ -322,6 +322,50 @@ Signiertes Setup, geprüft am 28.12.2026:
 
 Auch ein signiertes Setup löst anfangs eine Warnung aus, bis genug Installationen bekannt sind ([SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)). Empfehlung: vorerst ohne Signatur bleiben und SignPath beantragen, sobald andere das Programm nutzen.
 
+### M10 – Ausrichten und Stückliste
+
+Ergebnis: Geräte exakt ausrichten, Leitungen vor dem Verlegen sehen und die Stückliste bearbeiten
+
+- [ ] Zu enge Leitungen: Nach dem Verschieben eines Geräts stecken keine Winkel mehr ineinander
+- [ ] Fanglinien, an denen Anschlüsse beim Verschieben einrasten
+- [ ] Zwei Anschlüsse fluchten; das Programm fragt, welches Gerät es verschiebt
+- [ ] Vorschau einer neuen Leitung mit mehreren Wegen, die der Anwender bestätigt
+- [ ] Stückliste: Mehrfachauswahl, Hervorheben in 3D und Zeichnung, gleiche Teile zum Aufklappen
+- [ ] Eingesetzte Teile aus der Stückliste löschen; fluchtende Rohre werden verbunden
+- [ ] Verbrauchsmaterial wie Kleber in der Stückliste kennzeichnen
+- [ ] Röntgenblick
+- [ ] Automatische Leitungsführung: kleine Versätze nennen und fragen, ob ein Gerät verschoben werden darf
+
+### M11 – Bibliothek
+
+Ergebnis: Geräte und Teile an einem Ort, erweiterbar mit Claude
+
+- [ ] „Teilebibliothek“ heißt „Bibliothek“ und enthält auch Geräte
+- [ ] „Zum Projekt hinzufügen“: Das Teil steht als „noch nicht eingebaut“ in der Stückliste und zählt in Einkaufsliste und Preis mit
+- [ ] Anschlüsse genauer beschreiben: Klebemuffe, Klebestutzen, Innen- oder Außengewinde mit Größe, beiliegende Verschraubung
+- [ ] Skill für Claude: vom Datenblatt über Maße mit Quelle und Anschlüsse zum 3D-Modell, mit Prüfung am Ende
+- [ ] Prompt mit demselben Ablauf für Anwender ohne Claude Code
+
+### M12 – Manuell bauen
+
+Ergebnis: Leitungen Teil für Teil von Hand bauen
+
+- [ ] Planformat mit einzelnen Teilen und ihren Verbindungen; vorhandene Pläne werden beim Öffnen umgewandelt
+- [ ] Die automatische Leitungsführung erzeugt dieselben Teile
+- [ ] Anschluss wählen; nur passende Teile werden angeboten
+- [ ] Ein neues Rohr ist 50 cm lang; mit einem Fitting oder einem fluchtenden Ziel verbunden passt sich die Länge an
+- [ ] Teile tauschen und entlang der Rohrachse verschieben, solange es Spielraum gibt
+- [ ] Jedes Teil löschen; fluchtende Rohre werden verbunden, offene Enden als Problem gemeldet
+
+### M13 – Frei drehen und Schellen
+
+Ergebnis: schräge Leitungen und Schellen an der Wand
+
+- [ ] Fittings in 15°-Schritten oder mit freier Eingabe um die Rohrachse drehen
+- [ ] Schräge Rohre in Zuschnitt, Strömung, Prüfungen und Zeichnungen
+- [ ] Schellen sitzen an der Wand und ziehen das Rohr auf ihren Abstand mit
+- [ ] Warnungen bei Konflikten mit Teil, Ursache und fehlenden Millimetern
+
 ## Entscheidungen
 
 Entschieden:
@@ -332,6 +376,7 @@ Entschieden:
 - 28.12.2026: Das Tool ist für den eigenen neuen Pool und auch für andere Anwender gedacht. Handbuch und weitere Lieferanten folgen in M9.
 - 28.12.2026: Das GitHub-Repository wird öffentlich. Releases beginnen mit dem Abschluss von M3. Die Lizenz ist MIT.
 - 28.12.2026: Pumpe ist die Speck BADU Magic II 6, Filter der OKU Bali 400 mit 6-Wege-Ventil. Die übrigen Geräte bleiben Platzhalter.
+- 28.12.2026: Bauen von Hand kommt in M10 bis M13. Das Programm verschiebt kein Gerät von selbst, sondern fragt, welches es verschieben soll. Noch nicht eingebaute Teile zählen in Einkaufsliste und Preis mit.
 
 Offen:
 
