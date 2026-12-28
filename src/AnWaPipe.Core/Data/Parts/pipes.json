@@ -1,0 +1,46 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AS0050.P10",
+      "kind": "pipe",
+      "category": "pipe",
+      "name": { "de": "Rohr 50 x 2,4 PN10", "en": "Pipe 50 x 2.4 PN10" },
+      "url": "https://www.pvc-welt.de/PVC-U-Rohr-Schwarz-UV-stabil",
+      "color": "black",
+      "maxPressureBar": 10,
+      "dimensions": {
+        "pipeDiameter": 50,
+        "wallThickness": 2.4
+      },
+      "articles": [
+        { "number": "AS0050.P10.001-01", "price": 2.82, "lengthMm": 1000 },
+        { "number": "AS0050.P10.002", "price": 6.14, "lengthMm": 2000, "minimumOrder": 6 },
+        { "number": "AS0050.P10.005", "price": 14.74, "lengthMm": 5000 }
+      ]
+    },
+    {
+      "id": "SC0301.050",
+      "kind": "hose",
+      "category": "pipe",
+      "name": { "de": "Flexschlauch 50 mm", "en": "Flexible hose 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-Flexschlauch-Klebeschlauch-Poolflex-Grau",
+      "color": "grey",
+      "maxPressureBar": 6,
+      "dimensions": {
+        "hoseDiameter": 50,
+        "bore": 43,
+        "wallThickness": 3.5,
+        "bendRadius": 215
+      },
+      "articles": [
+        { "number": "SC0301.050.005", "price": 38.56, "lengthMm": 5000 },
+        { "number": "SC0301.050.010", "price": 64.26, "lengthMm": 10000 },
+        { "number": "SC0301.050.015", "price": 92.53, "lengthMm": 15000 },
+        { "number": "SC0301.050.025", "price": 109.24, "lengthMm": 25000 },
+        { "number": "SC0301.050.050", "price": 274.41, "lengthMm": 50000 }
+      ]
+    }
+  ]
+}

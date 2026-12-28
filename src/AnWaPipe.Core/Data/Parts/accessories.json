@@ -1,0 +1,62 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AF0812.000.050",
+      "kind": "pipeClip",
+      "category": "accessory",
+      "name": { "de": "Rohrschelle 50 mm", "en": "Pipe clip 50 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Rohrschelle-Rohrklemme",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 58,
+        "width": 28,
+        "seatHeight": 19.5,
+        "height": 60.5,
+        "screwHole": 5.7
+      },
+      "articles": [
+        { "number": "AF0812.000.050", "price": 0.52 }
+      ]
+    },
+    {
+      "id": "AZ0HTC.KLE",
+      "kind": "consumable",
+      "category": "accessory",
+      "name": { "de": "PVC-U-Kleber mit Pinsel", "en": "PVC-U solvent cement with brush" },
+      "url": "https://www.pvc-welt.de/PVC-U-Kleber-und-Reiniger-PVC-Weltde",
+      "color": "black",
+      "articles": [
+        { "number": "AZ0HTC.KLE.025", "price": 8.93, "volumeMl": 250 },
+        { "number": "AZ0HTC.KLE.050", "price": 12.57, "volumeMl": 500 },
+        { "number": "AZ0HTC.KLE.100", "price": 20.17, "volumeMl": 1000 }
+      ]
+    },
+    {
+      "id": "AZ0HTC.GEL",
+      "kind": "consumable",
+      "category": "accessory",
+      "name": { "de": "PVC-U-Kleber Gel für Flexschlauch", "en": "PVC-U gel cement for flexible hose" },
+      "url": "https://www.pvc-welt.de/PVC-U-Kleber-und-Reiniger-PVC-Weltde",
+      "color": "black",
+      "articles": [
+        { "number": "AZ0HTC.GEL.025", "price": 11.32, "volumeMl": 250 }
+      ]
+    },
+    {
+      "id": "AZ0HTC.REI",
+      "kind": "consumable",
+      "category": "accessory",
+      "name": { "de": "PVC-U-Reiniger", "en": "PVC-U cleaner" },
+      "url": "https://www.pvc-welt.de/PVC-U-Kleber-und-Reiniger-PVC-Weltde",
+      "color": "black",
+      "articles": [
+        { "number": "AZ0HTC.REI.025", "price": 4.95, "volumeMl": 250 },
+        { "number": "AZ0HTC.REI.050", "price": 6.7, "volumeMl": 500 },
+        { "number": "AZ0HTC.REI.100", "price": 10.51, "volumeMl": 1000 }
+      ]
+    }
+  ]
+}

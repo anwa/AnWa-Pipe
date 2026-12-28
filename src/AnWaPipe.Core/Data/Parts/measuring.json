@@ -1,0 +1,68 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AK0310.000.050",
+      "kind": "electrodeHolder",
+      "category": "measuring",
+      "name": { "de": "Elektrodenhalter transparent 50 mm, 3 x 1/2\"", "en": "Electrode holder transparent 50 mm, 3 x 1/2\"" },
+      "url": "https://www.pvc-welt.de/PVC-U-Elektrodenhalter-transparent-2fach-Klebemuffe",
+      "color": "transparent",
+      "thread": "1/2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": 63,
+        "bodyDiameter": 83,
+        "ringDiameter": 128,
+        "length": 295,
+        "socketDepth": { "value": 31, "source": "estimated" },
+        "portSpacing": 45,
+        "portOffset": 106,
+        "portHeight": { "value": 60, "source": "estimated" },
+        "threadDepth": { "value": 15, "source": "estimated" },
+        "threadDiameter": 20.96,
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "AK0310.000.050", "price": 43.01 }
+      ]
+    },
+    {
+      "id": "PU0001.050.012",
+      "kind": "saddle",
+      "category": "measuring",
+      "name": { "de": "Anbohrschelle 50 mm mit Elektrodenhalter 12 mm", "en": "Tapping saddle 50 mm with electrode holder 12 mm" },
+      "url": "https://www.pvc-welt.de/Elektrodenhalter-Impf-Dosieranschluss-auf-Anbohrschelle",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": { "value": 85, "source": "estimated" },
+        "width": { "value": 60, "source": "estimated" },
+        "portHeight": { "value": 90, "source": "estimated" },
+        "portDiameter": { "value": 32, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "PU0001.050.012", "price": 18.37 }
+      ]
+    },
+    {
+      "id": "PU0001.050.S04",
+      "kind": "saddle",
+      "category": "measuring",
+      "name": { "de": "Anbohrschelle 50 mm mit Dosierventil, Schlauch 4/6", "en": "Tapping saddle 50 mm with dosing valve, tube 4/6" },
+      "url": "https://www.pvc-welt.de/Elektrodenhalter-Impf-Dosieranschluss-auf-Anbohrschelle",
+      "color": "grey",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "outerDiameter": { "value": 85, "source": "estimated" },
+        "width": { "value": 60, "source": "estimated" },
+        "portHeight": { "value": 90, "source": "estimated" },
+        "portDiameter": { "value": 32, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "PU0001.050.S04", "price": 36.03 }
+      ]
+    }
+  ]
+}

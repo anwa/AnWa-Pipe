@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: Vorschlag vom 28.12.2026, noch nichts umgesetzt. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 28.12.2026. M1 und M2 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
@@ -45,6 +45,13 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Stückliste nach Bauteil gruppieren:** SolidCraft fasst sonst Rohre mit gleicher Artikelnummer zusammen, auch wenn ihre Längen verschieden sind.
 - **Offen für M5:** Lange Leitungen brauchen mehrere Blätter oder Ausschnitte. Bei der Probe mit 81 Teilen im Maßstab 1:50 überlappten sich die Positionsnummern; ihre Anordnung muss Überschneidungen auflösen.
 - **Offene Maße:** Beim T-Stück sind beide Anschlagmaße (22 mm) angenommen. Die Schnittlängen aller Rohre am T-Stück sind bis zur Messung eines Musterteils unbestätigt.
+
+## Ergebnis von M2
+
+- **Teiledaten:** Die 26 Teile stehen als JSON unter `src/AnWaPipe.Core/Data/Parts`. Jedes Maß hat eine Quelle: Shop, gemessen, zweifelhaft oder geschätzt. Ein fehlerhafter Eintrag wird gemeldet, die übrigen Teile werden geladen.
+- **Modelle:** 23 Teile haben ein 3D-Modell; Kleber, Gel und Reiniger brauchen keines. Je Bauart gibt es eine Vorlage in AnWa-Pipe, SolidCraft erzeugt daraus die Netze. Ein Test erkennt Netze, die nicht mehr zu den Maßen passen.
+- **Näherungen:** Gewindegänge, Rippen und Griffformen sind vereinfacht. Maße, die der Shop nicht nennt, sind geschätzt und so gekennzeichnet.
+- **Noch nicht enthalten:** Geräte anderer Lieferanten (Pumpe, Filter, Skimmer, Einläufe, Bodenabläufe), weil Herstellerdaten fehlen, und das Aktualisieren der Preise.
 
 ## Ablauf für den Anwender
 

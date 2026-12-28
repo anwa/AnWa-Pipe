@@ -1,0 +1,54 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "AF1200.506.315",
+      "kind": "wallPassage",
+      "category": "pool",
+      "name": { "de": "Pool-Wanddurchführung 50 mm / 2\", 150 mm", "en": "Pool wall passage 50 mm / 2\", 150 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Pool-Wanddurchfuehrung",
+      "color": "grey",
+      "thread": "2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "flangeDiameter": 75,
+        "flangeWidth": { "value": 5, "source": "estimated" },
+        "outerDiameter": { "value": 68, "source": "estimated" },
+        "length": 150,
+        "femaleThreadDepth": 55,
+        "threadDepth": 40.5,
+        "threadDiameter": 59.61,
+        "socketDepth": { "value": 30, "source": "estimated" },
+        "bore": 45
+      },
+      "articles": [
+        { "number": "AF1200.506.315", "price": 6.76 }
+      ]
+    },
+    {
+      "id": "AF1200.506.330",
+      "kind": "wallPassage",
+      "category": "pool",
+      "name": { "de": "Pool-Wanddurchführung 50 mm / 2\", 300 mm", "en": "Pool wall passage 50 mm / 2\", 300 mm" },
+      "url": "https://www.pvc-welt.de/PVC-U-Pool-Wanddurchfuehrung",
+      "color": "grey",
+      "thread": "2\"",
+      "dimensions": {
+        "pipeDiameter": 50,
+        "flangeDiameter": 75,
+        "flangeWidth": { "value": 5, "source": "estimated" },
+        "outerDiameter": { "value": 68, "source": "estimated" },
+        "length": 300,
+        "femaleThreadDepth": 60,
+        "threadDepth": 117,
+        "threadDiameter": 59.61,
+        "socketDepth": { "value": 30, "source": "estimated" },
+        "bore": 45
+      },
+      "articles": [
+        { "number": "AF1200.506.330", "price": 14.97 }
+      ]
+    }
+  ]
+}

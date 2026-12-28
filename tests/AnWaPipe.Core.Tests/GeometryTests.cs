@@ -1,11 +1,12 @@
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.SolidCraft;
 
 namespace AnWaPipe.Core.Tests;
 
 public class GeometryTests
 {
-    public static TheoryData<string> ArticleNumbers => [.. ProofParts.Fittings.Select(f => f.ArticleNumber)];
+    public static TheoryData<string> ArticleNumbers => [.. TestParts.Library.Parts.Where(p => p.Model.Count > 0).Select(p => p.Id)];
 
     [Fact]
     public void PlacementIsRightHanded()
@@ -19,32 +20,30 @@ public class GeometryTests
 
     [Theory]
     [MemberData(nameof(ArticleNumbers))]
-    public void ShippedMeshHasTheDimensionsOfThePart(string articleNumber)
+    public void ShippedMeshBelongsToThePart(string id)
     {
-        // Fails when a dimension changes and the meshes were not written again with AnWaPipe.ModelBuilder.
-        Fitting fitting = ProofParts.Fittings.Single(f => f.ArticleNumber == articleNumber);
-        TriangleMesh mesh = StlReader.Read(ModelFiles.ShippedPath(fitting));
-        (Vec3 min, Vec3 max) = mesh.Bounds();
-        double radius = fitting.OuterDiameter / 2;
+        // Fails when a dimension or template changes and the meshes were not written again with AnWaPipe.ModelBuilder.
+        Part part = TestParts.Library[id];
+        string path = ModelFiles.ShippedPath(part);
 
-        AssertExtent(max.X, Vec3.UnitX);
-        AssertExtent(-min.X, -Vec3.UnitX);
-        AssertExtent(max.Z, Vec3.UnitZ);
-        AssertExtent(-min.Z, -Vec3.UnitZ);
-        AssertExtent(max.Y, Vec3.UnitY);
-        Assert.All(fitting.Sockets, socket => Assert.True(HasSocketFloor(mesh, socket, fitting.PipeDiameter / 2)));
+        Assert.Equal(PartModel.Fingerprint(PartModel.Create(part)), StlHeader.Read(path));
+        TriangleMesh mesh = StlReader.Read(path);
 
-        void AssertExtent(double actual, Vec3 direction)
+        // Every socket is open and has its floor at the stop; every connection reaches exactly to its rim.
+        Assert.All(part.Connections.Where(c => c.Type != ConnectionType.Saddle), c =>
         {
-            double expected = fitting.Sockets.Where(s => s.Direction == direction).Select(s => s.RimDistance).DefaultIfEmpty(radius).Max();
-            Assert.Equal(expected, actual, 0.3);
-        }
+            Assert.True(HasRing(mesh, c, c.RimDistance, c.RimDiameter / 2), $"{c.Type} {c.End}: rim");
+            if (c.Type is ConnectionType.Socket or ConnectionType.Clamp)
+            {
+                Assert.True(HasRing(mesh, c, c.StopDistance, c.Diameter / 2), $"{c.Type} {c.End}: stop");
+            }
+        });
     }
 
     [Fact]
     public void NormalsAreSmoothOnCurvesAndSharpAtEdges()
     {
-        TriangleMesh mesh = StlReader.Read(ModelFiles.ShippedPath(ProofParts.Coupling));
+        TriangleMesh mesh = StlReader.Read(ModelFiles.ShippedPath(TestParts.Coupling));
         IReadOnlyList<Vec3> normals = MeshNormals.Create(mesh);
 
         Assert.All(normals, n => Assert.Equal(1, n.Length, 6));
@@ -75,10 +74,11 @@ public class GeometryTests
         Assert.Equal(0, IsometricView.Unproject(side).Dot(Vec3.UnitX), 9);
     }
 
-    private static bool HasSocketFloor(TriangleMesh mesh, Socket socket, double pipeRadius) =>
+    private static bool HasRing(TriangleMesh mesh, Connection connection, double distance, double radius) =>
         mesh.Vertices.Any(v =>
         {
-            double along = v.Dot(socket.Direction);
-            return Math.Abs(along - socket.StopDistance) < 0.05 && Math.Abs((v - (socket.Direction * along)).Length - pipeRadius) < 0.05;
+            Vec3 local = v - connection.Base;
+            double along = local.Dot(connection.Direction);
+            return Math.Abs(along - distance) < 0.05 && Math.Abs((local - (connection.Direction * along)).Length - radius) < 0.05;
         });
 }

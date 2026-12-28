@@ -36,21 +36,20 @@ public sealed record DrawingLayout(int Scale, IReadOnlyList<Balloon> Balloons)
         for (int i = 0; i < assembly.Pipes.Count; i++)
         {
             PlacedPipe pipe = assembly.Pipes[i];
-            if (numbered.Add((pipe.Pipe.ArticleNumber, PartTexts.Describe(pipe.Pipe, pipe.Length))))
+            if (numbered.Add((pipe.Pipe.Id, PartTexts.Describe(pipe.Pipe, pipe.Length))))
             {
                 // The balloon stands beside the pipe instead of beside the joint, away from the fitting's balloon.
                 PaperPoint along = IsometricView.Project(pipe.Placement.XAxis);
-                Add(true, i, pipe.Placement.Origin, pipe.Placement.XAxis, pipe.Pipe.OuterDiameter, exploded.Pipes[i], along * (PipeOffset / along.Length));
+                Add(true, i, pipe.Placement.Origin, pipe.Placement.XAxis, pipe.Pipe["pipeDiameter"], exploded.Pipes[i], along * (PipeOffset / along.Length));
             }
         }
 
         for (int i = 0; i < assembly.Fittings.Count; i++)
         {
             PlacedFitting fitting = assembly.Fittings[i];
-            if (numbered.Add((fitting.Fitting.ArticleNumber, PartTexts.Describe(fitting.Fitting))))
+            if (numbered.Add((fitting.Fitting.Id, PartTexts.Describe(fitting.Fitting))))
             {
-                Vec3 axis = fitting.SocketDirection(0);
-                Add(false, i, fitting.Placement.Origin + (axis * fitting.Fitting.Sockets[0].RimDistance), axis, fitting.Fitting.OuterDiameter, exploded.Fittings[i], default);
+                Add(false, i, fitting.RimPoint(0), fitting.Direction(0), fitting.Fitting.Connections[0].RimDiameter, exploded.Fittings[i], default);
             }
         }
 
@@ -72,12 +71,11 @@ public sealed record DrawingLayout(int Scale, IReadOnlyList<Balloon> Balloons)
         for (int i = 0; i < assembly.Fittings.Count; i++)
         {
             PlacedFitting fitting = assembly.Fittings[i];
-            Vec3 origin = fitting.Placement.Origin + exploded.Fittings[i];
-            for (int socket = 0; socket < fitting.Fitting.Sockets.Count; socket++)
+            for (int connection = 0; connection < fitting.Fitting.Connections.Count; connection++)
             {
-                Vec3 axis = fitting.SocketDirection(socket);
-                AddRim(origin, axis, fitting.Fitting.OuterDiameter);
-                AddRim(origin + (axis * fitting.Fitting.Sockets[socket].RimDistance), axis, fitting.Fitting.OuterDiameter);
+                double diameter = fitting.Fitting.Connections[connection].RimDiameter;
+                AddRim(fitting.Placement.Origin + exploded.Fittings[i], fitting.Direction(connection), diameter);
+                AddRim(fitting.RimPoint(connection) + exploded.Fittings[i], fitting.Direction(connection), diameter);
             }
         }
 

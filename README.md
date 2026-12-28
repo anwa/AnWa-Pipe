@@ -6,7 +6,7 @@ AnWa-Pipe is a Windows desktop tool in development for designing the PVC-U pipew
 
 ## Status
 
-Technical proof (milestone M1). The application shows one fixed pipe run with real fittings in 3D, calculates the cut lengths and creates an exploded drawing with a parts list as PDF. Planning your own pipework is not possible yet.
+Parts library (milestone M2). The application shows 26 parts in 3D with article numbers, prices, shop links and dimensions, and marks dimensions that are not confirmed. A fixed example pipe run shows the calculated cut lengths and an exploded drawing with a parts list as PDF. Planning your own pipework is not possible yet.
 
 ## Build
 
@@ -15,7 +15,6 @@ Requirements: Windows, .NET 11 SDK and the local package feed of the AnWa-Soft d
 ```text
 dotnet build
 dotnet run --project src/AnWaPipe.App
-dotnet run --project src/AnWaPipe.App -- --language en
 ```
 
 ## Documents
@@ -27,4 +26,4 @@ The planning documents are in German:
 
 ## Languages
 
-The application is available in German (primary) and English.
+The application is available in German (primary) and English. The language and the light or dark theme are changed in the settings, without a restart.

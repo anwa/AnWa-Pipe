@@ -1,0 +1,71 @@
+{
+  "supplier": "pvc-welt.de",
+  "priceDate": "2026-12-28",
+  "parts": [
+    {
+      "id": "PZA151.050.050",
+      "kind": "clampSpigot",
+      "category": "clamp",
+      "name": { "de": "Klemme 50 mm x Klebestutzen 63 / Klebemuffe 50 mm", "en": "Clamp 50 mm x spigot 63 / socket 50 mm" },
+      "url": "https://www.pvc-welt.de/PoolFlex-Klemmkupplung-fuer-Klebeschlauch-Klemme-x-bKlebestutzen-muffe",
+      "color": "black",
+      "dimensions": {
+        "hoseDiameter": 50,
+        "clampDepth": { "value": 65, "source": "estimated" },
+        "clampDiameter": 95,
+        "length": 126,
+        "pipeDiameter": 50,
+        "spigotDiameter": 63,
+        "spigotLength": 30,
+        "socketDepth": 30,
+        "bore": { "value": 42, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "PZA151.050.050", "price": 4.2 }
+      ]
+    },
+    {
+      "id": "PZA151.050.040",
+      "kind": "clampSpigot",
+      "category": "clamp",
+      "name": { "de": "Klemme 50 mm x Klebestutzen 50 / Klebemuffe 40 mm", "en": "Clamp 50 mm x spigot 50 / socket 40 mm" },
+      "url": "https://www.pvc-welt.de/PoolFlex-Klemmkupplung-fuer-Klebeschlauch-Klemme-x-bKlebestutzen-muffe",
+      "color": "black",
+      "dimensions": {
+        "hoseDiameter": 50,
+        "clampDepth": { "value": 65, "source": "estimated" },
+        "clampDiameter": 95,
+        "length": 121,
+        "pipeDiameter": 40,
+        "spigotDiameter": 50,
+        "spigotLength": 30,
+        "socketDepth": 28,
+        "bore": { "value": 34, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "PZA151.050.040", "price": 4.2 }
+      ]
+    },
+    {
+      "id": "PZA154.050.050",
+      "kind": "clampThread",
+      "category": "clamp",
+      "name": { "de": "Klemme 50 mm x 1 1/2\" AG mit O-Ring", "en": "Clamp 50 mm x 1 1/2\" male with O-ring" },
+      "url": "https://www.pvc-welt.de/PoolFlex-Klemmkupplung-fuer-Flexschlauch-Klemme-x-Aussengewinde-bmit-O-Ring",
+      "color": "black",
+      "thread": "1 1/2\"",
+      "dimensions": {
+        "hoseDiameter": 50,
+        "clampDepth": { "value": 65, "source": "estimated" },
+        "clampDiameter": 94,
+        "length": 120,
+        "threadDepth": 14,
+        "threadDiameter": 47.81,
+        "bore": { "value": 40, "source": "estimated" }
+      },
+      "articles": [
+        { "number": "PZA154.050.050", "price": 4.01 }
+      ]
+    }
+  ]
+}

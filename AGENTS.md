@@ -19,6 +19,7 @@ AnWa-Pipe is a Windows desktop tool for planning the PVC-U pipework of a swimmin
 
 - Implement one milestone at a time on its branch. Merge into `main` only when the user confirms the milestone is complete; that merge increases the minor version and is tagged.
 - Lengths are in millimetres. Shop dimensions are non-binding: a value that is assumed or doubtful is marked as unconfirmed in the data and shown as such to the user.
+- Parts are data in `src/AnWaPipe.Core/Data/Parts`; a plain number is a shop value, every other dimension names its source. A new design type needs a template in `PartTemplates`.
 - Cut lengths have exactly one owner in Core. The 3D view, the bill of materials and the SolidCraft export use its result.
 - Product photos, drawings and texts of the shop are not copied into the repository.
 

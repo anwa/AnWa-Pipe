@@ -4,8 +4,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Meshes of the library parts for the 3D view, written by AnWaPipe.ModelBuilder. -->
-    <None Update="Data\Models\*.stl">
+    <!-- Library parts and their meshes for the 3D view; the meshes are written by AnWaPipe.ModelBuilder. -->
+    <None Update="Data\Models\*.stl;Data\Parts\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

@@ -13,7 +13,7 @@ public class SolidCraftTests
     [Fact]
     public void ScriptContainsTheCommandsInOrder()
     {
-        JsonNode script = JsonNode.Parse(SolidCraftCommand.ToScript(PartModel.Create(ProofParts.Pipe50, 451)))!;
+        JsonNode script = JsonNode.Parse(SolidCraftCommand.ToScript(PartModel.Create(TestParts.Pipe, 451)))!;
 
         JsonArray commands = script["commands"]!.AsArray();
         Assert.Equal(["new", "cut"], commands.Select(c => c!["params"]!["operation"]!.GetValue<string>()));
@@ -23,12 +23,12 @@ public class SolidCraftTests
 
     [Fact]
     public void OnlyTheFirstShapeOfAPartStartsANewBody() =>
-        Assert.All(ProofParts.Fittings, f => Assert.Single(PartModel.Create(f), c => c.Parameters["operation"]!.GetValue<string>() == "new"));
+        Assert.All(TestParts.Library.Parts.Where(p => p.Model.Count > 0), f => Assert.Single(PartModel.Create(f), c => c.Parameters["operation"]!.GetValue<string>() == "new"));
 
     [Fact]
     public void ADifferentPartsListIsRefused()
     {
-        PipeAssembly assembly = ProofAssembly.Create();
+        PipeAssembly assembly = ProofAssembly.Create(TestParts.Library);
         JsonArray rows = [.. PartsList.Create(assembly).Select(r => (JsonNode)new JsonObject
         {
             ["part_number"] = r.ArticleNumber,
@@ -61,7 +61,7 @@ public class SolidCraftTests
         {
             var exporter = new SolidCraftExporter(new SolidCraftCli(SolidCraftCli.DefaultExecutable));
 
-            ExportResult result = await exporter.ExportAsync(ProofAssembly.Create(), "Test ä", folder.FullName, "test", TestContext.Current.CancellationToken);
+            ExportResult result = await exporter.ExportAsync(ProofAssembly.Create(TestParts.Library), "Test ä", folder.FullName, "test", TestContext.Current.CancellationToken);
 
             Assert.All([result.Drawing, result.Design, result.Step], file => Assert.True(new FileInfo(file).Length > 10_000));
         }

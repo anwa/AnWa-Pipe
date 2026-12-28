@@ -18,16 +18,28 @@ public partial class LocalizationTests
     [Fact]
     public void EveryTextHasAGermanTranslation()
     {
-        IEnumerable<string> data = ProofParts.Fittings.SelectMany(f => f.Unconfirmed.Select(u => u.Name).Append(f.Name))
-            .Append(ProofParts.Pipe50.Name)
-            .Concat(SheetTexts.CellLabels.Values);
+        IEnumerable<string> data = DimensionTexts.Names.Values.Concat(SheetTexts.CellLabels.Values);
         string source = Path.Combine(RepositoryRoot(), "src");
         IEnumerable<string> code = Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal)) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .SelectMany(f => Texts().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value));
+            .SelectMany(f => Texts().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value)
+                .Concat(Templates().Matches(File.ReadAllText(f)).Select(m => Template(m.Groups[1].Value))));
 
         Assert.All(data.Concat(code).Distinct(), text => Assert.True(L.GermanTexts.ContainsKey(text), $"No German text for \"{text}\"."));
     }
+
+    /// <summary>Numbers the placeholders as the text handler does.</summary>
+    private static string Template(string interpolated)
+    {
+        int index = 0;
+        return Placeholder().Replace(interpolated, _ => $"{{{index++}}}");
+    }
+
+    [GeneratedRegex("""L\.F\(\$"((?:\{(?:[^{}"]|"[^"]*")*\}|[^"{}])+)"\)""")]
+    private static partial Regex Templates();
+
+    [GeneratedRegex("""\{[^{}]*\}""")]
+    private static partial Regex Placeholder();
 
     private static string RepositoryRoot()
     {

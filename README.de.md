@@ -6,7 +6,7 @@ AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrun
 
 ## Stand
 
-Technik-Test (Meilenstein M1). Das Programm zeigt eine feste Rohrleitung mit echten Fittings in 3D, berechnet die Schnittlängen und erzeugt eine Explosionszeichnung mit Stückliste als PDF. Eigene Leitungen lassen sich noch nicht planen.
+Teilebibliothek (Meilenstein M2). Das Programm zeigt 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße. Eine feste Beispielleitung zeigt die berechneten Schnittlängen und eine Explosionszeichnung mit Stückliste als PDF. Eigene Leitungen lassen sich noch nicht planen.
 
 ## Bauen
 
@@ -15,7 +15,6 @@ Voraussetzungen: Windows, .NET 11 SDK und die lokale Paketquelle der Designbibli
 ```text
 dotnet build
 dotnet run --project src/AnWaPipe.App
-dotnet run --project src/AnWaPipe.App -- --language en
 ```
 
 ## Dokumente
@@ -25,4 +24,4 @@ dotnet run --project src/AnWaPipe.App -- --language en
 
 ## Sprachen
 
-Das Programm gibt es auf Deutsch (Hauptsprache) und Englisch.
+Das Programm gibt es auf Deutsch (Hauptsprache) und Englisch. Sprache und helles oder dunkles Design lassen sich in den Einstellungen ohne Neustart ändern.
