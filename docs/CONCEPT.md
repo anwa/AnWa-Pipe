@@ -53,6 +53,15 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Näherungen:** Gewindegänge, Rippen und Griffformen sind vereinfacht. Maße, die der Shop nicht nennt, sind geschätzt und so gekennzeichnet.
 - **Noch nicht enthalten:** Geräte anderer Lieferanten (Pumpe, Filter, Skimmer, Einläufe, Bodenabläufe), weil Herstellerdaten fehlen, und das Aktualisieren der Preise.
 
+## Ergebnis von M3
+
+- **Plan:** Raum, Geräte und Leitungen stehen in einer Datei (`.anwapipe`). Gespeichert wird nur der Weg jeder Leitung; Fittings und Schnittlängen berechnet das Programm daraus jedes Mal neu.
+- **Leitungen:** Der vorgeschlagene Weg verläuft parallel zu den Wänden und meidet Geräte. Verschobene Geräte nehmen ihre Leitungen mit; passt der alte Weg nicht mehr, entsteht ein neuer Vorschlag.
+- **Fittings:** 90°-Winkel an jeder Ecke, T-Stück an jedem Abzweig, Nippel an Gewindeanschlüssen. Andere Teile setzt der Anwender in die Leitung.
+- **Platzhalter:** Maße und Anschlüsse der Geräte sind Annahmen und lassen sich ändern. Schnittlängen, die davon abhängen, gelten als unbestätigt.
+- **Annahme:** Das Gewinde eines Nippels ist ganz eingeschraubt. Mit Dichtung bleibt es in Wirklichkeit ein Stück weiter draußen; das gehört zur Toleranzkette in M4.
+- **Noch nicht enthalten:** Kollisionen zwischen Rohren (M7), 45°-Winkel und Schlauch (M6), Preise und Zuschnittliste (M4), Zeichnungen eigener Pläne (M5).
+
 ## Ablauf für den Anwender
 
 1. **Raum:** Maße des Technikraums, Türen, Wanddurchbrüche und die Lage des Pools eingeben. Gesperrte Bereiche wie Türschwenkbereich und Wartungsfreiraum werden als Volumen dargestellt.
@@ -152,18 +161,99 @@ Wie bei AnWa-Solar und AnWa-E-Planer: C# auf .NET 11, WPF, die Designbibliothek 
 
 ## Meilensteine
 
-| Schritt | Inhalt | Ergebnis für den Anwender |
-|---|---|---|
-| M0 | Teile ausgewählt (A-Teile); Muster messen, Gerätedaten sammeln | bestätigte Maße |
-| M1 | Technik-Test: 3D-Ansicht in WPF, drei echte Fittings aus SolidCraft, eine Zeichnung mit Positionsnummern | Entscheidung, ob der Aufbau trägt |
-| M2 | Programmrahmen in Deutsch und Englisch, Teilebibliothek mit den A-Teilen | Bibliothek in 3D durchblättern |
-| M3 | Raum, Geräte, manuelle Leitungsführung, automatische Fittings | Technikraum in 3D planen |
-| M4 | Zuschnitte, Toleranzkette, Stückliste, Zuschnittliste | **erste Version zum Einkaufen und Bauen** |
-| M5 | SolidCraft-Export, Zeichnungen, Explosionszeichnung als PDF | kompletter Zeichnungssatz |
-| M6 | Poolseite: Skimmer, Einläufe, Bodenabläufe, Flexschlauch | ganze Anlage |
-| M7 | Hydraulik, Prüfungen, fertige Module | geprüfter Plan |
-| M8 | Automatische Leitungsführung und KI | Vorschläge auf Knopfdruck |
-| M9 | Release; den Installer gibt es seit 0.2.1 | |
+Erledigte Punkte sind abgehakt. Ein Meilenstein ist abgeschlossen, wenn der Anwender ihn bestätigt hat.
+
+### M0 – Teile und Maße
+
+Ergebnis: bestätigte Maße
+
+- [x] Teile sammeln und die erste Auswahl treffen (A-Teile)
+- [ ] Muster der Teile mit unsicheren Maßen messen: T-Stück, Verschraubung, Nippel 2", Klemmfittings, Anbohrschelle, Rohr mit Muffe
+- [ ] Datenblätter von Pumpe, Filter, UV-Klärer und Elektrolyse-Anlage sammeln
+
+### M1 – Technik-Test (abgeschlossen, v0.1.0)
+
+Ergebnis: Entscheidung, ob der Aufbau trägt
+
+- [x] 3D-Ansicht in WPF unter .NET 11
+- [x] Drei echte Fittings aus SolidCraft
+- [x] Explosionszeichnung mit Stückliste und Positionsnummern als PDF
+
+### M2 – Programmrahmen und Teilebibliothek (abgeschlossen, v0.2.0)
+
+Ergebnis: Bibliothek in 3D durchblättern
+
+- [x] Programmrahmen in Deutsch und Englisch, helles und dunkles Design, Einstellungen
+- [x] A-Teile als Daten mit Quelle jedes Maßes
+- [x] 3D-Modelle je Bauart
+- [x] Bibliothek mit Suche, Kategorien, Preisen und Shop-Links
+- [x] Installer (vorgezogen aus M9, v0.2.1)
+
+### M3 – Technikraum planen (abgeschlossen, v0.3.0)
+
+Ergebnis: Technikraum in 3D planen
+
+- [x] Raum mit Maßen, Türen und Öffnungen
+- [x] Geräte als Platzhalter mit einstellbaren Maßen und Anschlüssen
+- [x] Leitungen zwischen zwei Anschlüssen mit vorgeschlagenem Weg
+- [x] Abschnitte verschieben und Umwege einfügen
+- [x] Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch
+- [x] Kugelhähne und andere Teile in eine Leitung setzen
+- [x] 3D-Ansicht und Grundriss nebeneinander
+- [x] Rückgängig, Speichern und Öffnen
+- [x] Hinweise bei zu kurzen Abschnitten und Leitungen außerhalb des Raums oder durch Geräte
+
+### M4 – Zuschnitt und Einkauf
+
+Ergebnis: **erste Version zum Einkaufen und Bauen**
+
+- [ ] Toleranzkette und Passstücke
+- [ ] Lange Rohre mit Muffen aus Lagerlängen zusammensetzen
+- [ ] Zuschnittliste mit günstigster Aufteilung auf die Rohrlängen
+- [ ] Stückliste mit Preisen und Links als PDF, CSV und Excel
+- [ ] Gemessene Maße im Programm eingeben
+
+### M5 – Zeichnungen
+
+Ergebnis: kompletter Zeichnungssatz
+
+- [ ] Zeichnungen eigener Pläne statt der Beispielleitung
+- [ ] Bauzeichnung mit Grundriss, Ansichten und Bemaßung
+- [ ] Explosionszeichnung über mehrere Blätter, Positionsnummern ohne Überschneidung
+- [ ] Export als STEP und `.sc`
+
+### M6 – Poolseite
+
+Ergebnis: ganze Anlage
+
+- [ ] Skimmer, Einläufe und Bodenabläufe
+- [ ] Flexschlauch mit Biegeradius und Klemmfittings
+- [ ] 45°-Winkel
+
+### M7 – Hydraulik und Prüfungen
+
+Ergebnis: geprüfter Plan
+
+- [ ] Fließgeschwindigkeit, Druckverlust und Betriebspunkt der Pumpe
+- [ ] Kollisionen, Freiräume und Reihenfolge der Geräte
+- [ ] Fertige Module, zum Beispiel Bypass und Filteranschluss
+
+### M8 – Automatik und KI
+
+Ergebnis: Vorschläge auf Knopfdruck
+
+- [ ] Automatische Leitungsführung für die ganze Anlage
+- [ ] Vergleich mehrerer Varianten
+- [ ] MCP-Server für die Bedienung durch Claude
+
+### M9 – Für andere Anwender
+
+Ergebnis: Version 1.0
+
+- [ ] Benutzerhandbuch auf Deutsch und Englisch
+- [ ] Weitere Lieferanten und eigene Teile
+- [ ] Preise aktualisieren
+- [ ] Signiertes Setup prüfen
 
 ## Entscheidungen
 
@@ -171,10 +261,11 @@ Entschieden:
 
 - 28.12.2026: Die A-Teile der Teileliste kommen zuerst, B und C später.
 - 28.12.2026: Die App ist deutsch (Hauptsprache) und englisch.
+- 28.12.2026: Geplant wird nur mit 50 mm. 63 mm in Grau bleibt vorerst draußen.
+- 28.12.2026: Das Tool ist für den eigenen neuen Pool und auch für andere Anwender gedacht. Handbuch und weitere Lieferanten folgen in M9.
+- 28.12.2026: Das GitHub-Repository wird öffentlich. Releases beginnen mit dem Abschluss von M3. Die Lizenz ist MIT.
 
 Offen:
 
-1. Welche Pumpe, welcher Filter, welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht?
-2. Gibt es einen echten Technikraum mit Maßen als ersten Testfall?
-3. Ist 50 mm fest, oder darf das Tool auch 63 mm in Grau planen?
-4. Ist das Tool nur für den eigenen Pool oder auch für andere? Davon hängt ab, wie viel Aufwand in Installer, Handbuch und weitere Lieferanten fließt.
+1. Welche Pumpe, welcher Filter, welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht? Bis dahin dienen Platzhalter.
+2. Welche Maße hat der echte Technikraum? Bis dahin dient ein Beispielraum.

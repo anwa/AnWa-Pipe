@@ -1,0 +1,552 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Rooms;
+
+using MaterialDesignThemes.Wpf;
+
+namespace AnWaPipe.Windows;
+
+/// <summary>
+/// The properties of the selected room, device or pipe run. The fields are created from the plan again after every
+/// change; a field takes effect with Enter or when it loses the focus.
+/// </summary>
+public sealed class PlanProperties : StackPanel
+{
+    private const double DetourOffset = 200;
+
+    private PlanSession? _session;
+    private PlanSelection? _shown;
+    private int? _openPort;
+    private bool _refreshing;
+
+    private RoomPlan Plan => _session!.Plan;
+
+    public void Start(PlanSession session)
+    {
+        _session = session;
+        session.Changed += RequestRefresh;
+        Rebuild();
+    }
+
+    public void Stop() => _session!.Changed -= RequestRefresh;
+
+    /// <summary>Takes over a field that is being edited.</summary>
+    public void Commit()
+    {
+        if (Keyboard.FocusedElement is TextBox { Tag: Action commit })
+        {
+            commit();
+        }
+    }
+
+    public void DeleteSelected()
+    {
+        PlanSelection selection = _session!.Selection;
+        if (selection is { Route: int route, Part: int part })
+        {
+            _session.Change(PlanEditor.RemovePart(Plan, route, part), selection with { Part = null });
+        }
+        else if (selection.Route is int run)
+        {
+            _session.Change(PlanEditor.RemoveRoute(Plan, run), new PlanSelection());
+        }
+        else if (selection.Device is int device)
+        {
+            _session.Change(PlanEditor.RemoveDevice(Plan, device), new PlanSelection());
+        }
+    }
+
+    /// <summary>
+    /// A field that loses the focus because a button is pressed must not replace this button before its click.
+    /// </summary>
+    private async void RequestRefresh()
+    {
+        if (_refreshing)
+        {
+            return;
+        }
+
+        _refreshing = true;
+        do
+        {
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            if (Mouse.LeftButton == MouseButtonState.Pressed)
+            {
+                await Task.Delay(20);
+            }
+        }
+        while (Mouse.LeftButton == MouseButtonState.Pressed);
+        _refreshing = false;
+        Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        string? focused = IsKeyboardFocusWithin && Keyboard.FocusedElement is FrameworkElement element ? AutomationProperties.GetAutomationId(element) : null;
+        PlanSelection selection = _session!.Selection;
+        if (_shown?.Device != selection.Device)
+        {
+            _openPort = null;
+        }
+
+        _shown = selection;
+        Children.Clear();
+        if (selection.Device is int device && Plan.FindDevice(device) is { } found)
+        {
+            ShowDevice(found);
+        }
+        else if (selection.Route is int route && Plan.FindRoute(route) is { } run)
+        {
+            ShowRoute(run, selection);
+        }
+        else
+        {
+            ShowRoom();
+        }
+
+        if (!string.IsNullOrEmpty(focused))
+        {
+            UpdateLayout();
+            FrameworkElement? next = Descendants(this).FirstOrDefault(e => AutomationProperties.GetAutomationId(e) == focused);
+            next?.Focus();
+            (next as TextBox)?.SelectAll();
+        }
+    }
+
+    private static IEnumerable<FrameworkElement> Descendants(DependencyObject parent) =>
+        LogicalTreeHelper.GetChildren(parent).OfType<FrameworkElement>().SelectMany(c => Descendants(c).Prepend(c));
+
+    private void ShowRoom()
+    {
+        Room room = Plan.Room;
+        Title(L.T("Room"));
+        Children.Add(TextField("name", L.T("Name of the plan"), Plan.Name, v => Change(Plan with { Name = v })));
+        Children.Add(Columns(
+            SizeField("length", L.T("Length X"), room.Length, v => ChangeRoom(r => r with { Length = v })),
+            SizeField("width", L.T("Width Y"), room.Width, v => ChangeRoom(r => r with { Width = v })),
+            SizeField("height", L.T("Height Z"), room.Height, v => ChangeRoom(r => r with { Height = v }))));
+        Section(L.T("Doors and openings"));
+        for (int i = 0; i < room.Openings.Count; i++)
+        {
+            int index = i;
+            Opening opening = room.Openings[i];
+            Children.Add(WithDelete(
+                Choice($"wall{i}", L.T("Wall"), Enum.GetValues<Wall>(), WallName, opening.Wall, v => ChangeOpening(index, o => o with { Wall = v })),
+                L.T("Remove the opening"),
+                () => ChangeRoom(r => r with { Openings = [.. r.Openings.Where((_, n) => n != index)] })));
+            Children.Add(Columns(
+                NumberField($"offset{i}", L.T("Distance"), opening.Offset, v => ChangeOpening(index, o => o with { Offset = v })),
+                SizeField($"openingWidth{i}", L.T("Width"), opening.Width, v => ChangeOpening(index, o => o with { Width = v })),
+                NumberField($"sill{i}", L.T("Sill"), opening.Sill, v => ChangeOpening(index, o => o with { Sill = v })),
+                SizeField($"openingHeight{i}", L.T("Height"), opening.Height, v => ChangeOpening(index, o => o with { Height = v }))));
+        }
+
+        Children.Add(Action(L.T("Add a door"), () => ChangeRoom(r => r with { Openings = [.. r.Openings, new Opening(Wall.Front, 100, 800, 0, 2000)] })));
+        Children.Add(Action(L.T("Add a wall opening"), () => ChangeRoom(r => r with { Openings = [.. r.Openings, new Opening(Wall.Back, 100, 300, 1000, 300)] })));
+    }
+
+    private void ShowDevice(Device device)
+    {
+        int id = device.Id;
+        Title(device.Name);
+        Children.Add(TextField("name", L.T("Name"), device.Name, v => ChangeDevice(id, d => d with { Name = v })));
+        Children.Add(Choice("shape", L.T("Shape"), Enum.GetValues<DeviceShape>(), ShapeName, device.Shape, v => ChangeDevice(id, d => d with { Shape = v })));
+        Children.Add(Columns(Axes().Select(axis => SizeField($"size{axis}", SizeName(axis), device.Size[axis], v => Change(PlanEditor.Resize(Plan, id, Plan.FindDevice(id)!.Size.With(axis, v))))).ToArray()));
+        Note(L.T("Position of the centre, height of the underside"));
+        Children.Add(Columns(Axes().Select(axis => NumberField($"position{axis}", AxisName(axis), device.Position[axis], v => ChangeDevice(id, d => d with { Position = d.Position.With(axis, v) }))).ToArray()));
+        Children.Add(Action(L.T("Turn by 90°"), () => ChangeDevice(id, d => d with { Turns = (d.Turns + 1) % 4 })));
+        var confirmed = new CheckBox { Content = new TextBlock { Text = L.T("Dimensions are from a data sheet or measured"), TextWrapping = TextWrapping.Wrap }, IsChecked = !device.IsPlaceholder, Margin = new Thickness(0, 12, 0, 0) };
+        AutomationProperties.SetAutomationId(confirmed, "confirmed");
+        AutomationProperties.SetName(confirmed, L.T("Dimensions are from a data sheet or measured"));
+        confirmed.Click += (_, _) => ChangeDevice(id, d => d with { IsPlaceholder = confirmed.IsChecked != true });
+        Children.Add(confirmed);
+
+        Section(L.T("Connections"));
+        for (int i = 0; i < device.Ports.Count; i++)
+        {
+            ShowPort(device, i);
+        }
+
+        Children.Add(Action(L.T("Add a connection"), () =>
+        {
+            _openPort = Plan.FindDevice(id)!.Ports.Count;
+            ChangeDevice(id, d => d with { Ports = [.. d.Ports, new Port(L.F($"Connection {d.Ports.Count + 1}"), new Vec3(d.Size.X / 2, 0, d.Size.Z / 2), Vec3.UnitX, PortType.Socket)] });
+        }));
+        Children.Add(Action(L.T("Delete the device"), DeleteSelected));
+    }
+
+    private void ShowPort(Device device, int index)
+    {
+        int id = device.Id;
+        Port port = device.Ports[index];
+        bool connected = PlanEditor.IsConnected(Plan, id, index);
+        var target = new PortTarget(id, index);
+        var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var connect = new Button
+        {
+            Content = connected ? L.T("Show pipe") : L.T("Connect"),
+            Style = (Style)FindResource(connected ? "MaterialDesignFlatButton" : "MaterialDesignOutlinedButton"),
+            Height = 30,
+            Padding = new Thickness(10, 0, 10, 0)
+        };
+        AutomationProperties.SetAutomationId(connect, $"connect{index}");
+        AutomationProperties.SetName(connect, $"{connect.Content}: {port.Name}");
+        connect.Click += (_, _) => _session!.Pick(target, device.PortPoint(index));
+        Button edit = Icon(PackIconKind.PencilOutline, L.T("Edit the connection"), () =>
+        {
+            _openPort = _openPort == index ? null : index;
+            Rebuild();
+        });
+        DockPanel.SetDock(edit, Dock.Right);
+        DockPanel.SetDock(connect, Dock.Right);
+        row.Children.Add(edit);
+        row.Children.Add(connect);
+        row.Children.Add(new TextBlock { Text = $"{port.Name} · {TypeName(port.Type)}", TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+        Children.Add(row);
+        if (_openPort != index)
+        {
+            return;
+        }
+
+        Children.Add(WithDelete(
+            TextField($"port{index}", L.T("Name"), port.Name, v => ChangePort(id, index, p => p with { Name = v })),
+            L.T("Remove the connection"),
+            () =>
+            {
+                _openPort = null;
+                Change(PlanEditor.RemovePort(Plan, id, index));
+            }));
+        Children.Add(Columns(
+            Choice($"type{index}", L.T("Type"), Enum.GetValues<PortType>(), TypeName, port.Type, v => ChangePort(id, index, p => p with { Type = v })),
+            Choice($"direction{index}", L.T("Direction"), Directions(), DirectionName, port.Direction, v => ChangePort(id, index, p => p with { Direction = v }))));
+        Note(L.T("Centre of the connection, measured from the centre of the underside before turning"));
+        Children.Add(Columns(Axes().Select(axis => NumberField($"port{index}position{axis}", AxisName(axis), port.Position[axis], v => ChangePort(id, index, p => p with { Position = p.Position.With(axis, v) }))).ToArray()));
+    }
+
+    private void ShowRoute(PipeRoute route, PlanSelection selection)
+    {
+        int id = route.Id;
+        Title(route.Name);
+        Children.Add(TextField("name", L.T("Name"), route.Name, v => Change(PlanEditor.Rename(Plan, id, v))));
+        Note($"{EndName(route.Start)} → {EndName(route.End)}");
+
+        Section(L.T("Sections"));
+        var list = new ListBox { Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetAutomationId(list, "sections");
+        AutomationProperties.SetName(list, L.T("Sections"));
+        for (int i = 0; i < route.SectionCount; i++)
+        {
+            list.Items.Add(new ListBoxItem { Content = L.F($"{i + 1}: {DirectionName(route.Direction(i))}, {Number(route.Length(i))} mm"), Padding = new Thickness(8, 4, 8, 4) });
+        }
+
+        int section = selection.Section ?? 0;
+        list.SelectedIndex = section;
+        list.SelectionChanged += (_, _) => _session!.Select(new PlanSelection(Route: id, Section: list.SelectedIndex));
+        Children.Add(list);
+
+        double[] cuts = [.. _session!.Model.Pipes.Where(p => p.Route == id && p.Section == section).Select(p => p.Pipe.Length.Cut)];
+        Section(L.F($"Section {section + 1}"));
+        Note(cuts.Length == 0 ? L.T("No pipe fits into this section.") : L.F($"Cut lengths: {string.Join(" + ", cuts.Select(Number))} mm"));
+        UIElement[] positions = [.. Axes().Where(axis => PlanEditor.CanMove(Plan, route, section, axis))
+            .Select(axis => NumberField($"section{axis}", L.F($"Position {AxisName(axis)}"), route.Points[section][axis], v => Change(PlanEditor.MoveSection(Plan, id, section, axis, v))))];
+        if (positions.Length > 0)
+        {
+            Children.Add(Columns(positions));
+        }
+
+        if (route.Length(section) >= PlanEditor.ShortestDetour)
+        {
+            Note(L.T("Lead the pipe around something"));
+            Children.Add(Columns([.. Axes().Where(axis => axis != route.Axis(section)).SelectMany(axis => new[] { 1, -1 }.Select(sign => (UIElement)Small(
+            DirectionName(Vec3.Along(axis, sign)),
+            L.F($"Detour: {DirectionName(Vec3.Along(axis, sign))}"),
+            () => Change(PlanEditor.AddDetour(Plan, id, section, axis, sign * DetourOffset), new PlanSelection(Route: id, Section: section + 2)))))]));
+        }
+
+        Children.Add(Action(L.T("Start a branch here"), () => _session!.StartConnection(new PipeTarget(id, section, Middle(route, section)))));
+        ShowParts(route, section);
+
+        Section(L.T("Whole pipe run"));
+        Children.Add(Action(L.T("Propose a new course"), () => Change(PlanEditor.ProposeAgain(Plan, id), new PlanSelection(Route: id, Section: 0))));
+        Children.Add(Action(L.T("Delete the pipe run"), () => _session!.Change(PlanEditor.RemoveRoute(Plan, id), new PlanSelection())));
+    }
+
+    private void ShowParts(PipeRoute route, int section)
+    {
+        int id = route.Id;
+        Section(L.T("Parts in this section"));
+        for (int i = 0; i < route.Parts.Count; i++)
+        {
+            InlinePart part = route.Parts[i];
+            if (part.Section != section)
+            {
+                continue;
+            }
+
+            int index = i;
+            double start = route.Points[section][route.Axis(section)];
+            double sign = route.Direction(section)[route.Axis(section)];
+            string name = _session!.Library.Parts.FirstOrDefault(p => p.Id == part.PartId)?.Name ?? part.PartId;
+            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            foreach (Button button in new[]
+            {
+                Icon(PackIconKind.DeleteOutline, L.T("Remove the part"), () => Change(PlanEditor.RemovePart(Plan, id, index))),
+                Icon(PackIconKind.SwapHorizontal, L.T("Reverse the direction"), () => ChangePart(id, index, p => p with { Reversed = !p.Reversed })),
+                Icon(PackIconKind.RotateRight, L.T("Turn around the pipe"), () => ChangePart(id, index, p => p with { Turns = (p.Turns + 1) % 4 }))
+            })
+            {
+                DockPanel.SetDock(button, Dock.Right);
+                row.Children.Add(button);
+            }
+
+            row.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            Children.Add(row);
+            Children.Add(NumberField($"part{i}", L.T("Distance from the start of the section to the centre"), (part.Coordinate - start) * sign, v => ChangePart(id, index, p => p with { Coordinate = start + (v * sign) })));
+        }
+
+        var choice = new ComboBox { ItemsSource = PlanParts.Insertable(_session!.Library), DisplayMemberPath = "Name", Margin = new Thickness(0, 12, 0, 0) };
+        HintAssist.SetHint(choice, L.T("Insert a part"));
+        AutomationProperties.SetName(choice, L.T("Insert a part"));
+        AutomationProperties.SetAutomationId(choice, "insert");
+        choice.SelectionChanged += (_, _) =>
+        {
+            if (choice.SelectedItem is Part part)
+            {
+                RoomPlan plan = PlanEditor.AddPart(Plan, id, new InlinePart(part.Id, section, Middle(route, section)));
+                Change(plan, new PlanSelection(Route: id, Section: section, Part: plan.FindRoute(id)!.Parts.Count - 1));
+            }
+        };
+        Children.Add(choice);
+    }
+
+    private void Change(RoomPlan plan, PlanSelection? selection = null) => _session!.Change(plan, selection);
+
+    private void ChangeRoom(Func<Room, Room> change) => Change(Plan with { Room = change(Plan.Room) });
+
+    private void ChangeOpening(int index, Func<Opening, Opening> change) =>
+        ChangeRoom(r => r with { Openings = [.. r.Openings.Select((o, i) => i == index ? change(o) : o)] });
+
+    private void ChangeDevice(int id, Func<Device, Device> change)
+    {
+        // The device can be gone when a field loses the focus because of its deletion.
+        if (Plan.FindDevice(id) is { } device)
+        {
+            Change(PlanEditor.Update(Plan, change(device)));
+        }
+    }
+
+    private void ChangePort(int id, int index, Func<Port, Port> change) =>
+        ChangeDevice(id, d => d with { Ports = [.. d.Ports.Select((p, i) => i == index ? change(p) : p)] });
+
+    private void ChangePart(int id, int index, Func<InlinePart, InlinePart> change)
+    {
+        if (Plan.FindRoute(id) is { } route && index < route.Parts.Count)
+        {
+            Change(PlanEditor.UpdatePart(Plan, id, index, change(route.Parts[index])));
+        }
+    }
+
+    private string EndName(RouteEnd end) => end switch
+    {
+        PortEnd port when Plan.FindDevice(port.Device) is { } device => $"{device.Name}: {device.Ports[port.Port].Name}",
+        BranchEnd branch when Plan.FindRoute(branch.Route) is { } host => L.F($"Tee in {host.Name}"),
+        _ => string.Empty
+    };
+
+    private static IEnumerable<int> Axes() => Enumerable.Range(0, 3);
+
+    private static IEnumerable<Vec3> Directions() => Axes().SelectMany(axis => new[] { Vec3.Along(axis), Vec3.Along(axis, -1) });
+
+    private static double Middle(PipeRoute route, int section)
+    {
+        int axis = route.Axis(section);
+        return Math.Round((route.Points[section][axis] + route.Points[section + 1][axis]) / 20) * 10;
+    }
+
+    private static string Number(double value) => value.ToString("0.#", L.Culture);
+
+    private static string AxisName(int axis) => axis switch { 0 => "X", 1 => "Y", _ => "Z" };
+
+    private static string SizeName(int axis) => axis switch { 0 => L.T("Length"), 1 => L.T("Width"), _ => L.T("Height") };
+
+    private static string DirectionName(Vec3 direction) => (direction.MainAxis(), direction[direction.MainAxis()] > 0) switch
+    {
+        (0, true) => L.T("Right"),
+        (0, false) => L.T("Left"),
+        (1, true) => L.T("Back"),
+        (1, false) => L.T("Front"),
+        (_, true) => L.T("Up"),
+        _ => L.T("Down")
+    };
+
+    private static string WallName(Wall wall) => wall switch
+    {
+        Wall.Front => L.T("Front wall"),
+        Wall.Back => L.T("Back wall"),
+        Wall.Left => L.T("Left wall"),
+        _ => L.T("Right wall")
+    };
+
+    private static string ShapeName(DeviceShape shape) => shape switch
+    {
+        DeviceShape.Box => L.T("Box"),
+        DeviceShape.Cylinder => L.T("Upright cylinder"),
+        DeviceShape.Tube => L.T("Lying cylinder"),
+        _ => L.T("Free space")
+    };
+
+    private static string TypeName(PortType type) => type switch
+    {
+        PortType.Socket => L.T("50 mm socket"),
+        PortType.Thread112 => L.T("Thread 1 1/2 inch"),
+        _ => L.T("Thread 2 inch")
+    };
+
+    private void Title(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Headline"), TextWrapping = TextWrapping.Wrap });
+
+    private void Section(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.CardTitle"), Margin = new Thickness(0, 20, 0, 4) });
+
+    private void Note(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+
+    private static UniformGrid Columns(params UIElement[] fields)
+    {
+        var grid = new UniformGrid { Rows = 1, Margin = new Thickness(-4, 0, -4, 0) };
+        foreach (UIElement field in fields)
+        {
+            ((FrameworkElement)field).Margin = new Thickness(4, 10, 4, 0);
+            grid.Children.Add(field);
+        }
+
+        return grid;
+    }
+
+    private DockPanel WithDelete(FrameworkElement field, string tip, Action delete)
+    {
+        var row = new DockPanel();
+        Button button = Icon(PackIconKind.DeleteOutline, tip, delete);
+        button.VerticalAlignment = VerticalAlignment.Bottom;
+        DockPanel.SetDock(button, Dock.Right);
+        row.Children.Add(button);
+        row.Children.Add(field);
+        return row;
+    }
+
+    private Button Action(string text, Action action)
+    {
+        var button = new Button { Content = text, Style = (Style)FindResource("MaterialDesignOutlinedButton"), Margin = new Thickness(0, 10, 0, 0) };
+        AutomationProperties.SetAutomationId(button, text);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private Button Small(string text, string name, Action action)
+    {
+        Button button = Action(text, action);
+        button.Padding = new Thickness(2, 0, 2, 0);
+        button.ToolTip = name;
+        AutomationProperties.SetName(button, name);
+        return button;
+    }
+
+    private Button Icon(PackIconKind kind, string tip, Action action)
+    {
+        var button = new Button
+        {
+            Content = new PackIcon { Kind = kind, Width = 20, Height = 20 },
+            Style = (Style)FindResource("MaterialDesignIconButton"),
+            Width = 34,
+            Height = 34,
+            ToolTip = tip
+        };
+        AutomationProperties.SetName(button, tip);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private static TextBox TextField(string id, string label, string value, Action<string> set) => Field(id, label, value, text =>
+    {
+        string name = text.Trim();
+        if (name.Length == 0)
+        {
+            return false;
+        }
+
+        set(name);
+        return true;
+    });
+
+    /// <summary>A length in millimetres that has to be positive.</summary>
+    private static TextBox SizeField(string id, string label, double value, Action<double> set) => NumberField(id, label, value, set, 1);
+
+    private static TextBox NumberField(string id, string label, double value, Action<double> set, double minimum = -100_000) => Field(id, label, Number(value), text =>
+    {
+        if (!double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
+            || number < minimum || number > 100_000)
+        {
+            return false;
+        }
+
+        set(number);
+        return true;
+    });
+
+    private static TextBox Field(string id, string label, string value, Func<string, bool> set)
+    {
+        var box = new TextBox { Text = value, Margin = new Thickness(0, 10, 0, 0) };
+        HintAssist.SetHint(box, label);
+        HintAssist.SetIsFloating(box, true);
+        AutomationProperties.SetName(box, label);
+        AutomationProperties.SetAutomationId(box, id);
+        string current = value;
+        Action commit = () =>
+        {
+            if (box.Text == current)
+            {
+                return;
+            }
+
+            // What cannot be used is replaced by the last value.
+            string text = box.Text;
+            if (set(text))
+            {
+                current = text;
+            }
+            else
+            {
+                box.Text = current;
+            }
+        };
+        box.Tag = commit;
+        box.LostKeyboardFocus += (_, _) => commit();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                commit();
+                e.Handled = true;
+            }
+        };
+        return box;
+    }
+
+    private static ComboBox Choice<T>(string id, string label, IEnumerable<T> values, Func<T, string> name, T value, Action<T> set)
+        where T : notnull
+    {
+        T[] items = [.. values];
+        var box = new ComboBox { ItemsSource = items.Select(name).ToList(), SelectedIndex = Array.IndexOf(items, value), Margin = new Thickness(0, 10, 0, 0) };
+        HintAssist.SetHint(box, label);
+        HintAssist.SetIsFloating(box, true);
+        AutomationProperties.SetName(box, label);
+        AutomationProperties.SetAutomationId(box, id);
+        box.SelectionChanged += (_, _) => set(items[box.SelectedIndex]);
+        return box;
+    }
+}

@@ -1,10 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
 using HelixToolkit.SharpDX;
 using HelixToolkit.Wpf.SharpDX;
+
+using HitTestResult = HelixToolkit.SharpDX.HitTestResult;
 
 namespace AnWaPipe.Windows;
 
@@ -22,6 +25,9 @@ public partial class PartScene : UserControl
         Viewport.SizeChanged += OnFirstSize;
     }
 
+    /// <summary>An element with a <see cref="FrameworkElement.Tag"/> was clicked; the point is the place on it.</summary>
+    public event Action<object, Point3D>? Picked;
+
     /// <summary>Starts the 3D view. The effects manager is shared by all views of a window, which disposes it.</summary>
     public void Start(IEffectsManager effects) => Viewport.EffectsManager = effects;
 
@@ -29,7 +35,8 @@ public partial class PartScene : UserControl
     public void ApplyTheme(bool dark) =>
         Viewport.BackgroundColor = dark ? Color.FromRgb(0x6B, 0x72, 0x80) : ((SolidColorBrush)FindResource("AnWaSoft.Brush.PanelBackground")).Color;
 
-    public void Show(SceneContent content)
+    /// <param name="keepView">True to leave the camera where the user has put it.</param>
+    public void Show(SceneContent content, bool keepView = false)
     {
         _content = content;
         Scene.Children.Clear();
@@ -41,7 +48,24 @@ public partial class PartScene : UserControl
         bool empty = content.Elements.Count == 0;
         Viewport.Visibility = empty ? Visibility.Hidden : Visibility.Visible;
         EmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        FitView(0);
+        if (!keepView)
+        {
+            FitView(0);
+        }
+    }
+
+    private void OnClick(object sender, MouseButtonEventArgs e)
+    {
+        if (Picked is null)
+        {
+            return;
+        }
+
+        HitTestResult? hit = Viewport.FindHits(e.GetPosition(Viewport)).Where(h => h.ModelHit is Element3D { Tag: not null }).MinBy(h => h.Distance);
+        if (hit is not null)
+        {
+            Picked(((Element3D)hit.ModelHit!).Tag, new Point3D(hit.PointHit.X, hit.PointHit.Y, hit.PointHit.Z));
+        }
     }
 
     private void OnFirstSize(object sender, SizeChangedEventArgs e)

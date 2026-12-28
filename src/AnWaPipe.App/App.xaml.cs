@@ -13,6 +13,7 @@ public partial class App : Application
     private readonly ThemeService _themes = new();
     private SettingsStore _store = new(SettingsStore.DefaultFolder);
     private PartLibrary? _library;
+    private PlanSession? _session;
 
     public AppSettings Settings { get; private set; } = new();
 
@@ -31,6 +32,7 @@ public partial class App : Application
         L.SetLanguage(Settings.Language);
         _themes.Apply(Enum.Parse<ThemePreference>(Settings.Theme.ToString()));
         _library = PartLibrary.Load(PartLibrary.DefaultFolder);
+        _session = new PlanSession(_library);
         ShowMainWindow(atStart: true);
     }
 
@@ -69,7 +71,7 @@ public partial class App : Application
     private void ShowMainWindow(bool atStart = false)
     {
         // The application ends with its main window, so the new one is set before the old one closes.
-        MainWindow = new MainWindow(_themes, _library!);
+        MainWindow = new MainWindow(_themes, _library!, _session!);
         if (atStart)
         {
             // The window brings itself to the front once, also when another process (for example the setup) started it.

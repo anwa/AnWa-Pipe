@@ -11,6 +11,7 @@
                     ShowViewCube="True"
                     CameraRotationMode="Turntable"
                     MSAA="Four"
+                    PreviewMouseLeftButtonDown="OnClick"
                     AutomationProperties.Name="{w:Text '3D view'}">
       <hx:Viewport3DX.Camera>
         <hx:PerspectiveCamera Position="1900,-1900,1500" LookDirection="-1300,1900,-1300" UpDirection="0,0,1" NearPlaneDistance="1" FarPlaneDistance="100000" />

@@ -5,10 +5,12 @@ public sealed record PartsListRow(string ArticleNumber, string Description, int 
 
 public static class PartsList
 {
-    public static IReadOnlyList<PartsListRow> Create(PipeAssembly assembly) =>
+    public static IReadOnlyList<PartsListRow> Create(PipeAssembly assembly) => Create(assembly.Pipes, assembly.Fittings);
+
+    public static IReadOnlyList<PartsListRow> Create(IEnumerable<PlacedPipe> pipes, IEnumerable<PlacedFitting> fittings) =>
     [
-        .. assembly.Pipes.Select(p => (p.Pipe.Id, Text: PartTexts.Describe(p.Pipe, p.Length)))
-            .Concat(assembly.Fittings.Select(f => (f.Fitting.Id, Text: PartTexts.Describe(f.Fitting))))
+        .. pipes.Select(p => (p.Pipe.Id, Text: PartTexts.Describe(p.Pipe, p.Length)))
+            .Concat(fittings.Select(f => (f.Fitting.Id, Text: PartTexts.Describe(f.Fitting))))
             .GroupBy(part => part)
             .Select(group => new PartsListRow(group.Key.Id, group.Key.Text, group.Count()))
     ];

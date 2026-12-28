@@ -5,8 +5,8 @@
                  xmlns:aw="https://anwa-soft.de/design/wpf"
                  xmlns:w="clr-namespace:AnWaPipe.Windows"
                  Title="AnWa-Pipe"
-                 Width="1360"
-                 Height="840"
+                 Width="1480"
+                 Height="900"
                  MinWidth="1060"
                  MinHeight="600"
                  WindowStartupLocation="CenterScreen"
@@ -18,6 +18,9 @@
   </aw:ChromeWindow.TitleBarContent>
 
   <TabControl x:Name="Pages" Background="{DynamicResource AnWaSoft.Brush.PanelBackground}" HorizontalContentAlignment="Left">
+    <TabItem Header="{w:Text 'Planning'}">
+      <w:PlanView x:Name="Planning" />
+    </TabItem>
     <TabItem Header="{w:Text 'Parts library'}">
       <w:LibraryView x:Name="Library" />
     </TabItem>

@@ -1,0 +1,37 @@
+namespace AnWaPipe.Core.Geometry;
+
+/// <summary>A box parallel to the axes.</summary>
+public readonly record struct Box3(Vec3 Min, Vec3 Max)
+{
+    /// <summary>The box around two points, enlarged by a margin.</summary>
+    public static Box3 Around(Vec3 a, Vec3 b, double margin = 0) => new(
+        new Vec3(Math.Min(a.X, b.X) - margin, Math.Min(a.Y, b.Y) - margin, Math.Min(a.Z, b.Z) - margin),
+        new Vec3(Math.Max(a.X, b.X) + margin, Math.Max(a.Y, b.Y) + margin, Math.Max(a.Z, b.Z) + margin));
+
+    /// <summary>True when the boxes share a volume; boxes that only touch do not intersect.</summary>
+    public bool Intersects(Box3 other, double tolerance = 0.01)
+    {
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (Max[axis] <= other.Min[axis] + tolerance || other.Max[axis] <= Min[axis] + tolerance)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public bool Contains(Box3 other, double tolerance = 0.01)
+    {
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (other.Min[axis] < Min[axis] - tolerance || other.Max[axis] > Max[axis] + tolerance)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
