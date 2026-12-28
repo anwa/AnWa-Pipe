@@ -59,8 +59,17 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Leitungen:** Der vorgeschlagene Weg verläuft parallel zu den Wänden und meidet Geräte. Verschobene Geräte nehmen ihre Leitungen mit; passt der alte Weg nicht mehr, entsteht ein neuer Vorschlag.
 - **Fittings:** 90°-Winkel an jeder Ecke, T-Stück an jedem Abzweig, Nippel an Gewindeanschlüssen. Andere Teile setzt der Anwender in die Leitung.
 - **Platzhalter:** Maße und Anschlüsse der Geräte sind Annahmen und lassen sich ändern. Schnittlängen, die davon abhängen, gelten als unbestätigt.
-- **Annahme:** Das Gewinde eines Nippels ist ganz eingeschraubt. Mit Dichtung bleibt es in Wirklichkeit ein Stück weiter draußen; das gehört zur Toleranzkette in M4.
-- **Noch nicht enthalten:** Kollisionen zwischen Rohren (M7), 45°-Winkel und Schlauch (M6), Preise und Zuschnittliste (M4), Zeichnungen eigener Pläne (M5).
+- **Annahme:** Das Gewinde eines Nippels ist ganz eingeschraubt. Mit Dichtung bleibt es in Wirklichkeit ein Stück weiter draußen; das steckt seit M4 in der Toleranzkette.
+- **Noch nicht enthalten:** Kollisionen zwischen Rohren (M7), 45°-Winkel und Schlauch (M6), Zeichnungen eigener Pläne (M5).
+
+## Ergebnis von M4
+
+- **Zuschnitt:** Die Aufteilung sucht die billigste Kombination aus 1-m-, 2-m- und 5-m-Rohren mit Sägeschnitt, Längentoleranz der Rohre und Mindestmenge. Lässt sich nicht beweisen, dass sie die günstigste ist, steht das dabei.
+- **Toleranzkette:** Je Leitung und Raumrichtung addieren sich Sägeschnitt, Anschlagmaß, Klebespalt und Gewinde. Als erwartete Abweichung gilt die Wurzel der Quadratsumme, als größte die einfache Summe. Ein Abzweig gilt als Festpunkt, weil die durchgehende Leitung zuerst entsteht.
+- **Passstück:** Ab mehr als 5 mm möglicher Abweichung wird in dieser Richtung das längste Rohr vor Ort gemessen, mindestens eines je Leitung. Der Zuschnitt reserviert dafür die größte mögliche Länge.
+- **Annahmen:** Sägeschnitt 3 mm, Schnitt ±1 mm, Anschlag ±1 mm (unbestätigt ±5 mm), Klebespalt 1 mm, Gewinde 5 mm. Alle außer dem Wert für unbestätigte Maße sind im Programm änderbar. Je Klebung sind 12 ml Kleber und 8 ml Reiniger angesetzt.
+- **Gemessene Maße:** Sie gelten für alle Pläne auf diesem Rechner und stehen nicht in der Plandatei. Die mitgelieferten 3D-Modelle behalten die Shop-Maße, die Positionen und Schnittlängen folgen den gemessenen.
+- **Noch nicht enthalten:** Vorschläge für Verschraubungen oder Schlauch als Ausgleich, Rohrschellen nach Abstand (nur die gesetzten zählen), aktuelle Preise und Reststücke aus früheren Einkäufen.
 
 ## Ablauf für den Anwender
 
@@ -209,11 +218,11 @@ Ergebnis: Technikraum in 3D planen
 
 Ergebnis: **erste Version zum Einkaufen und Bauen**
 
-- [ ] Toleranzkette und Passstücke
-- [ ] Lange Rohre mit Muffen aus Lagerlängen zusammensetzen
-- [ ] Zuschnittliste mit günstigster Aufteilung auf die Rohrlängen
-- [ ] Stückliste mit Preisen und Links als PDF, CSV und Excel
-- [ ] Gemessene Maße im Programm eingeben
+- [x] Toleranzkette und Passstücke
+- [x] Lange Rohre mit Muffen aus Lagerlängen zusammensetzen
+- [x] Zuschnittliste mit günstigster Aufteilung auf die Rohrlängen
+- [x] Stückliste mit Preisen und Links als PDF, CSV und Excel
+- [x] Gemessene Maße im Programm eingeben
 
 ### M5 – Zeichnungen
 

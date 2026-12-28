@@ -49,6 +49,9 @@ public static class PartDetails
             d.Value.IsConfirmed))
     ];
 
+    /// <summary>A dimension with its source, for example "shop: 27 mm".</summary>
+    public static string Shop(Dimension dimension, string name) => $"{Source(dimension.Source)}: {DimensionTexts.Format(name, dimension.Value)}";
+
     public static IReadOnlyList<string> Connections(Part part) =>
     [
         .. part.Connections.Select(c => c.Type switch

@@ -20,11 +20,15 @@ public partial class LibraryView : UserControl
 
     public PartScene View => Scene;
 
+    /// <summary>Shows the parts; filter and selection stay when the same parts come again with other dimensions.</summary>
     public void Show(PartLibrary library)
     {
+        string? selected = (Parts.SelectedItem as PartItem)?.Part.Id;
+        int category = Math.Max(0, Categories.SelectedIndex);
+        _view = null;
         Categories.ItemsSource = new[] { new CategoryItem(null, L.T("All categories")) }
             .Concat(library.Parts.Select(p => p.Data.Category).Distinct().Select(c => new CategoryItem(c, PartDetails.Category(c)))).ToList();
-        Categories.SelectedIndex = 0;
+        Categories.SelectedIndex = category;
 
         _view = new ListCollectionView(library.Parts.Select(p => new PartItem(p, p.Name, PartDetails.PriceSummary(p), PartDetails.Category(p.Data.Category))).ToList())
         {
@@ -32,12 +36,12 @@ public partial class LibraryView : UserControl
         };
         _view.GroupDescriptions!.Add(new PropertyGroupDescription(nameof(PartItem.Category)));
         Parts.ItemsSource = _view;
-        Parts.SelectedIndex = 0;
+        Parts.SelectedItem = _view.Cast<PartItem>().FirstOrDefault(p => p.Part.Id == selected) ?? _view.Cast<PartItem>().FirstOrDefault();
         UpdateCount();
 
+        Problems.Visibility = library.Problems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (library.Problems.Count > 0)
         {
-            Problems.Visibility = Visibility.Visible;
             ProblemText.Text = string.Join(Environment.NewLine, library.Problems.Select(p => $"{p.File}{(p.PartId is null ? string.Empty : $", {p.PartId}")}: {p.Message}"));
         }
     }
@@ -90,6 +94,14 @@ public partial class LibraryView : UserControl
         {
             Scene.Show(new SceneContent([], default, 0));
             MessageDialog.Show(Window.GetWindow(this), exception.Message, L.T("The 3D model could not be read"), StatusKind.Error, L.T("OK"));
+        }
+    }
+
+    private void OnMeasure(object sender, RoutedEventArgs e)
+    {
+        if (Parts.SelectedItem is PartItem { Part: Part part })
+        {
+            new MeasureWindow(part) { Owner = Window.GetWindow(this) }.ShowDialog();
         }
     }
 

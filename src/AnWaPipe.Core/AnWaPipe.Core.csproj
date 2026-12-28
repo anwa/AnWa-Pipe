@@ -4,6 +4,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="PDFsharp-MigraDoc" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Library parts and their meshes for the 3D view; the meshes are written by AnWaPipe.ModelBuilder. -->
     <None Update="Data\Models\*.stl;Data\Parts\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

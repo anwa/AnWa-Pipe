@@ -20,7 +20,8 @@ AnWa-Pipe is a Windows desktop tool for planning the PVC-U pipework of a swimmin
 - Implement one milestone at a time on its branch. Merge into `main` only when the user confirms the milestone is complete; that merge increases the minor version and is tagged.
 - Lengths are in millimetres. Shop dimensions are non-binding: a value that is assumed or doubtful is marked as unconfirmed in the data and shown as such to the user.
 - Parts are data in `src/AnWaPipe.Core/Data/Parts`; a plain number is a shop value, every other dimension names its source. A new design type needs a template in `PartTemplates`.
-- Cut lengths have exactly one owner in Core. The 3D view, the bill of materials and the SolidCraft export use its result.
+- Cut lengths have exactly one owner in Core. The 3D view, the bill of materials, the cutting plan and the SolidCraft export use its result.
+- The page "Cutting and shopping" and all exports show the tables of `PlanReport`; a new list is added there, not in a single export.
 - Product photos, drawings and texts of the shop are not copied into the repository.
 
 ## Version
@@ -45,6 +46,7 @@ dotnet format --verify-no-changes
 
 - `tools/Build-Installer.ps1` is the pinned build recipe: self-contained win-x64 publish, German MSI into `dist\installer\` with SHA-256. Follow `docs/DEPLOYMENT.md` and record each build there.
 - WiX stays at version 5; WiX 6 and newer require the Open Source Maintenance Fee. Do not upgrade it without the user's decision.
+- PDFsharp-MigraDoc stays at 6.2.4, the last version under the MIT License; 6.5 and newer are AGPL and do not fit the license of this repository.
 - The `UpgradeCode` in `Package.wxs` never changes.
 - Every version that gets an installer is tagged, also a patch version, because the installer is built from the tag.
 - Installing or uninstalling the MSI changes the machine; the user does it. Check the MSI read-only and start the program from an extracted copy (`msiexec /a`).

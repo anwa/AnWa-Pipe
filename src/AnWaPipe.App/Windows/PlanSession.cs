@@ -9,15 +9,15 @@ namespace AnWaPipe.Windows;
 public sealed record PlanSelection(int? Device = null, int? Route = null, int? Section = null, int? Part = null);
 
 /// <summary>The open plan with its calculated parts and the selection. All views of the plan show the same session.</summary>
-public sealed class PlanSession(PartLibrary library)
+public sealed class PlanSession(PartLibrary parts)
 {
-    public PartLibrary Library { get; } = library;
+    public PartLibrary Library { get; private set; } = parts;
 
     public PlanHistory History { get; private set; } = new(PlanTemplates.Example());
 
     public RoomPlan Plan => History.Current;
 
-    public PlanModel Model { get; private set; } = PlanModel.Create(PlanTemplates.Example(), library);
+    public PlanModel Model { get; private set; } = PlanModel.Create(PlanTemplates.Example(), parts);
 
     public PlanSelection Selection { get; private set; } = new();
 
@@ -40,6 +40,14 @@ public sealed class PlanSession(PartLibrary library)
         ConnectFrom = null;
         Model = PlanModel.Create(plan, Library);
         Opened?.Invoke();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Calculates the plan again with other dimensions of the parts.</summary>
+    public void Use(PartLibrary library)
+    {
+        Library = library;
+        Model = PlanModel.Create(Plan, library);
         Changed?.Invoke();
     }
 

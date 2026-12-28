@@ -9,8 +9,12 @@ namespace AnWaPipe.Core.Rooms;
 /// <param name="InlinePart">Index in the parts of the pipe run, or null for a fitting that follows from the course.</param>
 public sealed record PlannedFitting(PlacedFitting Fitting, int Route, int Section, int? InlinePart);
 
-/// <param name="IsConfirmed">False while the cut length depends on an unconfirmed dimension or a placeholder.</param>
-public sealed record PlannedPipe(PlacedPipe Pipe, int Route, int Section, bool IsConfirmed);
+/// <param name="StartIsConfirmed">False while the start depends on an unconfirmed dimension or a placeholder.</param>
+/// <param name="EndIsConfirmed">The same for the end.</param>
+public sealed record PlannedPipe(PlacedPipe Pipe, int Route, int Section, bool StartIsConfirmed, bool EndIsConfirmed)
+{
+    public bool IsConfirmed => StartIsConfirmed && EndIsConfirmed;
+}
 
 /// <param name="IsError">True when the plan cannot be built like this; false for a hint.</param>
 public sealed record PlanProblem(bool IsError, string Message, int? Device = null, int? Route = null, int? Section = null);
@@ -20,6 +24,12 @@ public sealed class PlanModel
 {
     /// <summary>Assumed depth of the socket of a device, like the elbow of the library.</summary>
     public const double AssumedSocketDepth = 31;
+
+    /// <summary>Kept free in every stock pipe that a longer pipe is made of: the last piece is often cut to fit on site.</summary>
+    private const double SpareLength = 50;
+
+    /// <summary>A shorter piece next to a coupling cannot be handled well.</summary>
+    private const double ShortestPiece = 200;
 
     private readonly RoomPlan _plan;
     private readonly PartLibrary _library;
@@ -157,9 +167,25 @@ public sealed class PlanModel
             return;
         }
 
+        Part coupling = _library[PlanParts.Coupling];
+        double longest = _pipe.Data.Articles.Max(a => a.UsableLengthMm ?? a.LengthMm ?? double.MaxValue) - SpareLength;
+        double cut = distance - from.Connection.StopDistance - to.Connection.StopDistance;
+        if (cut > longest)
+        {
+            // Full stock pipes from the start; the last two share the rest when it would become too short.
+            Connection socket = coupling.Connections[0];
+            double rest = cut - longest - (2 * socket.StopDistance);
+            double piece = rest < ShortestPiece ? longest - ShortestPiece : longest;
+            Vec3 centre = from.Reference + (direction * (from.Connection.StopDistance + piece + socket.StopDistance));
+            int fitting = Add(coupling, Placement.Along(centre, direction), route.Id, section, null);
+            PlacePipe(route, section, direction, from, SideOf(fitting, -direction));
+            PlacePipe(route, section, direction, SideOf(fitting, direction), to);
+            return;
+        }
+
         CutLength length = CutLength.Between(Math.Max(distance, from.Connection.RimDistance + to.Connection.RimDistance), from.Connection, to.Connection);
         var placement = Placement.Along(from.Reference + (direction * from.Connection.StopDistance), direction);
-        _pipes.Add(new PlannedPipe(new PlacedPipe(_pipe, length, placement, from.Fitting, to.Fitting), route.Id, section, from.IsConfirmed && to.IsConfirmed));
+        _pipes.Add(new PlannedPipe(new PlacedPipe(_pipe, length, placement, from.Fitting, to.Fitting), route.Id, section, from.IsConfirmed, to.IsConfirmed));
     }
 
     /// <summary>Parts around the pipe need a visible piece of pipe of their width.</summary>

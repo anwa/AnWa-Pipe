@@ -9,6 +9,10 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <!-- PDF lists. Deliberately not 6.5 or newer, which are AGPL; 6.2.4 is the last version under the MIT License. -->
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- Needed by PDFsharp, which asks for a version with known vulnerabilities. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <!-- Installer. Deliberately not WiX 6 or newer, whose EULA requires the Open Source Maintenance Fee. -->
     <PackageVersion Include="WixToolset.UI.wixext" Version="5.0.2" />
     <PackageVersion Include="WixToolset.Util.wixext" Version="5.0.2" />

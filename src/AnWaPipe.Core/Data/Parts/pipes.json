@@ -15,9 +15,9 @@
         "wallThickness": 2.4
       },
       "articles": [
-        { "number": "AS0050.P10.001-01", "price": 2.82, "lengthMm": 1000 },
-        { "number": "AS0050.P10.002", "price": 6.14, "lengthMm": 2000, "minimumOrder": 6 },
-        { "number": "AS0050.P10.005", "price": 14.74, "lengthMm": 5000 }
+        { "number": "AS0050.P10.001-01", "price": 2.82, "lengthMm": 1000, "usableLengthMm": 990 },
+        { "number": "AS0050.P10.002", "price": 6.14, "lengthMm": 2000, "usableLengthMm": 1990, "minimumOrder": 6 },
+        { "number": "AS0050.P10.005", "price": 14.74, "lengthMm": 5000, "usableLengthMm": 4890 }
       ]
     },
     {

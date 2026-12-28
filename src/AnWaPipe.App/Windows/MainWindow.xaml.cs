@@ -30,6 +30,13 @@ public partial class MainWindow : ChromeWindow
         _themes.EffectiveThemeChanged += OnEffectiveThemeChanged;
 
         Planning.Show(session);
+        Purchase.Show(session);
+        ShowParts(library);
+    }
+
+    /// <summary>Shows the parts, also again after their dimensions have changed.</summary>
+    public void ShowParts(PartLibrary library)
+    {
         Library.Show(library);
         try
         {
@@ -52,6 +59,7 @@ public partial class MainWindow : ChromeWindow
     protected override void OnClosed(EventArgs e)
     {
         Planning.Stop();
+        Purchase.Stop();
         Example.Stop();
         _themes.EffectiveThemeChanged -= OnEffectiveThemeChanged;
         _effects.Dispose();

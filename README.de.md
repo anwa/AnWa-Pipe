@@ -6,9 +6,11 @@ AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrun
 
 ## Stand
 
-Planung des Technikraums (Meilenstein M3). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
+Planung, Zuschnitt und Einkauf (Meilenstein M4). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
 
-Noch nicht enthalten: Stückliste mit Preisen, Zuschnittliste und Zeichnungen eigener Pläne. Geplant wird nur mit 50-mm-Rohren. Die Maße der Geräte sind Annahmen, bis sie ersetzt werden. Deshalb nach den berechneten Längen erst zuschneiden, wenn Muster gemessen sind.
+Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße der eigenen Teile ersetzen die Werte des Shops.
+
+Noch nicht enthalten: Zeichnungen eigener Pläne, Schlauch und 45°-Winkel. Geplant wird nur mit 50-mm-Rohr. Maße der Geräte und einiger Teile sind Annahmen. Schneide deshalb keine Rohre zu, die als nicht bestätigt markiert sind, bevor du Musterteile gemessen hast.
 
 ## Installation
 
