@@ -2,6 +2,11 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.3.1 (2026-12-28)
+
+- New: Two real devices, the pump Speck BADU Magic II 6 with the dimensions of its data sheet and the OKU Bali filter 400 with its 6-way valve. The example room uses them. The height of the filter tank is estimated, so the filter stays marked as not confirmed.
+- New: The socket depth of a device connection can be entered. While it is empty, 31 mm are assumed and the cut length counts as unconfirmed.
+
 ## v0.3.0 (2026-12-28)
 
 First public release. It completes the planning of the technical room (milestone M3) that was introduced with v0.2.3:

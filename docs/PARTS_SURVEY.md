@@ -147,3 +147,38 @@ Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung
 Die Anbohrschellen PU0001 waren am 28.12.2026 nicht lieferbar („Wann lieferbar?“).
 
 Die Tabellen nennen keine Toleranzen für die Fittings. Je ein Muster der A-Teile, mit dem Messschieber gemessen, klärt das alles für wenige Euro.
+
+## Geräte mit Herstellermaßen
+
+Stand 28.12.2026. Die Unterlagen der Hersteller liegen nur lokal in `docs/Parts` und nicht im Repository. Koordinaten gelten ab Mitte der Unterseite: X entlang der Länge, Y zur Rückseite, Z nach oben.
+
+### Speck BADU Magic II 6
+
+Quelle: Pumpendatenblatt D91.40.018-P (01/2023) und Maßzeichnung D91.40.013, [Shop](https://www.poolpowershop.de/pool/pool-filter-und-pumpen/poolpumpe/speck-pumpen/speck-badu-magic-ii-6-poolpumpe-230-volt).
+
+| Maß | Wert | Herkunft |
+|---|---|---|
+| Länge × Breite × Höhe | 473 × 184 × 278 mm | Datenblatt, mit den Verschraubungen für 50-mm-Rohr |
+| Saugseite, Mitte | 159 mm hoch, waagerecht | Zeichnung |
+| Druckseite, Mitte | 243 mm hinter der Saugöffnung, Öffnung 278 mm hoch, senkrecht | Zeichnung |
+| Anschlüsse | Verschraubung mit Klebemuffe 50 mm (wahlweise Schlauchtülle) | Datenblatt |
+| Einstecktiefe der Klebemuffen | 31 mm | **angenommen**, bitte messen |
+
+Freiraum laut Zeichnung: etwa 140 mm über dem Deckel für den Siebkorb und etwa 90 mm hinter dem Motor.
+
+### OKU Bali-Filter 400 mit 6-Wege-Ventil
+
+Quelle: [Behälter 120501](https://www.poolpowershop.de/pool/pool-filter-und-pumpen/sandfilter/bali-pps-sandfilterbehaelter-d-400-mm-mit-6-wege-ventil) und Maßzeichnung des [Top-Mount-Ventils 300919SET](https://www.poolpowershop.de/pool/pool-filter-und-pumpen/mehrwegeventile/sonstige/oku-6-wege-mehrwegeventil-top-mount-1-1-2-zoll).
+
+| Maß | Wert | Herkunft |
+|---|---|---|
+| Durchmesser | 400 mm | Shop |
+| Ventil über dem Kesselrand, mit Hebel | 236 mm | Zeichnung |
+| Anschlüsse | 3 × 1 1/2" Innengewinde | Zeichnung |
+| Abstand der Gewinde von der Mitte | 88 mm | halbes Zeichnungsmaß 176 mm |
+| Kesselhöhe bis zum Ventil | 575 mm | **geschätzt** aus dem Produktfoto über den Durchmesser, bitte messen |
+| Pumpe: seitlich und über dem Kesselrand | −37 / 104 mm | **aus der Zeichnung abgegriffen**, etwa ±5 mm |
+| Zum Pool: seitlich und über dem Kesselrand | 37 / 47 mm | **aus der Zeichnung abgegriffen**, etwa ±5 mm |
+| Rückspülung (gegenüber): seitlich und über dem Kesselrand | −32 / 47 mm | **geschätzt** aus Fotos |
+
+Die Belegung stammt aus dem Schema des Herstellers zum Wasserfluss: Das obere Gewinde kommt von der Pumpe, das untere daneben geht zum Pool, das einzelne gegenüber zur Entwässerung.

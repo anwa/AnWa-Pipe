@@ -65,7 +65,12 @@ public enum PortType
 /// <summary>A connection of a device, in the coordinates of the device.</summary>
 /// <param name="Position">Centre of the outer face of the connection.</param>
 /// <param name="Direction">Direction in which the pipe leaves, parallel to an axis.</param>
-public sealed record Port(string Name, Vec3 Position, Vec3 Direction, PortType Type);
+/// <param name="SocketDepth">How far the pipe goes into a socket, or null while it is not known and assumed.</param>
+public sealed record Port(string Name, Vec3 Position, Vec3 Direction, PortType Type, double? SocketDepth = null);
+
+/// <summary>A narrower upright cylinder on top of a device, for example the valve of a filter.</summary>
+/// <param name="Height">Its height; it is part of the height of the device.</param>
+public sealed record DeviceHead(double Diameter, double Height);
 
 /// <summary>
 /// A device in the room. Its origin is the centre of its lower face; X is the length, Y the width, Z the height.
@@ -80,7 +85,8 @@ public sealed record Device(
     Vec3 Position,
     int Turns,
     IReadOnlyList<Port> Ports,
-    bool IsPlaceholder = true)
+    bool IsPlaceholder = true,
+    DeviceHead? Head = null)
 {
     [JsonIgnore]
     public Placement Placement => new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
@@ -94,6 +100,32 @@ public sealed record Device(
             return Box3.Around(Position + Turn(-half), Position + Turn(half) + new Vec3(0, 0, Size.Z));
         }
     }
+
+    /// <summary>The space that the device takes up: its body and the head on top of it.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Box3> Boxes
+    {
+        get
+        {
+            Box3 bounds = Bounds;
+            if (Head is null)
+            {
+                return [bounds];
+            }
+
+            double top = Position.Z + BodyHeight;
+            double radius = Head.Diameter / 2;
+            return
+            [
+                bounds with { Max = bounds.Max with { Z = top } },
+                new Box3(new Vec3(Position.X - radius, Position.Y - radius, top), new Vec3(Position.X + radius, Position.Y + radius, bounds.Max.Z))
+            ];
+        }
+    }
+
+    /// <summary>Height without the head.</summary>
+    [JsonIgnore]
+    public double BodyHeight => Size.Z - (Head?.Height ?? 0);
 
     public Vec3 PortPoint(int port) => Position + Turn(Ports[port].Position);
 

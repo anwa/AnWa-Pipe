@@ -339,7 +339,8 @@ public sealed class PlanDrawing : FrameworkElement
             pen.DashStyle = DashStyles.Dash;
         }
 
-        Rect area = Area(device.Bounds);
+        IReadOnlyList<Box3> boxes = device.Boxes;
+        Rect area = Area(boxes[0]);
         if (device.Shape == DeviceShape.Cylinder && Direction == PlanDirection.Top)
         {
             double radius = Math.Min(area.Width, area.Height) / 2;
@@ -350,12 +351,19 @@ public sealed class PlanDrawing : FrameworkElement
             drawing.DrawRectangle(fill, pen, area);
         }
 
+        foreach (Box3 head in boxes.Skip(1))
+        {
+            Rect part = Area(head);
+            double round = Direction == PlanDirection.Top ? part.Width / 2 : 0;
+            drawing.DrawRoundedRectangle(fill, pen, part, round, round);
+        }
+
     }
 
     /// <summary>The name lies on a light plate above everything else.</summary>
     private void DrawName(DrawingContext drawing, Device device)
     {
-        Rect area = Area(device.Bounds);
+        Rect area = Area(device.Boxes[0]);
         FormattedText name = Text(device.Name, (Brush)FindResource("MaterialDesign.Brush.Foreground"));
         double x = Math.Clamp(area.X + ((area.Width - name.Width) / 2), 2, Math.Max(2, ActualWidth - name.Width - 2));
         double y = area.Height > name.Height + 4 ? area.Y + ((area.Height - name.Height) / 2) : area.Y - name.Height - 2;

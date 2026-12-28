@@ -251,9 +251,37 @@ public sealed class RoomPlanTests
         }
 
         Assert.Empty(PlanModel.Create(plan, s_library).Problems);
-        Device pump = plan.Devices[0];
-        Assert.Equal($"{pump.Name} 2", PlanEditor.Place(plan, PlanTemplates.Devices()[0]).Devices[^1].Name);
-        Assert.Equal(-350, PlanEditor.Resize(plan, pump.Id, pump.Size with { X = 700 }).Devices[0].Ports[0].Position.X);
+        Device pump = plan.Devices[2];
+        Assert.Equal($"{pump.Name} 2", PlanEditor.Place(plan, PlanTemplates.Devices()[2]).Devices[^1].Name);
+        Assert.Equal(-350, PlanEditor.Resize(plan, pump.Id, pump.Size with { X = 700 }).Devices[2].Ports[0].Position.X);
+    }
+
+    [Fact]
+    public void A_taller_filter_lifts_the_ports_of_its_valve()
+    {
+        RoomPlan plan = PlanEditor.Add(PlanTemplates.Empty(), PlanTemplates.Devices()[1]);
+        Device filter = plan.Devices[0];
+
+        Device taller = PlanEditor.Resize(plan, 1, filter.Size with { Z = filter.Size.Z + 25 }).Devices[0];
+
+        Assert.All(filter.Ports.Zip(taller.Ports), p => Assert.Equal(p.First.Position + new Vec3(0, 0, 25), p.Second.Position));
+        Assert.Equal(filter.BodyHeight + 25, taller.BodyHeight);
+        Assert.Same(plan, PlanEditor.Resize(plan, 1, filter.Size with { Z = 200 }));
+    }
+
+    [Fact]
+    public void The_known_depth_of_a_device_socket_decides_the_cut_length()
+    {
+        RoomPlan plan = Run([new(1000, 1000, 1000), new(1000, 1000, 1500), new(1500, 1000, 1500), new(1500, 1000, 1000)]);
+        Device device = plan.Devices[0] with { IsPlaceholder = false };
+        plan = PlanEditor.Update(plan, device);
+        Assert.False(PlanModel.Create(plan, s_library).Pipes[0].IsConfirmed);
+
+        plan = PlanEditor.Update(plan, device with { Ports = [device.Ports[0] with { SocketDepth = 40 }] });
+
+        PlannedPipe pipe = PlanModel.Create(plan, s_library).Pipes[0];
+        Assert.True(pipe.IsConfirmed);
+        Assert.Equal(500 - 27 + 40, pipe.Pipe.Length.Cut);
     }
 
     [Fact]

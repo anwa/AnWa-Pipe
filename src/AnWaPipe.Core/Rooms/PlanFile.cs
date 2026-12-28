@@ -60,7 +60,8 @@ public static class PlanFile
             || !IsSize(plan.Room.Length) || !IsSize(plan.Room.Width) || !IsSize(plan.Room.Height)
             || plan.Room.Openings.Any(o => o is null || !Enum.IsDefined(o.Wall))
             || plan.Devices.Any(d => d?.Name is null || d.Ports is null || !IsSize(d.Size.X) || !IsSize(d.Size.Y) || !IsSize(d.Size.Z)
-                || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction)))
+                || (d.Head is { } head && (!IsSize(head.Diameter) || !IsSize(head.Height) || head.Height >= d.Size.Z))
+                || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction) || p.SocketDepth is < 0 or > 1000))
             || plan.Devices.DistinctBy(d => d.Id).Count() != plan.Devices.Count
             || plan.Routes.Any(r => r is null) || plan.Routes.DistinctBy(r => r.Id).Count() != plan.Routes.Count)
         {

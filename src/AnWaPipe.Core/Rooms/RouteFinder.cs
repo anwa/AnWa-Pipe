@@ -24,7 +24,7 @@ internal static class RouteFinder
     /// <summary>The best course from one end to the other. The directions point away from the ends.</summary>
     public static (IReadOnlyList<Vec3> Points, double Cost) Find(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
     {
-        List<Box3> obstacles = [.. plan.Devices.Select(d => d.Bounds)];
+        List<Box3> obstacles = [.. plan.Devices.SelectMany(d => d.Boxes)];
         List<Box3> pipes = [.. plan.Routes.Where(r => r.Id != route)
             .SelectMany(r => Enumerable.Range(0, r.SectionCount).Select(s => Box3.Around(r.Points[s], r.Points[s + 1], Clearance)))];
         IReadOnlyList<Vec3> best = [start, end];

@@ -5,8 +5,8 @@ using AnWaPipe.Core.Parts;
 namespace AnWaPipe.Core.Rooms;
 
 /// <summary>
-/// Placeholders for devices and an example room. Their dimensions are assumptions in the usual size of such devices,
-/// not values of a product; the user replaces them.
+/// Devices and an example room. The dimensions of the placeholders are assumptions in the usual size of such devices;
+/// the user replaces them. Devices of a manufacturer name their sources in docs/PARTS_SURVEY.md.
 /// </summary>
 public static class PlanTemplates
 {
@@ -14,6 +14,8 @@ public static class PlanTemplates
 
     public static IReadOnlyList<Device> Devices() =>
     [
+        BaduMagic(),
+        BaliFilter(),
         Pump(),
         Filter(),
         Uv(),
@@ -32,8 +34,8 @@ public static class PlanTemplates
         };
         int skimmer = Add(Passage() with { Name = L.T("Skimmer"), Position = new Vec3(10, 1400, 1100), Turns = 3 });
         int drain = Add(Passage() with { Name = L.T("Floor drain"), Position = new Vec3(10, 1000, 1100), Turns = 3 });
-        int pump = Add(Pump() with { Position = new Vec3(1000, 1400, 0) });
-        int filter = Add(Filter() with { Position = new Vec3(2000, 1500, 0) });
+        int pump = Add(BaduMagic() with { Position = new Vec3(1000, 1400, 0) });
+        int filter = Add(BaliFilter() with { Position = new Vec3(2000, 1500, 0) });
         int uv = Add(Uv() with { Position = new Vec3(800, 1900, 1650), Turns = 2 });
         int inlet = Add(Passage() with { Name = L.T("Inlet"), Position = new Vec3(10, 500, 1700), Turns = 3 });
         int cell = Add(Cell() with { Position = new Vec3(900, 1000, 1700) });
@@ -57,6 +59,40 @@ public static class PlanTemplates
         }
 
         static double Middle(PipeRoute route, int section) => ((route.Points[section] + route.Points[section + 1]) * 0.5)[route.Axis(section)];
+    }
+
+    /// <summary>
+    /// Speck BADU Magic II 6, data sheet D91.40.018-P and drawing D91.40.013. The ports are the unions with a 50 mm
+    /// glue socket that belong to the pump; the depth of these sockets is not stated.
+    /// </summary>
+    private static Device BaduMagic() => new(
+        0, "BADU Magic II 6", DeviceShape.Box, new Vec3(473, 184, 278), Vec3.Zero, 0,
+        [
+            new Port(L.T("Suction"), new Vec3(-236.5, 0, 159), -Vec3.UnitX, PortType.Socket),
+            new Port(L.T("Pressure"), new Vec3(243 - 236.5, 0, 278), Vec3.UnitZ, PortType.Socket)
+        ],
+        IsPlaceholder: false);
+
+    /// <summary>
+    /// OKU Bali filter 400 with the 6-way valve 300919SET on top. Diameter, valve height and the distance of the
+    /// threads from the axis are stated; the height of the tank is estimated from a photo and the places of the
+    /// threads on the valve are taken from its drawing, so the device stays unconfirmed.
+    /// </summary>
+    private static Device BaliFilter()
+    {
+        const double Tank = 575;
+        const double Valve = 236;
+        const double Face = 88;
+        const double Upper = Tank + 104;
+        const double Lower = Tank + 47;
+        return new Device(
+            0, L.T("Bali filter 400"), DeviceShape.Cylinder, new Vec3(400, 400, Tank + Valve), Vec3.Zero, 0,
+            [
+                new Port(L.T("From the pump"), new Vec3(-37, -Face, Upper), -Vec3.UnitY, PortType.Thread112),
+                new Port(L.T("To the pool"), new Vec3(37, -Face, Lower), -Vec3.UnitY, PortType.Thread112),
+                new Port(L.T("Backwash"), new Vec3(-32, Face, Lower), Vec3.UnitY, PortType.Thread112)
+            ],
+            Head: new DeviceHead(2 * Face, Valve));
     }
 
     private static Device Pump() => new(

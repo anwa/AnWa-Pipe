@@ -169,7 +169,9 @@ Ergebnis: bestätigte Maße
 
 - [x] Teile sammeln und die erste Auswahl treffen (A-Teile)
 - [ ] Muster der Teile mit unsicheren Maßen messen: T-Stück, Verschraubung, Nippel 2", Klemmfittings, Anbohrschelle, Rohr mit Muffe
-- [ ] Datenblätter von Pumpe, Filter, UV-Klärer und Elektrolyse-Anlage sammeln
+- [x] Maße von Pumpe (BADU Magic II 6) und Filter (Bali 400 mit 6-Wege-Ventil) aus den Unterlagen übernehmen
+- [ ] Am Filter Kesselhöhe und Lage der Ventilanschlüsse messen, an der Pumpe die Einstecktiefe der Klebemuffen
+- [ ] Maße von UV-Klärer und Elektrolyse-Anlage
 
 ### M1 – Technik-Test (abgeschlossen, v0.1.0)
 
@@ -264,8 +266,9 @@ Entschieden:
 - 28.12.2026: Geplant wird nur mit 50 mm. 63 mm in Grau bleibt vorerst draußen.
 - 28.12.2026: Das Tool ist für den eigenen neuen Pool und auch für andere Anwender gedacht. Handbuch und weitere Lieferanten folgen in M9.
 - 28.12.2026: Das GitHub-Repository wird öffentlich. Releases beginnen mit dem Abschluss von M3. Die Lizenz ist MIT.
+- 28.12.2026: Pumpe ist die Speck BADU Magic II 6, Filter der OKU Bali 400 mit 6-Wege-Ventil. Die übrigen Geräte bleiben Platzhalter.
 
 Offen:
 
-1. Welche Pumpe, welcher Filter, welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht? Bis dahin dienen Platzhalter.
+1. Welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht? Bis dahin dienen Platzhalter.
 2. Welche Maße hat der echte Technikraum? Bis dahin dient ein Beispielraum.
