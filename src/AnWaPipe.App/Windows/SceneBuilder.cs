@@ -144,15 +144,20 @@ internal static class SceneBuilder
         switch (device.Shape)
         {
             case DeviceShape.Cylinder:
-                builder.AddCylinder(Vector3.Zero, new Vector3(0, 0, (float)size.Z), (float)Math.Min(size.X, size.Y), 48);
+                builder.AddCylinder(Vector3.Zero, new Vector3(0, 0, (float)device.BodyHeight), (float)Math.Min(size.X, size.Y), 48);
                 break;
             case DeviceShape.Tube:
                 float height = (float)size.Z / 2;
                 builder.AddCylinder(new Vector3((float)-size.X / 2, 0, height), new Vector3((float)size.X / 2, 0, height), (float)Math.Min(size.Y, size.Z), 48);
                 break;
             default:
-                builder.AddBox(new Vector3(0, 0, (float)size.Z / 2), (float)size.X, (float)size.Y, (float)size.Z);
+                builder.AddBox(new Vector3(0, 0, (float)device.BodyHeight / 2), (float)size.X, (float)size.Y, (float)device.BodyHeight);
                 break;
+        }
+
+        if (device.Head is { } head)
+        {
+            builder.AddCylinder(new Vector3(0, 0, (float)device.BodyHeight), new Vector3(0, 0, (float)size.Z), (float)head.Diameter, 48);
         }
 
         bool free = device.Shape == DeviceShape.FreeSpace;

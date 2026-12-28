@@ -58,15 +58,25 @@ public static class PlanEditor
         return Add(plan, device with { Position = new Vec3(plan.Room.Length / 2, plan.Room.Width / 2, device.Position.Z) });
     }
 
-    /// <summary>Changes the size of a device; its ports keep their place in proportion.</summary>
+    /// <summary>Changes the size of a device; its ports keep their place in proportion, and on a head their height in it.</summary>
     public static RoomPlan Resize(RoomPlan plan, int id, Vec3 size)
     {
         Device device = plan.FindDevice(id)!;
+        double height = size.Z - device.Size.Z;
+        if (device.Head is { } head && size.Z <= head.Height)
+        {
+            return plan;
+        }
+
+        double Lift(double position) => device.Head is not null && position > device.BodyHeight ? position + height : Scale(position, 2);
         double Scale(double position, int axis) => Math.Round(position * size[axis] / device.Size[axis], 1);
+
+        // The head keeps its diameter.
+        double Side(Vec3 position, int axis) => device.Head is not null && position.Z > device.BodyHeight ? position[axis] : Scale(position[axis], axis);
         return Update(plan, device with
         {
             Size = size,
-            Ports = [.. device.Ports.Select(p => p with { Position = new Vec3(Scale(p.Position.X, 0), Scale(p.Position.Y, 1), Scale(p.Position.Z, 2)) })]
+            Ports = [.. device.Ports.Select(p => p with { Position = new Vec3(Side(p.Position, 0), Side(p.Position, 1), Lift(p.Position.Z)) })]
         });
     }
 

@@ -420,3 +420,6 @@ FodyWeavers.xsd
 
 # Build output of tools/Build-Installer.ps1 and drawings created for trials
 dist/
+
+# Manuals and data sheets of manufacturers, not for the public repository
+docs/Parts/

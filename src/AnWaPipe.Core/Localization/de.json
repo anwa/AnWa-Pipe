@@ -146,6 +146,8 @@
   "Electrolysis cell": "Elektrolysezelle",
   "Example room": "Beispielraum",
   "Filter": "Filter",
+  "Bali filter 400": "Bali-Filter 400",
+  "Socket depth ({0} mm assumed while empty)": "Einstecktiefe (leer: {0} mm angenommen)",
   "Floor drain": "Bodenablauf",
   "Floor plan": "Grundriss",
   "Free space": "Freiraum",

@@ -18,8 +18,8 @@ public sealed record PlanProblem(bool IsError, string Message, int? Device = nul
 /// <summary>The parts of a plan with their positions and cut lengths, and what is wrong with it.</summary>
 public sealed class PlanModel
 {
-    /// <summary>Depth of the socket of a placeholder device, like the elbow of the library.</summary>
-    private const double DeviceSocketDepth = 31;
+    /// <summary>Assumed depth of the socket of a device, like the elbow of the library.</summary>
+    public const double AssumedSocketDepth = 31;
 
     private readonly RoomPlan _plan;
     private readonly PartLibrary _library;
@@ -208,8 +208,10 @@ public sealed class PlanModel
         if (type == PortType.Socket)
         {
             double diameter = _pipe["pipeDiameter"];
-            var socket = new Connection(0, ConnectionType.Socket, diameter, Vec3.Zero, direction, -DeviceSocketDepth, DeviceSocketDepth, diameter + 12);
-            return new Side(point, socket, -1, !device.IsPlaceholder);
+            double? known = device.Ports[port.Port].SocketDepth;
+            double depth = known ?? AssumedSocketDepth;
+            var socket = new Connection(0, ConnectionType.Socket, diameter, Vec3.Zero, direction, -depth, depth, diameter + 12);
+            return new Side(point, socket, -1, known is not null && !device.IsPlaceholder);
         }
 
         // The thread of the adapter is screwed in completely.
@@ -265,7 +267,7 @@ public sealed class PlanModel
                 _problems.Add(new PlanProblem(false, L.F($"{device.Name} is partly outside the room."), Device: device.Id));
             }
 
-            foreach (Device other in _plan.Devices.Skip(i + 1).Where(o => o.Bounds.Intersects(device.Bounds)))
+            foreach (Device other in _plan.Devices.Skip(i + 1).Where(o => o.Boxes.Any(a => device.Boxes.Any(b => a.Intersects(b)))))
             {
                 _problems.Add(new PlanProblem(false, L.F($"{device.Name} and {other.Name} overlap."), Device: device.Id));
             }
@@ -287,7 +289,7 @@ public sealed class PlanModel
 
                 // The sections at the ends touch their own device, so only the axis counts there.
                 Box3 pipe = margin > 0 ? Box3.Around(a, b, margin) : Box3.Around(axis.Min, axis.Max, 1);
-                foreach (Device device in _plan.Devices.Where(d => d.Bounds.Intersects(pipe, 1.5)))
+                foreach (Device device in _plan.Devices.Where(d => d.Boxes.Any(b => b.Intersects(pipe, 1.5))))
                 {
                     _problems.Add(new PlanProblem(false, L.F($"{route.Name}, section {section + 1} runs through {device.Name}."), Route: route.Id, Section: section));
                 }

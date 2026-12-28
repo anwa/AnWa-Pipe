@@ -227,6 +227,11 @@ public sealed class PlanProperties : StackPanel
         Children.Add(Columns(
             Choice($"type{index}", L.T("Type"), Enum.GetValues<PortType>(), TypeName, port.Type, v => ChangePort(id, index, p => p with { Type = v })),
             Choice($"direction{index}", L.T("Direction"), Directions(), DirectionName, port.Direction, v => ChangePort(id, index, p => p with { Direction = v }))));
+        if (port.Type == PortType.Socket)
+        {
+            Children.Add(NumberField($"depth{index}", L.F($"Socket depth ({Number(PlanModel.AssumedSocketDepth)} mm assumed while empty)"), port.SocketDepth, v => ChangePort(id, index, p => p with { SocketDepth = v }), 0));
+        }
+
         Note(L.T("Centre of the connection, measured from the centre of the underside before turning"));
         Children.Add(Columns(Axes().Select(axis => NumberField($"port{index}position{axis}", AxisName(axis), port.Position[axis], v => ChangePort(id, index, p => p with { Position = p.Position.With(axis, v) }))).ToArray()));
     }
@@ -486,7 +491,7 @@ public sealed class PlanProperties : StackPanel
     /// <summary>A length in millimetres that has to be positive.</summary>
     private static TextBox SizeField(string id, string label, double value, Action<double> set) => NumberField(id, label, value, set, 1);
 
-    private static TextBox NumberField(string id, string label, double value, Action<double> set, double minimum = -100_000) => Field(id, label, Number(value), text =>
+    private static TextBox NumberField(string id, string label, double? value, Action<double> set, double minimum = -100_000) => Field(id, label, value is double known ? Number(known) : string.Empty, text =>
     {
         if (!double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
             || number < minimum || number > 100_000)
