@@ -43,7 +43,7 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Modelle:** Die Fittings entstehen aus der Maßtabelle über `solidcraft-cli`. Die 3D-Ansicht nutzt mitgelieferte Netze und braucht SolidCraft deshalb nicht.
 - **Zeichnung:** A3-PDF mit Explosionsansicht, Stückliste, Positionsnummern und deutschem oder englischem Schriftfeld in etwa 6 s. Das Programm vergleicht die Stückliste von SolidCraft mit der eigenen und bricht bei einer Abweichung ab.
 - **Stückliste nach Bauteil gruppieren:** SolidCraft fasst sonst Rohre mit gleicher Artikelnummer zusammen, auch wenn ihre Längen verschieden sind.
-- **Offen für M5:** Lange Leitungen brauchen mehrere Blätter oder Ausschnitte. Bei der Probe mit 81 Teilen im Maßstab 1:50 überlappten sich die Positionsnummern; ihre Anordnung muss Überschneidungen auflösen.
+- **Lange Leitungen:** Bei der Probe mit 81 Teilen im Maßstab 1:50 überlappten sich die Positionsnummern. M5 verteilt lange Leitungen deshalb auf mehrere Blätter und löst Überschneidungen auf.
 - **Offene Maße:** Beim T-Stück sind beide Anschlagmaße (22 mm) angenommen. Die Schnittlängen aller Rohre am T-Stück sind bis zur Messung eines Musterteils unbestätigt.
 
 ## Ergebnis von M2
@@ -60,7 +60,7 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Fittings:** 90°-Winkel an jeder Ecke, T-Stück an jedem Abzweig, Nippel an Gewindeanschlüssen. Andere Teile setzt der Anwender in die Leitung.
 - **Platzhalter:** Maße und Anschlüsse der Geräte sind Annahmen und lassen sich ändern. Schnittlängen, die davon abhängen, gelten als unbestätigt.
 - **Annahme:** Das Gewinde eines Nippels ist ganz eingeschraubt. Mit Dichtung bleibt es in Wirklichkeit ein Stück weiter draußen; das steckt seit M4 in der Toleranzkette.
-- **Noch nicht enthalten:** Kollisionen zwischen Rohren (M7), 45°-Winkel und Schlauch (M6), Zeichnungen eigener Pläne (M5).
+- **Noch nicht enthalten:** Kollisionen zwischen Rohren (M7), 45°-Winkel und Schlauch (M6).
 
 ## Ergebnis von M4
 
@@ -70,6 +70,15 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 - **Annahmen:** Sägeschnitt 3 mm, Schnitt ±1 mm, Anschlag ±1 mm (unbestätigt ±5 mm), Klebespalt 1 mm, Gewinde 5 mm. Alle außer dem Wert für unbestätigte Maße sind im Programm änderbar. Je Klebung sind 12 ml Kleber und 8 ml Reiniger angesetzt.
 - **Gemessene Maße:** Sie gelten für alle Pläne auf diesem Rechner und stehen nicht in der Plandatei. Die mitgelieferten 3D-Modelle behalten die Shop-Maße, die Positionen und Schnittlängen folgen den gemessenen.
 - **Noch nicht enthalten:** Vorschläge für Verschraubungen oder Schlauch als Ausgleich, Rohrschellen nach Abstand (nur die gesetzten zählen), aktuelle Preise und Reststücke aus früheren Einkäufen.
+
+## Ergebnis von M5
+
+- **Zeichnungssatz:** Fünf Blätter zum Raum (Übersicht, Geräte, Rohre im Grundriss, von vorne und von rechts) und je Leitung mindestens eine Explosionszeichnung, alle in A3. Der Beispielraum ergibt 11 Blätter in etwa 20 s. Ein Plan mit Fehlern bekommt keine Zeichnungen.
+- **Bemaßung:** Abstände von der linken Wand, der vorderen Wand und vom Boden, bei Rohren bis zur Achse, gerundet auf ganze Millimeter. Die Schnittlängen stehen genauer in der Stückliste des Blatts.
+- **Lange Leitungen:** Bevor der Maßstab kleiner als 1:15 wird, beginnt ein neues Blatt. Ein einzelnes sehr langes Rohr darf kleiner dargestellt werden.
+- **Kanten an langen Rohren:** SolidCraft 0.75 sucht eine Kante mit etwa 0,1 % der Teilegröße als Toleranz. Ab rund 2,4 m Rohrlänge trifft ein Punkt deshalb Innen- und Außenkante; AnWa-Pipe rückt ihn nach außen.
+- **Vereinfachungen:** Geräte erscheinen als Quader oder Zylinder, die Wanddicke von 60 mm ist angenommen, Freiflächen fehlen.
+- **Noch nicht enthalten:** Schnitte und Einzelheiten. In dichten Plänen kann ein Text oder eine Hinweislinie auf den Raumblättern eine Linie kreuzen.
 
 ## Ablauf für den Anwender
 
@@ -228,10 +237,10 @@ Ergebnis: **erste Version zum Einkaufen und Bauen**
 
 Ergebnis: kompletter Zeichnungssatz
 
-- [ ] Zeichnungen eigener Pläne statt der Beispielleitung
-- [ ] Bauzeichnung mit Grundriss, Ansichten und Bemaßung
-- [ ] Explosionszeichnung über mehrere Blätter, Positionsnummern ohne Überschneidung
-- [ ] Export als STEP und `.sc`
+- [x] Zeichnungen eigener Pläne statt der Beispielleitung
+- [x] Bauzeichnung mit Grundriss, Ansichten und Bemaßung
+- [x] Explosionszeichnung über mehrere Blätter, Positionsnummern ohne Überschneidung
+- [x] Export als STEP und `.sc`
 
 ### M6 – Poolseite
 

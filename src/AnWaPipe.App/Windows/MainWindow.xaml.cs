@@ -11,7 +11,7 @@ using HelixToolkit.SharpDX;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Main window with the planning, the parts library and the example pipe run.</summary>
+/// <summary>Main window with the planning, the lists, the drawings and the parts library.</summary>
 public partial class MainWindow : ChromeWindow
 {
     private readonly ThemeService _themes;
@@ -25,29 +25,17 @@ public partial class MainWindow : ChromeWindow
 
         Planning.View.Start(_effects);
         Library.View.Start(_effects);
-        Example.View.Start(_effects);
         ApplyTheme(_themes.IsDark);
         _themes.EffectiveThemeChanged += OnEffectiveThemeChanged;
 
         Planning.Show(session);
         Purchase.Show(session);
+        Drawings.Show(session);
         ShowParts(library);
     }
 
     /// <summary>Shows the parts, also again after their dimensions have changed.</summary>
-    public void ShowParts(PartLibrary library)
-    {
-        Library.Show(library);
-        try
-        {
-            Example.Show(library);
-        }
-        catch (Exception exception) when (exception is KeyNotFoundException or IOException)
-        {
-            // The library page reports the missing or damaged part.
-            ExamplePage.IsEnabled = false;
-        }
-    }
+    public void ShowParts(PartLibrary library) => Library.Show(library);
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -60,7 +48,7 @@ public partial class MainWindow : ChromeWindow
     {
         Planning.Stop();
         Purchase.Stop();
-        Example.Stop();
+        Drawings.Stop();
         _themes.EffectiveThemeChanged -= OnEffectiveThemeChanged;
         _effects.Dispose();
         base.OnClosed(e);
@@ -72,7 +60,6 @@ public partial class MainWindow : ChromeWindow
     {
         Planning.ApplyTheme(dark);
         Library.View.ApplyTheme(dark);
-        Example.View.ApplyTheme(dark);
     }
 
     private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow { Owner = this }.ShowDialog();

@@ -10,10 +10,12 @@ namespace AnWaPipe.Core.SolidCraft;
 /// </summary>
 internal static class SheetTexts
 {
+    private const int LongestName = 34;
+
     internal static readonly IReadOnlyDictionary<string, string> CellLabels = new Dictionary<string, string>
     {
         ["title"] = "Title",
-        ["reference"] = "Drawing number",
+        ["reference"] = "Plan",
         ["document_type"] = "Document type",
         ["created_by"] = "Created by",
         ["approved_by"] = "Approved by",
@@ -52,15 +54,19 @@ internal static class SheetTexts
         return result;
     }
 
-    public static JsonObject TitleBlockValues(string title) => new()
+    public static JsonObject TitleBlockValues(string title, string plan, string type, string sheet, string remark) => new()
     {
-        ["title"] = title,
-        ["reference"] = "AnWa-Pipe",
-        ["document_type"] = L.T("Exploded view"),
+        ["title"] = Short(title),
+        ["reference"] = Short(plan),
+        ["document_type"] = type,
         ["material"] = "PVC-U",
+        ["sheet"] = sheet,
         ["date_of_issue"] = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        ["general_tolerances"] = L.T("Cut lengths: see parts list")
+        ["general_tolerances"] = remark
     };
+
+    /// <summary>A long name would run over its cell.</summary>
+    private static string Short(string text) => text.Length <= LongestName ? text : string.Concat(text.AsSpan(0, LongestName - 1), "…");
 
     private static JsonObject Column(string key, string heading, string align) => new()
     {

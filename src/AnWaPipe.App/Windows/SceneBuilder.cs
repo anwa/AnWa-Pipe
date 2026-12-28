@@ -16,7 +16,7 @@ using MeshGeometry3D = HelixToolkit.SharpDX.MeshGeometry3D;
 
 namespace AnWaPipe.Windows;
 
-/// <summary>Creates the content of the 3D views from parts and assemblies.</summary>
+/// <summary>Creates the content of the 3D views from parts and plans.</summary>
 internal static class SceneBuilder
 {
     // Black PVC-U, lightened so that the shape stays visible.
@@ -44,22 +44,6 @@ internal static class SceneBuilder
         (MeshGeometry3D mesh, Vec3 min, Vec3 max) = Load(part);
         Vec3 centre = (min + max) * 0.5;
         return new SceneContent([Element(mesh, part, new Placement(Vec3.Zero, Vec3.UnitX, Vec3.UnitZ))], ToPoint(centre), (max - centre).Length * 1.1);
-    }
-
-    public static SceneContent Create(PipeAssembly assembly)
-    {
-        IReadOnlyList<PlacedFitting> fittings = assembly.Fittings;
-        var minimum = new Vec3(fittings.Min(f => f.Placement.Origin.X), fittings.Min(f => f.Placement.Origin.Y), fittings.Min(f => f.Placement.Origin.Z));
-        var maximum = new Vec3(fittings.Max(f => f.Placement.Origin.X), fittings.Max(f => f.Placement.Origin.Y), fittings.Max(f => f.Placement.Origin.Z));
-        Vec3 centre = (minimum + maximum) * 0.5;
-        double radius = fittings.Max(f => (f.Placement.Origin - centre).Length + f.Fitting.Connections.Max(c => c.RimDiameter + c.RimDistance));
-        return new SceneContent(
-            [
-                .. fittings.Select(f => Element(Load(f.Fitting).Mesh, f.Fitting, f.Placement)),
-                .. assembly.Pipes.Select(p => Element(PipeMesh(p), p.Pipe, p.Placement))
-            ],
-            ToPoint(centre),
-            radius);
     }
 
     /// <summary>The room with its devices, pipes and fittings. The elements carry what a click on them selects.</summary>

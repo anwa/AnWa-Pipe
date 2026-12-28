@@ -20,6 +20,9 @@ public static class PlanParts
         return [.. library.Parts.Where(p => p.Id != Tee && p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
     }
 
+    /// <summary>False for a part that sits around a pipe.</summary>
+    public static bool IsAtPipeEnd(Part part) => part.Connections[0].Type != ConnectionType.Saddle;
+
     /// <summary>True for a part with a socket at both ends; the pipe is cut there. Other parts sit around the pipe.</summary>
     public static bool SplitsPipe(Part part) =>
         part.Connections.Any(c => c.Type == ConnectionType.Socket && c.Direction == Vec3.UnitX)

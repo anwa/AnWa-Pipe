@@ -14,7 +14,7 @@ pwsh tools/Build-Installer.ps1
 
 The script writes `dist\installer\AnWaPipe-Setup-X.Y.Z.msi` and its `.sha256` file. It does not overwrite an MSI of the same version without `-Force`.
 
-Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, which installs nothing, and start `AnWa-Pipe.exe --settings <folder>` from it. The window opens with the expected version, the library shows its parts the planning shows the example room, and the example page creates a drawing. Started by a hidden process while another window is active, as the setup does it, the window comes to the front.
+Smoke test: extract the MSI with `msiexec /a <msi> /qn TARGETDIR=<folder>`, which installs nothing, and start `AnWa-Pipe.exe --settings <folder>` from it. The window opens with the expected version, the library shows its parts, the planning shows the example room, and the page "Drawings" saves its drawings as PDF. Started by a hidden process while another window is active, as the setup does it, the window comes to the front.
 
 Then copy the MSI and its `.sha256` file into the git-ignored `dist\installer\` of the repository, compare the SHA-256 and remove the worktree.
 

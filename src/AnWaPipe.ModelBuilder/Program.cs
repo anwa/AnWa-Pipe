@@ -1,14 +1,16 @@
 using System.Diagnostics;
 
+using AnWaPipe.Core.Drawings;
 using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
-using AnWaPipe.Core.Planning;
+using AnWaPipe.Core.Purchasing;
+using AnWaPipe.Core.Rooms;
 using AnWaPipe.Core.SolidCraft;
 
 if (args is not ["models" or "drawing", _])
 {
     Console.Error.WriteLine("Usage: AnWaPipe.ModelBuilder models <folder>   writes the meshes of the library parts");
-    Console.Error.WriteLine("       AnWaPipe.ModelBuilder drawing <folder>  writes the drawing of the example pipe run in German and English");
+    Console.Error.WriteLine("       AnWaPipe.ModelBuilder drawing <folder>  writes the drawings of the example room in German and English");
     return 2;
 }
 
@@ -48,10 +50,13 @@ try
     }
     else
     {
-        foreach (string language in new[] { L.German, L.English })
+        foreach (string language in args[0] == "drawing" && Environment.GetEnvironmentVariable("ANWAPIPE_LANGUAGE") is { } only ? [only] : new[] { L.German, L.English })
         {
             L.SetLanguage(language);
-            await exporter.ExportAsync(ProofAssembly.Create(library), L.T("Example pipe run"), folder, $"example.{language}");
+            RoomPlan plan = PlanTemplates.Example();
+            var model = PlanModel.Create(plan, library);
+            var purchase = PurchasePlan.Create(plan, model, library, new CuttingSettings(), new PurchaseOptions());
+            await exporter.ExportAsync(DrawingSet.Create(plan, model, purchase.Pieces), Path.Combine(folder, $"example.{language}.pdf"), withModels: true);
         }
     }
 }
