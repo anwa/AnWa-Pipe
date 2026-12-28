@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using AnWaPipe.Core.Localization;
+using AnWaPipe.Core.Purchasing;
 
 namespace AnWaPipe.Core.Settings;
 
@@ -13,7 +14,9 @@ public enum ThemeChoice
 }
 
 /// <summary>Preferences of the user.</summary>
-public sealed record AppSettings(string Language = L.German, ThemeChoice Theme = ThemeChoice.System);
+/// <param name="Cutting">Assumptions about sawing and gluing; null for the defaults.</param>
+/// <param name="Purchase">What the shopping list includes; null for the defaults.</param>
+public sealed record AppSettings(string Language = L.German, ThemeChoice Theme = ThemeChoice.System, CuttingSettings? Cutting = null, PurchaseOptions? Purchase = null);
 
 /// <summary>Keeps the preferences in a JSON file in the application data folder of the user.</summary>
 public sealed class SettingsStore(string folder)
@@ -35,7 +38,8 @@ public sealed class SettingsStore(string folder)
         try
         {
             AppSettings? settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), s_options);
-            return settings is { Language: L.German or L.English } ? settings : new AppSettings();
+            return settings is not { Language: L.German or L.English } ? new AppSettings()
+                : settings.Cutting is { IsValid: false } ? settings with { Cutting = null } : settings;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {

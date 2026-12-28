@@ -77,7 +77,8 @@ public sealed record LocalText(string De, string En)
 
 /// <summary>What the shop sells: a part has several articles when it comes in different lengths or sizes.</summary>
 /// <param name="Price">Gross price of one piece in euros.</param>
-public sealed record Article(string Number, decimal Price, double? LengthMm = null, double? VolumeMl = null, int MinimumOrder = 1);
+/// <param name="UsableLengthMm">What can be cut from a pipe for certain: without its length tolerance and a widened end.</param>
+public sealed record Article(string Number, decimal Price, double? LengthMm = null, double? VolumeMl = null, int MinimumOrder = 1, double? UsableLengthMm = null);
 
 /// <summary>One part as it is stored in the data files.</summary>
 public sealed record PartData(

@@ -1,0 +1,155 @@
+using AnWaPipe.Core.Localization;
+using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Purchasing;
+using AnWaPipe.Core.Rooms;
+
+namespace AnWaPipe.Core.Reports;
+
+/// <summary>Turns the cutting and purchasing of a plan into tables.</summary>
+public static class PlanReport
+{
+    private static readonly string[] s_axes = ["X", "Y", "Z"];
+
+    public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase) =>
+        new(plan.Name, Notes(model, purchase), [Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase)]);
+
+    private static List<string> Notes(PlanModel model, PurchasePlan purchase)
+    {
+        List<string> notes = [];
+        if (model.Problems.Any(p => p.IsError))
+        {
+            notes.Add(L.T("The plan has errors, so the lists are not complete. Solve the problems in the planning first."));
+        }
+
+        int unconfirmed = model.Pipes.Count(p => !p.IsConfirmed);
+        if (unconfirmed > 0)
+        {
+            notes.Add(L.F($"{unconfirmed} of {model.Pipes.Count} lengths depend on dimensions that are not confirmed. Measure the parts before you cut these pipes."));
+        }
+
+        if (purchase.Pieces.Any(p => p.IsCutToFit))
+        {
+            notes.Add(L.T("Cut the pieces to measure on site last, after the rest of the pipe run is in place."));
+        }
+
+        if (!purchase.Cutting.IsProven)
+        {
+            notes.Add(L.T("The distribution over the pipes is good, but the search was stopped before all possibilities were checked."));
+        }
+
+        foreach (Part part in purchase.Rows.Select(r => r.Part).DistinctBy(p => (p.Supplier, p.PriceDate)))
+        {
+            notes.Add(L.F($"Gross prices of {part.Supplier}, {part.PriceDate.ToString("d", L.Culture)}, without shipping"));
+        }
+
+        return notes;
+    }
+
+    private static ReportTable Shopping(PurchasePlan purchase) => new(
+        L.T("Shopping list"),
+        [
+            new(L.T("Quantity"), ColumnKind.Integer, 6),
+            new(L.T("Part"), ColumnKind.Text, 26),
+            new(L.T("Article number"), ColumnKind.Text, 15),
+            new(L.T("Supplier"), ColumnKind.Text, 10),
+            new(L.T("Price"), ColumnKind.Money, 8),
+            new(L.T("Total"), ColumnKind.Money, 9),
+            new(L.T("Link"), ColumnKind.Link, 32)
+        ],
+        [
+            .. purchase.Rows.OrderBy(r => r.Part.Supplier, StringComparer.CurrentCulture).Select(r => new ReportRow(
+                [r.Quantity, Name(r.Part, r.Article), r.Article.Number, r.Part.Supplier, r.Article.Price, r.Total, r.Part.Data.Url]))
+        ],
+        [null, L.T("Total"), null, null, null, purchase.Total, null]);
+
+    private static ReportTable Cuts(RoomPlan plan, PlanModel model, PurchasePlan purchase) => new(
+        L.T("Cutting list"),
+        [
+            new(L.T("No."), ColumnKind.Integer, 5),
+            new(L.T("Length in mm"), ColumnKind.Length, 9),
+            new(L.T("From pipe"), ColumnKind.Integer, 7),
+            new(L.T("Pipe run"), ColumnKind.Text, 13),
+            new(L.T("Section"), ColumnKind.Integer, 8),
+            new(L.T("From"), ColumnKind.Text, 19),
+            new(L.T("To"), ColumnKind.Text, 19),
+            new(L.T("Note"), ColumnKind.Text, 26)
+        ],
+        [
+            .. purchase.Pieces.Select(piece =>
+            {
+                PlannedPipe pipe = model.Pipes[piece.Pipe];
+                PipeRoute route = plan.FindRoute(pipe.Route)!;
+                List<string> notes = [];
+                if (piece.IsCutToFit)
+                {
+                    notes.Add(L.F($"measure on site, {Math.Floor(piece.Length - piece.Range)} to {Math.Ceiling(piece.Length + piece.Range)} mm"));
+                }
+
+                if (!pipe.IsConfirmed)
+                {
+                    notes.Add(L.T("not confirmed"));
+                }
+
+                return new ReportRow(
+                    [
+                        piece.Number, Rounded(piece.Length), piece.StockPipe, route.Name, pipe.Section + 1,
+                        End(plan, model, pipe.Pipe.StartFitting, route.Start), End(plan, model, pipe.Pipe.EndFitting, route.End),
+                        string.Join("; ", notes)
+                    ],
+                    piece.Pipe,
+                    !pipe.IsConfirmed);
+            })
+        ]);
+
+    private static ReportTable StockPipes(PurchasePlan purchase) => new(
+        L.T("Pipe distribution"),
+        [
+            new(L.T("Pipe"), ColumnKind.Integer, 6),
+            new(L.T("Article number"), ColumnKind.Text, 17),
+            new(L.T("Length in mm"), ColumnKind.Length, 10),
+            new(L.T("Pieces (number: length)"), ColumnKind.Text, 55),
+            new(L.T("Rest in mm"), ColumnKind.Length, 10)
+        ],
+        [
+            .. purchase.Cutting.Pipes.Select((pipe, i) => new ReportRow(
+                [
+                    i + 1, pipe.Article.Number, pipe.Article.LengthMm,
+                    pipe.Pieces.Count == 0 ? L.T("only for the minimum order") : string.Join("  |  ", pipe.Pieces.Select(p => Piece(purchase.Pieces[p]))),
+                    Math.Floor(pipe.Rest)
+                ]))
+        ]);
+
+    private static ReportTable Deviations(RoomPlan plan, PurchasePlan purchase) => new(
+        L.T("Deviations"),
+        [
+            new(L.T("Pipe run"), ColumnKind.Text, 24),
+            new(L.T("Direction"), ColumnKind.Text, 10),
+            new(L.T("Pieces"), ColumnKind.Text, 24),
+            new(L.T("Expected ± mm"), ColumnKind.Length, 14),
+            new(L.T("At most ± mm"), ColumnKind.Length, 14),
+            new(L.T("Measure on site"), ColumnKind.Text, 14)
+        ],
+        [
+            .. purchase.Chains.Select(chain => new ReportRow(
+                [
+                    plan.FindRoute(chain.Route)!.Name, s_axes[chain.Axis], string.Join(", ", chain.Pipes.Select(p => p + 1)),
+                    Rounded(chain.Typical), Rounded(chain.Worst), chain.FitPipe is int fit ? L.F($"No. {fit + 1}") : string.Empty
+                ],
+                chain.FitPipe))
+        ]);
+
+    private static double Rounded(double length) => Math.Round(length, 1, MidpointRounding.AwayFromZero);
+
+    /// <summary>The number and the length to mark on the stock pipe; a piece to measure on site gets its longest length.</summary>
+    private static string Piece(CutPiece piece) => piece.IsCutToFit
+        ? L.F($"{piece.Number}: up to {Math.Ceiling(piece.StockLength)}")
+        : $"{piece.Number}: {Rounded(piece.Length).ToString("0.#", L.Culture)}";
+
+    private static string End(RoomPlan plan, PlanModel model, int fitting, RouteEnd end) =>
+        fitting >= 0 ? model.Fittings[fitting].Fitting.Fitting.Name
+            : end is PortEnd port && plan.FindDevice(port.Device) is { } device ? $"{device.Name}, {device.Ports[port.Port].Name}" : string.Empty;
+
+    private static string Name(Part part, Article article) =>
+        article.LengthMm is double length ? $"{part.Name}, {(length / 1000).ToString("0.##", L.Culture)} m"
+            : article.VolumeMl is double volume ? $"{part.Name}, {volume.ToString("0", L.Culture)} ml" : part.Name;
+}

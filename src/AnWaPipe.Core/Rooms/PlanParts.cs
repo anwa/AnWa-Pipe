@@ -8,6 +8,7 @@ public static class PlanParts
 {
     public const string Pipe = "AS0050.P10";
     public const string Elbow = "AS0403.000.050";
+    public const string Coupling = "AS0101.000.050";
     public const string Tee = "AS0502.000.050";
     public const string Adapter112 = "AS0302.050.050";
     public const string Adapter2 = "AS0302.050.063";

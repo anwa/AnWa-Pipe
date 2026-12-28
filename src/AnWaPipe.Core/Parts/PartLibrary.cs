@@ -88,15 +88,61 @@ public sealed class PartLibrary
         }
     }
 
-    private static Part Read(JsonElement element, RawFile file)
+    /// <summary>
+    /// The library with the measured dimensions of the user instead of those of the shop. A measurement that does not fit
+    /// its part is reported and the part keeps its dimensions.
+    /// </summary>
+    public PartLibrary With(Measurements measurements)
     {
-        PartData data = element.Deserialize<PartData>(s_options) ?? throw new PartDataException("The entry is empty.");
+        var problems = new List<PartProblem>(Problems);
+        Part[] parts = [.. Parts.Select(p =>
+        {
+            if (!measurements.Parts.TryGetValue(p.Id, out IReadOnlyDictionary<string, double>? measured) || measured.Count == 0)
+            {
+                return p;
+            }
+
+            try
+            {
+                return Measure(p, measured);
+            }
+            catch (PartDataException exception)
+            {
+                problems.Add(new PartProblem(MeasurementStore.FileName, p.Id, exception.Message));
+                return p;
+            }
+        })];
+        return new PartLibrary(parts, problems);
+    }
+
+    /// <exception cref="PartDataException">The measured dimensions do not fit together.</exception>
+    public static Part Measure(Part part, IReadOnlyDictionary<string, double> measured)
+    {
+        var dimensions = new Dictionary<string, Dimension>(part.Dimensions);
+        foreach ((string name, double value) in measured)
+        {
+            if (!dimensions.ContainsKey(name))
+            {
+                throw new PartDataException($"The dimension \"{name}\" is unknown.");
+            }
+
+            dimensions[name] = new Dimension(value, DimensionSource.Measured);
+        }
+
+        return Create(part.Data with { Dimensions = dimensions }, part.Supplier, part.PriceDate);
+    }
+
+    private static Part Read(JsonElement element, RawFile file) =>
+        Create(element.Deserialize<PartData>(s_options) ?? throw new PartDataException("The entry is empty."), file.Supplier, file.PriceDate);
+
+    private static Part Create(PartData data, string supplier, DateOnly priceDate)
+    {
         if (string.IsNullOrWhiteSpace(data.Id) || string.IsNullOrWhiteSpace(data.Name.De) || string.IsNullOrWhiteSpace(data.Name.En))
         {
             throw new PartDataException("The id or a name is empty.");
         }
 
-        if (data.Articles.Count == 0 || data.Articles.Any(a => string.IsNullOrWhiteSpace(a.Number) || a.Price <= 0 || a.MinimumOrder < 1 || a.LengthMm <= 0 || a.VolumeMl <= 0))
+        if (data.Articles.Count == 0 || data.Articles.Any(a => string.IsNullOrWhiteSpace(a.Number) || a.Price <= 0 || a.MinimumOrder < 1 || a.LengthMm <= 0 || a.VolumeMl <= 0 || a.UsableLengthMm <= 0 || a.UsableLengthMm > a.LengthMm))
         {
             throw new PartDataException("An article is missing or has an invalid price or size.");
         }
@@ -119,7 +165,7 @@ public sealed class PartLibrary
             }
         }
 
-        var part = new Part(data, file.Supplier, file.PriceDate);
+        var part = new Part(data, supplier, priceDate);
         if (OpeningsOverlap(part) || part.Model.OfType<Round>().Any(r => r.Length <= 0 || r.Diameter <= 0 || r.EndDiameter <= 0))
         {
             throw new PartDataException("The dimensions contradict each other.");

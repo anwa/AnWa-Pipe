@@ -29,7 +29,7 @@ public partial class SettingsWindow : ChromeWindow
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
-        var settings = new AppSettings((string)LanguageBox.SelectedValue, (ThemeChoice)ThemeBox.SelectedValue);
+        AppSettings settings = ((App)Application.Current).Settings with { Language = (string)LanguageBox.SelectedValue, Theme = (ThemeChoice)ThemeBox.SelectedValue };
 
         // Closed first: a new language replaces the main window that owns this dialog.
         Close();

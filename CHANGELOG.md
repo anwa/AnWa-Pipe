@@ -2,6 +2,25 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.4.0 (2026-12-28)
+
+First version for buying and building. It completes cutting and purchasing (milestone M4) that was introduced with v0.3.2:
+
+- A shopping list with prices and shop links, a cutting list with the place of every piece, and the distribution over the pipe lengths of the shop at the lowest price, as PDF, Excel file or CSV.
+- The possible deviation of every pipe run, with marks on the pieces to measure on site before they are cut.
+- Measured dimensions of the own parts replace the values of the shop.
+- Known limits: only 50 mm pipes and 90° elbows, no check for collisions between pipes, no drawings of your own plans. Prices are those of 2026-12-28. The assumptions about sawing, gluing and unconfirmed dimensions have not been tested with real parts; measure samples before cutting pipes.
+
+## v0.3.2 (2026-12-28)
+
+Preview of cutting and purchasing (milestone M4):
+
+- New: The page "Cutting and shopping" shows a shopping list with prices, article numbers and shop links, a cutting list with the place of every piece, and the distribution of the pieces over 1 m, 2 m and 5 m pipes at the lowest price, including saw cuts and minimum orders.
+- New: For every pipe run the possible deviation is calculated, and the pieces that should be measured on site before they are cut are marked. The assumptions about sawing and gluing can be changed.
+- New: The lists can be saved as PDF and Excel file, a single table also as CSV.
+- New: Measured dimensions of the own parts can be entered in the parts library. They replace the values of the shop in all calculations.
+- New: Pipes that are longer than the pipes of the shop are joined with couplings.
+
 ## v0.3.1 (2026-12-28)
 
 - New: Two real devices, the pump Speck BADU Magic II 6 with the dimensions of its data sheet and the OKU Bali filter 400 with its 6-way valve. The example room uses them. The height of the filter tank is estimated, so the filter stays marked as not confirmed.

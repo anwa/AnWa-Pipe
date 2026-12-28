@@ -163,6 +163,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Button x:Name="MeasureButton" Click="OnMeasure" Style="{StaticResource MaterialDesignOutlinedButton}" Margin="0,12,0,0" Content="{w:Text 'Enter measured dimensions'}" />
           </StackPanel>
         </materialDesign:Card>
       </StackPanel>

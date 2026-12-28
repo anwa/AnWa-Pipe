@@ -142,7 +142,7 @@ Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung
 | Klemmfittings | Die Einstecktiefe des Schlauchs ist nicht bemaßt; 65 mm sind aus den Proportionen der Zeichnung geschätzt. |
 | Elektrodenhalter AK0310 | Unklar ist, ob die drei 1/2"-Anschlüsse Innen- oder Außengewinde haben; angenommen ist Innengewinde. Die Muffentiefe von 31 mm ist geschätzt. Die Anschlüsse sitzen nicht mittig. |
 | Anbohrschelle, Bypass-Einheit | Keine Außenmaße. |
-| Rohr 5 m mit Muffe | Muffentiefe und nutzbare Länge. |
+| Rohr 5 m mit Muffe | Muffentiefe und nutzbare Länge. Der Zuschnitt rechnet mit 4890 mm: 5 m minus 1 % Toleranz und 60 mm angenommene Muffe. Beim 1-m-Rohr sind es 990 mm, beim 2-m-Rohr 1990 mm (nur die Toleranz). |
 
 Die Anbohrschellen PU0001 waren am 28.12.2026 nicht lieferbar („Wann lieferbar?“).
 

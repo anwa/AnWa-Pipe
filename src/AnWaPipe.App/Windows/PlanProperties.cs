@@ -491,10 +491,10 @@ public sealed class PlanProperties : StackPanel
     /// <summary>A length in millimetres that has to be positive.</summary>
     private static TextBox SizeField(string id, string label, double value, Action<double> set) => NumberField(id, label, value, set, 1);
 
-    private static TextBox NumberField(string id, string label, double? value, Action<double> set, double minimum = -100_000) => Field(id, label, value is double known ? Number(known) : string.Empty, text =>
+    internal static TextBox NumberField(string id, string label, double? value, Action<double> set, double minimum = -100_000, double maximum = 100_000) => Field(id, label, value is double known ? Number(known) : string.Empty, text =>
     {
         if (!double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
-            || number < minimum || number > 100_000)
+            || number < minimum || number > maximum)
         {
             return false;
         }

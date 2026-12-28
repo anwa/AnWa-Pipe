@@ -1,0 +1,80 @@
+<UserControl x:Class="AnWaPipe.Windows.PurchaseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:aw="https://anwa-soft.de/design/wpf"
+             xmlns:w="clr-namespace:AnWaPipe.Windows"
+             IsVisibleChanged="OnVisibleChanged">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="320" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="24,16,16,16">
+        <materialDesign:Card Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock x:Name="PlanName" Style="{StaticResource AnWaSoft.Text.CardTitle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="TotalText" Style="{StaticResource AnWaSoft.Text.Headline}" Margin="0,8,0,0" AutomationProperties.AutomationId="total" />
+            <TextBlock Text="{w:Text 'Without devices and shipping'}" Style="{StaticResource AnWaSoft.Text.Muted}" />
+            <TextBlock x:Name="PipeText" TextWrapping="Wrap" Margin="0,8,0,0" />
+          </StackPanel>
+        </materialDesign:Card>
+
+        <Button Click="OnSavePdf" Style="{StaticResource MaterialDesignRaisedButton}" Content="{w:Text 'Save as PDF'}" />
+        <Button Click="OnSaveExcel" Style="{StaticResource MaterialDesignOutlinedButton}" Content="{w:Text 'Save as Excel file'}" Margin="0,8,0,0" />
+        <Button Click="OnSaveCsv" Style="{StaticResource MaterialDesignOutlinedButton}" Content="{w:Text 'Save this table as CSV'}" Margin="0,8,0,0" />
+
+        <TextBlock Text="{w:Text 'Shopping list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,4" />
+        <CheckBox x:Name="Glue" Click="OnOption" Content="{w:Text 'Cement and cleaner'}" Margin="0,4" />
+        <CheckBox x:Name="Spares" Click="OnOption" Content="{w:Text 'One spare of every fitting'}" Margin="0,4" />
+
+        <TextBlock Text="{w:Text 'Cutting list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,0" />
+        <StackPanel x:Name="Assumptions" />
+        <TextBlock Text="{w:Text 'These values are assumptions. Test cuts with your saw make them better.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <DockPanel Grid.Column="1" Margin="8,16,24,16">
+      <Border x:Name="NoteBanner" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Neutral" Margin="0,0,0,8">
+        <TextBlock x:Name="NoteText" TextWrapping="Wrap" />
+      </Border>
+      <ListBox x:Name="Tables" DockPanel.Dock="Top" Style="{StaticResource MaterialDesignChoiceChipListBox}" DisplayMemberPath="Title" SelectionChanged="OnTableSelected" AutomationProperties.Name="{w:Text 'View'}">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignChoiceChipListBoxItem}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+          </Style>
+        </ListBox.ItemContainerStyle>
+      </ListBox>
+      <TextBlock x:Name="RowHint" DockPanel.Dock="Bottom" Text="{w:Text 'Click a piece to select it in the planning.'}" Style="{StaticResource AnWaSoft.Text.Muted}" Margin="0,8,0,0" />
+      <DataGrid x:Name="Grid"
+                AutoGenerateColumns="False"
+                IsReadOnly="True"
+                CanUserAddRows="False"
+                CanUserSortColumns="False"
+                HeadersVisibility="Column"
+                SelectionMode="Single"
+                SelectionChanged="OnRowSelected"
+                Hyperlink.Click="OnLink">
+        <DataGrid.Resources>
+          <Style TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="{DynamicResource AnWaSoft.Brush.Primary}" />
+          </Style>
+        </DataGrid.Resources>
+        <DataGrid.RowStyle>
+          <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                <Setter Property="FontWeight" Value="Bold" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AnWaSoft.Brush.Status.Warning}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </DataGrid.RowStyle>
+      </DataGrid>
+    </DockPanel>
+  </Grid>
+</UserControl>

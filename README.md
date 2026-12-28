@@ -6,9 +6,11 @@ AnWa-Pipe is a Windows desktop tool in development for designing the PVC-U pipew
 
 ## Status
 
-Planning of the technical room (milestone M3). A room with doors and placeholder devices is planned in 3D and in views from above, the front and the right. Pipe runs between connections get a proposed course that can be moved with the mouse; elbows, tees and thread adapters are placed automatically, and every pipe shows its cut length. The parts library contains 26 parts in 3D with article numbers, prices, shop links and dimensions, and marks dimensions that are not confirmed.
+Planning, cutting and purchasing (milestone M4). A room with doors and placeholder devices is planned in 3D and in views from above, the front and the right. Pipe runs between connections get a proposed course that can be moved with the mouse; elbows, tees and thread adapters are placed automatically, and every pipe shows its cut length. The parts library contains 26 parts in 3D with article numbers, prices, shop links and dimensions, and marks dimensions that are not confirmed.
 
-Not included yet: a priced bill of materials, a cutting list and drawings of your own plans. Only 50 mm pipes are planned. Dimensions of devices are assumptions until they are replaced, so do not cut pipes with the calculated lengths before you have measured samples.
+The page for cutting and shopping lists every piece with its length and place, distributes the pieces over the available pipe lengths at the lowest price, marks pieces to measure on site, and creates a priced shopping list as PDF, Excel or CSV. Measured dimensions of your own parts replace the values of the shop.
+
+Not included yet: drawings of your own plans, hoses and 45° elbows. Only 50 mm pipes are planned. Dimensions of devices and some parts are assumptions, so do not cut pipes that are marked as not confirmed before you have measured samples.
 
 ## Installation
 
