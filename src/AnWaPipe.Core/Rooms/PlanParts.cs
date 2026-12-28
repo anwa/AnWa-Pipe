@@ -15,6 +15,7 @@ public static class PlanParts
     public const string Adapter112 = "AS0302.050.050";
     public const string Adapter2 = "AS0302.050.063";
     public const string FemaleAdapter112 = "AS0102.050.050";
+    public const string Cap = "AS0815.000.050";
     public const string BallValve = "AK0950.000.050";
     public const string ElectrodeHolder = "AK0310.000.050";
     public const string ElectrodeSaddle = "PU0001.050.012";
@@ -26,8 +27,19 @@ public static class PlanParts
     public static IReadOnlyList<Part> Insertable(PartLibrary library)
     {
         double diameter = library.Standard(Pipe)["pipeDiameter"];
-        return [.. library.Parts.Where(p => p.Data.Kind != PartKind.Tee && p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
+        return [.. library.Parts.Where(p => p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
     }
+
+    /// <summary>The part between a connection of a device and the pipe, or null for a socket and when the library has none.</summary>
+    public static Part? AdapterFor(PartLibrary library, PortType type) => type switch
+    {
+        PortType.Socket => null,
+        PortType.Spigot => library.Standard(Coupling),
+        PortType.Thread112 => library.Standard(Adapter112),
+        PortType.Thread2 => library.Standard(Adapter2),
+        PortType.MaleThread112 => library.Standard(FemaleAdapter112),
+        _ => library.Parts.FirstOrDefault(p => p.Data is { Kind: PartKind.FemaleAdapter, Thread: "2\"" } && p["pipeDiameter"] == library.Standard(Pipe)["pipeDiameter"])
+    };
 
     /// <summary>False for a part that sits around a pipe.</summary>
     public static bool IsAtPipeEnd(Part part) => part.Connections[0].Type != ConnectionType.Saddle;

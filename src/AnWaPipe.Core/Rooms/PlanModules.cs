@@ -260,7 +260,7 @@ public static class PlanModules
             {
                 RoomPlan candidate = PlanEditor.AddPart(plan, route, new InlinePart(part, section, coordinate, turns, IsClosed: isClosed));
                 PlanModel model = PlanModel.Create(candidate, library);
-                if (model.Problems.Count(p => p.IsError) > errors || model.Problems.Any(p => p.Route == route && p.Section == section))
+                if (model.Problems.Count(p => p.IsError) > errors || model.Problems.Any(p => p.Route == route && p.Section == section && !hints.Contains(p)))
                 {
                     // Turning the part does not make it shorter.
                     break;

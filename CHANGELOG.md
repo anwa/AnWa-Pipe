@@ -2,6 +2,26 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.3.0 (2026-12-28)
+
+Building pipe runs by hand, part by part. It completes milestone M12 that was introduced with v1.2.1:
+
+- A click on a green connection lists only the parts that fit to it, and the pipe run grows at its free end.
+- Every pipe and fitting can be selected, changed and removed one by one. Connections in one line are joined by a pipe of the right length.
+- Claude can build and change pipe runs in the same way.
+- Known limits: Parts are turned in steps of 90°, and a pipe only runs diagonally between two 45° elbows. As before, dimensions of the shop are not binding; measure samples before cutting pipes. Plans with open ends cannot be opened with older versions. The setup is not signed, so Windows shows an unknown publisher.
+
+## v1.2.1 (2026-12-28)
+
+Preview of building by hand (milestone M12):
+
+- New: A click on a green connection lists the parts that fit to it. Pipe runs are built part by part, with open ends and open branches that are reported as problems until they are connected or closed.
+- New: A new pipe is 50 cm long. Its length can be changed while the run has an open end, and adjusts itself when two connections in one line are joined.
+- New: A click on a pipe or fitting selects this one part. It can be moved, exchanged for a part with the same connections, or removed.
+- Changed: Every part can be deleted, also elbows, tees, adapters and pipes. Pipes in one line are joined, others get an open end. Only couplings between two stock pipes still follow from the length.
+- New for Claude: The tools `attach_part`, `list_pieces`, `remove_pieces`, `update_part` and `set_pipe_length`; `connect` also joins open ends.
+- Plans with open ends cannot be opened with older versions.
+
 ## v1.2.0 (2026-12-28)
 
 A library with devices and parts that you can extend from data sheets. It completes milestone M11 that was introduced with v1.1.1:

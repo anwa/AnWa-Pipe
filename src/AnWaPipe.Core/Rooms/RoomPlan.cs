@@ -286,6 +286,7 @@ public sealed record Device(
 /// <summary>Where a pipe run begins or ends.</summary>
 [JsonDerivedType(typeof(PortEnd), "port")]
 [JsonDerivedType(typeof(BranchEnd), "branch")]
+[JsonDerivedType(typeof(OpenEnd), "open")]
 public abstract record RouteEnd;
 
 public sealed record PortEnd(int Device, int Port) : RouteEnd;
@@ -295,12 +296,53 @@ public sealed record PortEnd(int Device, int Port) : RouteEnd;
 /// <param name="Direction">Direction of the branch.</param>
 public sealed record BranchEnd(int Route, int Section, double Coordinate, Vec3 Direction) : RouteEnd;
 
+public enum OpenEndKind
+{
+    /// <summary>The run ends with a pipe that is cut at the point.</summary>
+    Pipe,
+
+    /// <summary>The run ends with a fitting; the point is the rim of its free socket.</summary>
+    Fitting,
+
+    /// <summary>The run ends with a pipe that is closed by a cap; the point is the end of the pipe.</summary>
+    Cap
+}
+
+/// <summary>An end that is not connected to anything.</summary>
+/// <param name="Direction">Direction from the end into the pipe run.</param>
+public sealed record OpenEnd(Vec3 Point, Vec3 Direction, OpenEndKind Kind = OpenEndKind.Pipe) : RouteEnd;
+
 /// <summary>A part in a straight section, for example a ball valve.</summary>
 /// <param name="Coordinate">Position of its centre: the world coordinate along the axis of the section.</param>
 /// <param name="Turns">Quarter turns around the pipe.</param>
 /// <param name="Reversed">True when the part looks against the direction of the pipe run.</param>
 /// <param name="IsClosed">True for a valve that is closed in normal operation.</param>
-public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false, bool IsClosed = false);
+/// <remarks>A tee among these parts has a branch that is not connected yet; with a pipe it becomes a <see cref="BranchEnd"/>.</remarks>
+public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false, bool IsClosed = false)
+{
+    /// <summary>The Z axis of a part in a pipe: upwards for a horizontal pipe, to the front for a vertical one.</summary>
+    /// <param name="x">Direction in which the part looks along the pipe.</param>
+    public static Vec3 Up(Vec3 x, int turns)
+    {
+        Vec3 up = x.MainAxis() == 2 ? -Vec3.UnitY : Vec3.UnitZ;
+        for (int i = 0; i < ((turns % 4) + 4) % 4; i++)
+        {
+            up = x.Cross(up);
+        }
+
+        return up;
+    }
+
+    /// <summary>The quarter turns that bring the Z axis of a part into a direction across the pipe.</summary>
+    public static int TurnsTo(Vec3 x, Vec3 up) => Enumerable.Range(0, 4).MaxBy(turns => Up(x, turns).Dot(up));
+
+    /// <summary>The Z axis of this part in its pipe run; for a tee the direction of its branch.</summary>
+    public Vec3 UpIn(PipeRoute route)
+    {
+        Vec3 direction = route.Direction(Section);
+        return Up(Reversed ? -direction : direction, Turns);
+    }
+}
 
 /// <summary>Two 45° elbows with a diagonal pipe between them, in place of a 90° elbow.</summary>
 /// <param name="Corner">Index of the corner in the points of the pipe run.</param>
@@ -344,6 +386,10 @@ public sealed record PipeRoute(
     }
 
     public double Length(int section) => (Points[section + 1] - Points[section]).Length;
+
+    /// <summary>True when one of its ends is not connected.</summary>
+    [JsonIgnore]
+    public bool HasOpenEnd => Start is OpenEnd || End is OpenEnd;
 
     /// <summary>The way that the run really takes, with diagonals and bends as short lines, and the section of each line.</summary>
     public IEnumerable<(Vec3 From, Vec3 To, int Section)> Course() => PipeCourse.Lines(this);
@@ -404,6 +450,7 @@ public sealed record RoomPlan(
             (device.PortPoint(port.Port), device.PortDirection(port.Port)),
         BranchEnd branch when FindRoute(branch.Route) is { } host && branch.Section >= 0 && branch.Section < host.SectionCount =>
             (host.PointAt(branch.Section, branch.Coordinate), branch.Direction),
+        OpenEnd open => (open.Point, open.Direction),
         _ => null
     };
 }

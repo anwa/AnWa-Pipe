@@ -209,6 +209,7 @@ public sealed class PurchasePlan
     /// </summary>
     private static (int Pipe, int Hose) CountJoints(RoomPlan plan, PlanModel model) =>
         ((model.Pipes.Count(p => !p.Pipe.IsHose) * 2)
+            - plan.Routes.Where(r => r.Hose is null).SelectMany(r => new[] { r.Start, r.End }).Count(e => e is OpenEnd { Kind: OpenEndKind.Pipe })
             + plan.Routes.SelectMany(r => new[] { r.Start, r.End }).OfType<PortEnd>().Count(e => plan.FindDevice(e.Device)?.Ports.ElementAtOrDefault(e.Port)?.Type == PortType.Spigot),
         model.Pipes.Where(p => p.Pipe.IsHose).SelectMany(p => new[] { p.Pipe.StartFitting, p.Pipe.EndFitting })
             .Count(f => f < 0 || model.Fittings[f].Fitting.Fitting.Data.Kind is not (PartKind.ClampSpigot or PartKind.ClampThread)));

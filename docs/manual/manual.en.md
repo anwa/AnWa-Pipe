@@ -41,9 +41,9 @@ The upper view shows the plan in 3D: the right mouse button turns it, the wheel 
 |---|---|
 | Ctrl+O, Ctrl+S | Open, save |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| Del | Delete the selection, or remove the chosen parts of the parts list |
+| Del | Remove the chosen parts, pipe run or device |
 | Enter | Accept the preview of a pipe run |
-| Esc | Cancel a connection that you have started, or a preview |
+| Esc | Stop building, cancel a connection that you have started, or a preview |
 | F1 | This manual |
 
 ## Room and pool
@@ -87,12 +87,25 @@ Click a green connection and then a second one. You see a preview, and up to six
 - **Insert a part:** Ball valve, union, check valve, electrode holder, saddle and other parts go into a straight section.
 - **Modules for the whole pipe run:** electrode holder with dosing point, connection of all free inlets, or of all free skimmers and drains.
 
+### Building by hand
+
+![Attaching parts to a connection](images/build.en.png)
+
+Click a green connection. On the right, **Attach a part** lists only the parts that fit to it, elbows and tees with their direction. After each part the plan continues at its free end until you click **Stop here**. Open ends and open branches stay green and are in the list of problems until you connect them or close them with a cap.
+
+- **Length of a pipe:** A new pipe is 50 cm long. As long as the pipe run has an open end, **Cut length in mm** changes each of its pipes. Otherwise the length follows from the connections.
+- **Connect:** Click an open end and then a second connection. If both are in one line, they become one pipe with the length that fits. Otherwise the program proposes courses with elbows.
+- **Change a part:** Click it in the 3D view or in the drawing. On the right you move it as long as the pipes beside it leave room, or choose a part with the same connections under **Exchange for another part**.
+- **Delete a part:** Del or **Remove this part**. Pipes in one line become one pipe, all others get an open end. Choose a whole pipe run in the list on the left.
+
+Parts are turned in steps of 90°. A pipe only runs diagonally between two 45° elbows.
+
 ### Parts list
 
 The parts list on the right shows every cut length. That is the length to saw: the part inside the sockets is included.
 
 - **Select:** Choose several parts with Ctrl or Shift. They are highlighted in the 3D view and in the drawing. The arrow in front of equal parts shows them one by one.
-- **Delete:** Del removes parts that you have inserted, for example a ball valve. The pipes before and after it become one pipe. Elbows, tees and adapters follow from the course of the pipe run and cannot be removed one by one.
+- **Delete:** Del removes the chosen parts. Only couplings between two stock pipes stay, because they follow from the length of the stock pipes.
 - **Consumable** marks glue and cleaner, because they are not installed.
 
 ## Lay pipes automatically

@@ -10,6 +10,7 @@ using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Rooms;
 
 using MaterialDesignThemes.Wpf;
@@ -27,7 +28,7 @@ public sealed class PlanProperties : StackPanel
     private PlanSession? _session;
     private PlanSelection? _shown;
     private int? _openPort;
-    private (int? Device, int? Route, bool IsNew, bool IsSeveral) _page;
+    private (int? Device, int? Route, bool IsNew, bool IsSeveral, PlanTarget? From, (int, bool, int?)? Piece) _page;
     private bool _refreshing;
 
     private RoomPlan Plan => _session!.Plan;
@@ -58,7 +59,7 @@ public sealed class PlanProperties : StackPanel
         PlanSelection selection = _session!.Selection;
         if (selection is { Route: int route, Part: int part })
         {
-            _session.Change(PlanEditor.RemovePart(Plan, route, part), selection with { Part = null });
+            RemovePart(route, part);
         }
         else if (selection.Route is int run)
         {
@@ -109,11 +110,15 @@ public sealed class PlanProperties : StackPanel
         {
             ShowProposal(proposal);
         }
+        else if (_session.ConnectFrom is { } from)
+        {
+            ShowParts(from);
+        }
         else if (_session.Pieces.Count > 1)
         {
             Title(L.F($"{_session.Pieces.Count} parts chosen"));
             Note(L.T("They are highlighted in the 3D view and in the drawing."));
-            if (_session.Pieces.Any(p => p.CanRemove))
+            if (_session.Pieces.Any(p => PlanBuilder.CanRemove(_session.Model, p)))
             {
                 Children.Add(Action(L.T("Remove the chosen parts"), () => DeletePieces?.Invoke()));
             }
@@ -132,7 +137,9 @@ public sealed class PlanProperties : StackPanel
         }
 
         // Another subject begins at the top; the same one keeps its place.
-        (int?, int?, bool, bool) page = (selection.Device, selection.Route, _session.Proposal is not null, _session.Pieces.Count > 1);
+        (int?, int?, bool, bool, PlanTarget?, (int, bool, int?)?) page = (
+            selection.Device, selection.Route, _session.Proposal is not null, _session.Pieces.Count > 1, _session.ConnectFrom,
+            _session.Pieces is [var piece] ? (piece.Section, piece.IsPipe, piece.InlinePart) : null);
         if (page != _page)
         {
             _page = page;
@@ -161,9 +168,9 @@ public sealed class PlanProperties : StackPanel
         var list = new ListBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetAutomationId(list, "courses");
         AutomationProperties.SetName(list, L.T("Courses"));
-        foreach ((int index, RoomPlan plan) in proposal.Plans.Index())
+        for (int index = 0; index < proposal.Plans.Count; index++)
         {
-            PipeRoute course = plan.Routes[^1];
+            PipeRoute course = proposal.Course(index);
             list.Items.Add(new ListBoxItem { Content = L.F($"{index + 1}: {course.Points.Count - 2} corners, {Number(Math.Round(Enumerable.Range(0, course.SectionCount).Sum(course.Length)))} mm"), Padding = new Thickness(8, 4, 8, 4) });
         }
 
@@ -580,11 +587,21 @@ public sealed class PlanProperties : StackPanel
     private void ShowRoute(PipeRoute route, PlanSelection selection)
     {
         int id = route.Id;
+        if (_session!.Pieces is [var chosen] && chosen.Route == id)
+        {
+            ShowPiece(route, chosen);
+        }
+
         Title(route.Name);
         Children.Add(TextField("name", L.T("Name"), route.Name, v => Change(PlanEditor.Rename(Plan, id, v))));
         Note($"{EndName(route.Start)} → {EndName(route.End)}");
 
-        if (_session!.Check.Flow.Pumps.Count > 0)
+        foreach (OpenTarget open in PlanBuilder.FreeConnections(Plan, _session!.Library).Select(f => f.Target).OfType<OpenTarget>().Where(t => t.Route == id))
+        {
+            Children.Add(Action(open.AtStart ? L.T("Continue at the open start") : L.T("Continue at the open end"), () => _session.StartConnection(open)));
+        }
+
+        if (_session.Check.Flow.Pumps.Count > 0)
         {
             foreach (RunFlow run in _session.Check.Flow.Runs.Where(r => r.Route == id))
             {
@@ -633,7 +650,11 @@ public sealed class PlanProperties : StackPanel
 
         ShowModules(route);
         Section(L.T("Whole pipe run"));
-        Children.Add(Action(L.T("Propose a new course"), () => Change(PlanEditor.ProposeAgain(Plan, id), new PlanSelection(Route: id, Section: 0))));
+        if (!route.HasOpenEnd)
+        {
+            Children.Add(Action(L.T("Propose a new course"), () => Change(PlanEditor.ProposeAgain(Plan, id), new PlanSelection(Route: id, Section: 0))));
+        }
+
         Children.Add(Action(L.T("Delete the pipe run"), () => _session!.Change(PlanEditor.RemoveRoute(Plan, id), new PlanSelection())));
     }
 
@@ -658,6 +679,11 @@ public sealed class PlanProperties : StackPanel
     private void ShowHose(PipeRoute route)
     {
         int id = route.Id;
+        if (route.HasOpenEnd)
+        {
+            return;
+        }
+
         Children.Add(Choice("material", L.T("Material"), [false, true], hose => hose ? L.T("Flexible hose 50 mm") : L.T("Pipe 50 mm"), route.Hose is not null,
             v => Change(PlanEditor.SetHose(Plan, id, v ? new HoseRun() : null), new PlanSelection(Route: id, Section: 0))));
         if (route.Hose is not { } hose)
@@ -686,7 +712,7 @@ public sealed class PlanProperties : StackPanel
     {
         const double UsualSetback = 100;
         int id = route.Id;
-        if (route.Hose is not null || section == route.SectionCount - 1)
+        if (route.Hose is not null || section == route.SectionCount - 1 || !PlanEditor.CanBevel(route, section + 1))
         {
             return;
         }
@@ -710,34 +736,10 @@ public sealed class PlanProperties : StackPanel
         Section(L.T("Parts in this section"));
         for (int i = 0; i < route.Parts.Count; i++)
         {
-            InlinePart part = route.Parts[i];
-            if (part.Section != section)
+            // The chosen part is shown above.
+            if (route.Parts[i].Section == section && !(_session!.Pieces is [{ InlinePart: int above }] && above == i))
             {
-                continue;
-            }
-
-            int index = i;
-            double start = route.Points[section][route.Axis(section)];
-            double sign = route.Direction(section)[route.Axis(section)];
-            string name = _session!.Library.Parts.FirstOrDefault(p => p.Id == part.PartId)?.Name ?? part.PartId;
-            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            foreach (Button button in new[]
-            {
-                Icon(PackIconKind.DeleteOutline, L.T("Remove the part"), () => Change(PlanEditor.RemovePart(Plan, id, index))),
-                Icon(PackIconKind.SwapHorizontal, L.T("Reverse the direction"), () => ChangePart(id, index, p => p with { Reversed = !p.Reversed })),
-                Icon(PackIconKind.RotateRight, L.T("Turn around the pipe"), () => ChangePart(id, index, p => p with { Turns = (p.Turns + 1) % 4 }))
-            })
-            {
-                DockPanel.SetDock(button, Dock.Right);
-                row.Children.Add(button);
-            }
-
-            row.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-            Children.Add(row);
-            Children.Add(NumberField($"part{i}", L.T("Distance from the start of the section to the centre"), (part.Coordinate - start) * sign, v => ChangePart(id, index, p => p with { Coordinate = start + (v * sign) })));
-            if (PlanCheck.IsValve(part, _session.Library))
-            {
-                Children.Add(Choice($"closed{i}", L.T("In normal operation"), [false, true], closed => closed ? L.T("Closed") : L.T("Open"), part.IsClosed, v => ChangePart(id, index, p => p with { IsClosed = v })));
+                ShowPart(route, i);
             }
         }
 
@@ -754,6 +756,167 @@ public sealed class PlanProperties : StackPanel
             }
         };
         Children.Add(choice);
+    }
+
+    /// <summary>A part in a pipe with its place and direction.</summary>
+    private void ShowPart(PipeRoute route, int index)
+    {
+        int id = route.Id;
+        InlinePart part = route.Parts[index];
+        int section = part.Section;
+        double start = route.Points[section][route.Axis(section)];
+        double sign = route.Direction(section)[route.Axis(section)];
+        string name = _session!.Library.Parts.FirstOrDefault(p => p.Id == part.PartId)?.Name ?? part.PartId;
+        var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        foreach (Button button in new[]
+        {
+            Icon(PackIconKind.DeleteOutline, L.T("Remove the part"), () => RemovePart(id, index)),
+            Icon(PackIconKind.SwapHorizontal, L.T("Reverse the direction"), () => ChangePart(id, index, p => p with { Reversed = !p.Reversed })),
+            Icon(PackIconKind.RotateRight, L.T("Turn around the pipe"), () => ChangePart(id, index, p => p with { Turns = (p.Turns + 1) % 4 }))
+        })
+        {
+            DockPanel.SetDock(button, Dock.Right);
+            row.Children.Add(button);
+        }
+
+        row.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        Children.Add(row);
+        Children.Add(NumberField($"part{index}", L.T("Distance from the start of the section to the centre"), (part.Coordinate - start) * sign, v => Change(PlanBuilder.MovePart(Plan, _session!.Library, id, index, start + (v * sign)))));
+        if (PlanCheck.IsValve(part, _session.Library))
+        {
+            Children.Add(Choice($"closed{index}", L.T("In normal operation"), [false, true], closed => closed ? L.T("Closed") : L.T("Open"), part.IsClosed, v => ChangePart(id, index, p => p with { IsClosed = v })));
+        }
+
+        if (_session.Library.Parts.Any(p => p.Id == part.PartId && p.Data.Kind == PartKind.Tee))
+        {
+            Children.Add(Action(L.T("Continue at the open branch"), () => _session.StartConnection(new TeeTarget(id, index))));
+        }
+    }
+
+    /// <summary>The single pipe or fitting that is chosen, with everything that can be changed about it.</summary>
+    private void ShowPiece(PipeRoute route, PlanPiece piece)
+    {
+        PlanSession session = _session!;
+        int id = route.Id;
+        Title(piece.Description);
+        if (piece.IsPipe && session.Model.Pipes.FirstOrDefault(p => PlanPieces.Of(p) == piece) is { } pipe)
+        {
+            if (PlanBuilder.CanSetLength(Plan, pipe))
+            {
+                Children.Add(NumberField("cut", L.T("Cut length in mm"), pipe.Pipe.Length.Cut, v => session.Try(() => PlanBuilder.SetLength(Plan, pipe, v)), 1));
+            }
+            else
+            {
+                Note(L.T("The length follows from the connections at both ends."));
+            }
+        }
+        else if (piece.InlinePart is int index && index < route.Parts.Count)
+        {
+            ShowPart(route, index);
+            IReadOnlyList<Part> others = PlanBuilder.Alternatives(session.Library, route.Parts[index]);
+            var swap = new ComboBox { ItemsSource = others, DisplayMemberPath = "Name", Margin = new Thickness(0, 12, 0, 0) };
+            HintAssist.SetHint(swap, L.T("Exchange for another part"));
+            AutomationProperties.SetName(swap, L.T("Exchange for another part"));
+            AutomationProperties.SetAutomationId(swap, "swap");
+            swap.SelectionChanged += (_, _) =>
+            {
+                if (swap.SelectedItem is Part part)
+                {
+                    session.Try(() => PlanBuilder.Swap(Plan, session.Library, id, index, part.Id));
+                }
+            };
+            Children.Add(swap);
+        }
+        else if (PlanBuilder.BranchAt(Plan, piece) is { } branch)
+        {
+            int axis = route.Axis(branch.End.Section);
+            Children.Add(NumberField("tee", L.F($"Position {AxisName(axis)}"), branch.End.Coordinate, v => Change(PlanBuilder.MoveTee(Plan, session.Library, piece, v))));
+        }
+        else if (Corner(route, piece) is int corner)
+        {
+            // An elbow moves along the pipes on both sides of it.
+            UIElement[] fields =
+            [
+                .. new[] { (Section: corner, Along: corner - 1), (Section: corner - 1, Along: corner) }
+                    .Where(m => PlanEditor.CanMove(Plan, route, m.Section, route.Axis(m.Along)))
+                    .Select(m => (m.Section, Axis: route.Axis(m.Along)))
+                    .Select(m => NumberField($"elbow{m.Axis}", L.F($"Position {AxisName(m.Axis)}"), route.Points[corner][m.Axis], v => Change(PlanEditor.MoveSection(Plan, id, m.Section, m.Axis, v))))
+            ];
+            if (fields.Length > 0)
+            {
+                Children.Add(Columns(fields));
+            }
+        }
+
+        if (PlanBuilder.CanRemove(session.Model, piece))
+        {
+            Children.Add(Action(L.T("Remove this part"), () => DeletePieces?.Invoke()));
+        }
+
+        Children.Add(new Separator { Margin = new Thickness(0, 16, 0, 12) });
+
+        static int? Corner(PipeRoute route, PlanPiece piece)
+        {
+            int corner = Enumerable.Range(1, Math.Max(0, route.Points.Count - 2)).FirstOrDefault(i => (route.Points[i] - piece.Place).Length < 0.02);
+            return corner == 0 ? null : corner;
+        }
+    }
+
+    /// <summary>The parts that fit to the chosen connection.</summary>
+    private void ShowParts(PlanTarget from)
+    {
+        PlanSession session = _session!;
+        Title(L.T("Attach a part"));
+        IReadOnlyList<PartOffer> offers = PlanBuilder.Offers(Plan, session.Library, from);
+        Note(offers.Count == 0 ? L.T("Click the second connection.") : L.T("These parts fit to the connection. After each part the plan continues at its free end."));
+        foreach (IGrouping<(string Id, bool AtBranch), PartOffer> group in offers.GroupBy(o => (o.Part.Id, o.AtBranch)))
+        {
+            PartOffer first = group.First();
+            if (first.Direction is null)
+            {
+                string text = first.Part.Data.Kind == PartKind.Pipe ? L.F($"{first.Part.Name}, {Number(PlanBuilder.UsualLength / 10)} cm") : first.Part.Name;
+                Children.Add(Wrapped(Action(text, () => session.Attach(first))));
+                continue;
+            }
+
+            Section(first.Part.Data.Kind != PartKind.Tee ? first.Part.Name : group.Key.AtBranch ? L.F($"{first.Part.Name}: pipe in the branch, run") : L.F($"{first.Part.Name}: pipe in the run, branch"));
+            Children.Add(Columns([.. group.Select(offer =>
+            {
+                string way = group.Key.AtBranch ? BothWays(offer.Direction!.Value) : DirectionName(offer.Direction!.Value);
+                return Small(way, $"{offer.Part.Name}: {way}", () => session.Attach(offer));
+            })]));
+        }
+
+        Children.Add(Action(L.T("Stop here"), session.CancelConnection));
+
+        static Button Wrapped(Button button)
+        {
+            button.Content = new TextBlock { Text = (string)button.Content, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+            button.Height = double.NaN;
+            button.MinHeight = 34;
+            button.Padding = new Thickness(8, 6, 8, 6);
+            AutomationProperties.SetName(button, ((TextBlock)button.Content).Text);
+            return button;
+        }
+
+        static string BothWays(Vec3 direction) => direction.MainAxis() switch
+        {
+            0 => L.T("Left – right"),
+            1 => L.T("Front – back"),
+            _ => L.T("Down – up")
+        };
+    }
+
+    private void RemovePart(int route, int index)
+    {
+        if (_session!.Model.Fittings.FirstOrDefault(f => f.Route == route && f.InlinePart == index) is { } fitting)
+        {
+            _session.Change(PlanBuilder.Remove(Plan, _session.Library, [PlanPieces.Of(fitting)]), new PlanSelection());
+        }
+        else
+        {
+            Change(PlanEditor.RemovePart(Plan, route, index));
+        }
     }
 
     private void Change(RoomPlan plan, PlanSelection? selection = null) => _session!.Change(plan, selection);
@@ -789,6 +952,7 @@ public sealed class PlanProperties : StackPanel
     {
         PortEnd port when Plan.FindDevice(port.Device) is { } device => $"{device.Name}: {device.Ports[port.Port].Name}",
         BranchEnd branch when Plan.FindRoute(branch.Route) is { } host => L.F($"Tee in {host.Name}"),
+        OpenEnd open => open.Kind == OpenEndKind.Cap ? L.T("cap") : L.T("open end"),
         _ => string.Empty
     };
 

@@ -14,12 +14,17 @@ namespace AnWaPipe.Windows;
 public sealed record PlanSelection(int? Device = null, int? Route = null, int? Section = null, int? Part = null);
 
 /// <summary>A new pipe run that is shown with several courses until the user accepts one.</summary>
-/// <param name="Plans">The plan with each of the courses; the new run is always the last one.</param>
-public sealed record ConnectionProposal(PlanTarget From, PlanTarget To, IReadOnlyList<RoomPlan> Plans, int Index)
+/// <param name="Plans">The plan with each of the courses, and the id of the new or continued run in it.</param>
+public sealed record ConnectionProposal(PlanTarget From, PlanTarget To, IReadOnlyList<(RoomPlan Plan, int Route)> Plans, int Index)
 {
-    public RoomPlan Plan => Plans[Index];
+    public RoomPlan Plan => Plans[Index].Plan;
 
-    public PipeRoute Route => Plan.Routes[^1];
+    public PipeRoute Route => Course(Index);
+
+    /// <summary>True when both connections lie in one line, so that one pipe without a fitting joins them.</summary>
+    public bool IsStraight { get; init; }
+
+    public PipeRoute Course(int index) => Plans[index].Plan.FindRoute(Plans[index].Route)!;
 }
 
 /// <summary>The open plan with its calculated parts and the selection. All views of the plan show the same session.</summary>
@@ -178,6 +183,29 @@ public sealed class PlanSession
         Refresh();
     }
 
+    /// <summary>Puts a part to the connection that is chosen, and continues with the connection behind it.</summary>
+    public void Attach(PartOffer offer)
+    {
+        if (ConnectFrom is not { } from)
+        {
+            return;
+        }
+
+        try
+        {
+            (RoomPlan plan, int route, PlanTarget? next) = PlanBuilder.Attach(History.Current, Library, from, offer);
+            Change(plan, new PlanSelection(Route: route, Section: from is OpenTarget { AtStart: true } ? 0 : plan.FindRoute(route)!.SectionCount - 1));
+            if (next is not null)
+            {
+                StartConnection(next);
+            }
+        }
+        catch (PlanException exception)
+        {
+            Refused?.Invoke(exception.Message);
+        }
+    }
+
     public void StartConnection(PlanTarget from)
     {
         CancelProposal();
@@ -236,9 +264,15 @@ public sealed class PlanSession
     /// <summary>A click on something in a view: selects it, or starts or finishes a connection.</summary>
     public void Pick(object picked, Vec3 point)
     {
+        PlanPiece? piece = picked as PlanPiece;
+        if (piece is not null)
+        {
+            picked = new PlanSelection(Route: piece.Route, Section: piece.Section, Part: piece.InlinePart);
+        }
+
         PlanTarget? target = picked switch
         {
-            PortTarget port => port,
+            PlanTarget free => free,
             PlanSelection { Route: int id, Section: int section } when Plan.FindRoute(id) is { } route => new PipeTarget(id, section, TeePosition(route, section, point)),
             _ => null
         };
@@ -248,6 +282,14 @@ public sealed class PlanSession
             {
                 Connect(from, target);
             }
+        }
+        else if (target is OpenTarget or TeeTarget)
+        {
+            StartConnection(target);
+        }
+        else if (piece is not null && Proposal is null)
+        {
+            SelectPieces([piece]);
         }
         else if (target is PortTarget port)
         {
@@ -287,9 +329,19 @@ public sealed class PlanSession
             }
 
             // Beside the pool hoses are usual, in the room pipes.
-            Proposal = new ConnectionProposal(from, to, PlanEditor.Proposals(Plan, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null), 0);
+            Proposal = new ConnectionProposal(from, to, PlanBuilder.Proposals(Plan, Library, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null), 0)
+            {
+                IsStraight = PlanBuilder.AreInLine(Plan, Library, from, to)
+            };
             Selection = new PlanSelection(Route: Proposal.Route.Id, Section: 0);
             Pieces = [];
+            if ((from is OpenTarget or TeeTarget || to is OpenTarget or TeeTarget) && Proposal.IsStraight)
+            {
+                // In one line there is nothing to choose: the pipe takes the length that fits.
+                AcceptProposal();
+                return;
+            }
+
             Refresh();
         }
         catch (PlanException exception)
@@ -305,9 +357,16 @@ public sealed class PlanSession
 
     private bool IsOutside(PlanTarget target)
     {
-        if (target is PipeTarget pipe)
+        int? host = target switch
         {
-            return Plan.FindRoute(pipe.Route)!.Hose is not null;
+            PipeTarget pipe => pipe.Route,
+            OpenTarget open => open.Route,
+            TeeTarget tee => tee.Route,
+            _ => null
+        };
+        if (host is int id)
+        {
+            return Plan.FindRoute(id)!.Hose is not null;
         }
 
         var port = (PortTarget)target;
@@ -338,11 +397,18 @@ public sealed class PlanSession
         if (Pieces.Count > 0)
         {
             HashSet<PlanPiece> existing = [.. Model.Pipes.Select(PlanPieces.Of), .. Model.Fittings.Select(PlanPieces.Of)];
-            Pieces = [.. Pieces.Where(existing.Contains)];
+            Pieces = Pieces is [var single] && !existing.Contains(single)
+                ? [.. existing.Where(p => IsSame(p, single)).Take(1)]
+                : [.. Pieces.Where(existing.Contains)];
         }
 
         Changed?.Invoke();
     }
+
+    /// <summary>True for a piece that is the chosen one with another length or at another place.</summary>
+    private static bool IsSame(PlanPiece piece, PlanPiece old) =>
+        piece.IsPipe == old.IsPipe && piece.Route == old.Route && piece.Section == old.Section && piece.InlinePart == old.InlinePart
+        && (piece.IsPipe || piece.InlinePart is not null || piece.Article == old.Article);
 
     [MemberNotNull(nameof(Model), nameof(Check))]
     private void Calculate()

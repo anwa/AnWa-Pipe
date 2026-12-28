@@ -420,16 +420,23 @@ public sealed class AutoPlanner
         {
             foreach (PipeRoute route in plan.Routes)
             {
-                Unite(route.Id, Key(route.Start));
-                Unite(route.Id, Key(route.End));
+                foreach (RouteEnd end in new[] { route.Start, route.End })
+                {
+                    if (end is PortEnd port)
+                    {
+                        Unite(route.Id, new PortTarget(port.Device, port.Port));
+                    }
+                    else if (end is BranchEnd branch)
+                    {
+                        Unite(route.Id, branch.Route);
+                    }
+                }
             }
 
             foreach (Device passage in plan.Devices.Where(d => d.Function == DeviceFunction.Passage && d.Ports.Count == 2))
             {
                 Unite(new PortTarget(passage.Id, 0), new PortTarget(passage.Id, 1));
             }
-
-            static object Key(RouteEnd end) => end is PortEnd port ? new PortTarget(port.Device, port.Port) : ((BranchEnd)end).Route;
         }
 
         /// <param name="a">A <see cref="PortTarget"/> or the id of a pipe run.</param>

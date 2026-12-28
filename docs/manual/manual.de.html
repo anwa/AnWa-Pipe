@@ -69,7 +69,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </tr>
 <tr>
 <td>Entf</td>
-<td>Auswahl löschen, in der Stückliste die gewählten Teile entfernen</td>
+<td>Gewählte Teile, Leitung oder Gerät entfernen</td>
 </tr>
 <tr>
 <td>Eingabe</td>
@@ -77,7 +77,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </tr>
 <tr>
 <td>Esc</td>
-<td>Begonnene Verbindung oder Vorschau abbrechen</td>
+<td>Weiterbauen, begonnene Verbindung oder Vorschau abbrechen</td>
 </tr>
 <tr>
 <td>F1</td>
@@ -125,11 +125,21 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><p><strong>Module für die ganze Leitung:</strong> Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.</p>
 </li>
 </ul>
+<h3 id="von-hand-bauen">Von Hand bauen</h3>
+<p><img src="images/build.de.png" alt="Teile an einen Anschluss ansetzen" /></p>
+<p>Klicke auf einen grünen Anschluss. Rechts stehen unter <strong>Teil ansetzen</strong> nur die Teile, die daran passen, bei Winkeln und T-Stücken mit der Richtung. Nach jedem Teil geht es an seinem freien Ende weiter, bis du auf <strong>Hier aufhören</strong> klickst. Offene Enden und offene Abgänge bleiben grün und stehen in der Liste der Probleme, bis du sie verbindest oder mit einer Endkappe verschließt.</p>
+<ul>
+<li><strong>Rohrlänge:</strong> Ein neues Rohr ist 50 cm lang. Solange die Leitung ein offenes Ende hat, änderst du unter <strong>Sägelänge in mm</strong> jedes ihrer Rohre. Sonst ergibt sich die Länge aus den Anschlüssen.</li>
+<li><strong>Verbinden:</strong> Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst schlägt das Programm Wege mit Winkeln vor.</li>
+<li><strong>Ein Teil ändern:</strong> Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter <strong>Gegen ein anderes Teil tauschen</strong> ein Teil mit gleichen Anschlüssen.</li>
+<li><strong>Ein Teil löschen:</strong> Entf oder <strong>Dieses Teil entfernen</strong>. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.</li>
+</ul>
+<p>Teile lassen sich in Schritten von 90° ausrichten. Schräg verläuft ein Rohr nur zwischen zwei 45°-Winkeln.</p>
 <h3 id="stückliste">Stückliste</h3>
 <p>Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.</p>
 <ul>
 <li><strong>Auswählen:</strong> Mehrere Teile wählst du mit Strg oder Umschalt. Sie werden in der 3D-Ansicht und in der Zeichnung hervorgehoben. Der Pfeil vor gleichen Teilen zeigt sie einzeln.</li>
-<li><strong>Löschen:</strong> Entf entfernt Teile, die du eingesetzt hast, zum Beispiel einen Kugelhahn. Die Rohre davor und dahinter werden zu einem Rohr. Winkel, T-Stücke und Übergänge ergeben sich aus dem Weg der Leitung und lassen sich nicht einzeln entfernen.</li>
+<li><strong>Löschen:</strong> Entf entfernt die gewählten Teile. Nur Muffen zwischen zwei Stangen bleiben, weil sie sich aus der Länge der Stangen ergeben.</li>
 <li><strong>Verbrauchsmaterial</strong> wie Kleber und Reiniger ist gekennzeichnet, weil es nicht eingebaut wird.</li>
 </ul>
 <h2 id="leitungen-automatisch-verlegen">Leitungen automatisch verlegen</h2>

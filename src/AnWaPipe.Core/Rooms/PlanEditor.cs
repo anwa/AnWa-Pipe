@@ -13,6 +13,13 @@ public sealed record PortTarget(int Device, int Port) : PlanTarget;
 
 public sealed record PipeTarget(int Route, int Section, double Coordinate) : PlanTarget;
 
+/// <summary>The open end of a pipe run.</summary>
+public sealed record OpenTarget(int Route, bool AtStart) : PlanTarget;
+
+/// <summary>The open branch of a tee.</summary>
+/// <param name="Part">Index in the parts of the pipe run.</param>
+public sealed record TeeTarget(int Route, int Part) : PlanTarget;
+
 /// <summary>Changes of a plan. Every method returns a new plan in which all pipe runs reach their ends again.</summary>
 public static class PlanEditor
 {
@@ -155,11 +162,15 @@ public static class PlanEditor
             }
         }
 
-        int id = plan.Routes.Select(r => r.Id).DefaultIfEmpty().Max() + 1;
+        hose = MaterialOf(plan, start, end, hose);
+        int id = NextId(plan);
+        RouteEnd[] starts = [.. Ends(plan, start)];
+        RouteEnd[] ends = [.. Ends(plan, end)];
+        plan = WithoutTees(plan, start, end);
         (RouteEnd Start, RouteEnd End, IReadOnlyList<Vec3> Points, double Cost)? best = null;
-        foreach (RouteEnd a in Ends(plan, start))
+        foreach (RouteEnd a in starts)
         {
-            foreach (RouteEnd b in Ends(plan, end))
+            foreach (RouteEnd b in ends)
             {
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
@@ -174,26 +185,37 @@ public static class PlanEditor
         }
 
         return best is { } found
-            ? plan with { Routes = [.. plan.Routes, new PipeRoute(id, L.F($"Pipe run {id}"), found.Start, found.End, found.Points, [], Hose: hose)] }
+            ? Finish(plan, new PipeRoute(id, L.F($"Pipe run {id}"), found.Start, found.End, found.Points, [], Hose: hose), start, end)
             : throw new PlanException(L.T("No course was found between these connections."));
     }
 
     /// <summary>
-    /// The plan with every useful course between two targets, the best one first. The new run is the last one of each plan.
+    /// The plan with every useful course between two targets, the best one first. <see cref="NewRoute"/> finds the new run in it.
     /// </summary>
     /// <exception cref="PlanException">The targets cannot be connected.</exception>
     public static IReadOnlyList<RoomPlan> Proposals(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null)
     {
         const int Most = 6;
         RoomPlan simple = Connect(plan, start, end, hose);
-        int id = simple.Routes[^1].Id;
+        hose = MaterialOf(plan, start, end, hose);
+        int id = NextId(plan);
+        RouteEnd[] starts = [.. Ends(plan, start)];
+        RouteEnd[] ends = [.. Ends(plan, end)];
+        plan = WithoutTees(plan, start, end);
         List<(PipeRoute Route, double Cost)> found = [];
-        foreach (RouteEnd a in Ends(plan, start))
+        foreach (RouteEnd a in starts)
         {
-            foreach (RouteEnd b in Ends(plan, end))
+            foreach (RouteEnd b in ends)
             {
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
+                var route = new PipeRoute(id, L.F($"Pipe run {id}"), a, b, [from.Point, to.Point], [], Hose: hose);
+                if ((start is OpenTarget or TeeTarget || end is OpenTarget or TeeTarget) && RouteFinder.Leaves(route.Points, from.Direction, to.Direction))
+                {
+                    // Two connections in one line are joined by one pipe, however short it is.
+                    found.Add((route, 0));
+                }
+
                 List<IReadOnlyList<Vec3>> searched = [];
                 if (hose is null && GridRouter.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, new RouteStyle()) is var (points, cost) && double.IsFinite(cost))
                 {
@@ -201,12 +223,70 @@ public static class PlanEditor
                 }
 
                 found.AddRange(RouteFinder.FindAll(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose, searched)
-                    .Select(c => (simple.Routes[^1] with { Start = a, End = b, Points = c.Points }, c.Cost)));
+                    .Where(c => c.Points.Count > 2 || !found.Any(f => f.Route.SectionCount == 1))
+                    .Select(c => (route with { Points = c.Points }, c.Cost)));
             }
         }
 
         // Without a course that can be built, the user sees what is wrong with the simple one.
-        return found.Count == 0 ? [simple] : [.. found.OrderBy(f => f.Cost).Take(Most).Select(f => plan with { Routes = [.. plan.Routes, f.Route] })];
+        return found.Count == 0 ? [simple] : [.. found.OrderBy(f => f.Cost).Take(Most).Select(f => Finish(plan, f.Route, start, end))];
+    }
+
+    /// <summary>The id of the pipe run that <see cref="Connect"/> or <see cref="Proposals"/> has made. An open run is continued and keeps its id.</summary>
+    public static int NewRoute(RoomPlan connected, PlanTarget start, PlanTarget end) =>
+        start is OpenTarget a ? a.Route : end is OpenTarget b ? b.Route : connected.Routes[^1].Id;
+
+    internal static int NextId(RoomPlan plan) => plan.Routes.Select(r => r.Id).DefaultIfEmpty().Max() + 1;
+
+    /// <summary>An open run is continued with its own material.</summary>
+    private static HoseRun? MaterialOf(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose)
+    {
+        PipeRoute[] open = [.. new[] { start, end }.OfType<OpenTarget>().Select(o => plan.FindRoute(o.Route)!)];
+        return open.Length switch
+        {
+            0 => hose,
+            2 when open[0].Id == open[1].Id => throw new PlanException(L.T("A pipe run cannot lead back into itself.")),
+            2 when open[0].Hose is null != open[1].Hose is null => throw new PlanException(L.T("A pipe and a hose cannot be joined directly.")),
+            _ => open[0].Hose is { } own ? own with { ClampStart = false, ClampEnd = false } : null
+        };
+    }
+
+    /// <summary>The tees that a new run is connected to follow from its ends from now on.</summary>
+    private static RoomPlan WithoutTees(RoomPlan plan, PlanTarget start, PlanTarget end) =>
+        new[] { start, end }.OfType<TeeTarget>().OrderByDescending(t => t.Part).Aggregate(plan, (p, tee) => RemovePart(p, tee.Route, tee.Part));
+
+    /// <summary>Adds a new run, which continues the open runs at its ends.</summary>
+    private static RoomPlan Finish(RoomPlan plan, PipeRoute route, PlanTarget start, PlanTarget end)
+    {
+        plan = plan with { Routes = [.. plan.Routes, route] };
+        OpenTarget first = new(route.Id, true);
+        if (end is OpenTarget last)
+        {
+            plan = RouteChain.Join(plan, last, new OpenTarget(route.Id, false));
+            first = last;
+        }
+
+        return start is OpenTarget before ? RouteChain.Join(plan, before, first) : plan;
+    }
+
+    /// <summary>The ids of the runs, every host before its branches, or null when runs branch off from each other in a circle.</summary>
+    internal static IReadOnlyList<int>? HostsFirst(RoomPlan plan)
+    {
+        List<PipeRoute> waiting = [.. plan.Routes.OrderBy(r => r.Id)];
+        List<int> order = [];
+        while (waiting.Count > 0)
+        {
+            int next = waiting.FindIndex(r => !new[] { r.Start, r.End }.OfType<BranchEnd>().Any(b => waiting.Any(w => w.Id == b.Route)));
+            if (next < 0)
+            {
+                return null;
+            }
+
+            order.Add(waiting[next].Id);
+            waiting.RemoveAt(next);
+        }
+
+        return order;
     }
 
     public static RoomPlan Rename(RoomPlan plan, int route, string name) => Replace(plan, plan.FindRoute(route)! with { Name = name });
@@ -215,24 +295,30 @@ public static class PlanEditor
     public static RoomPlan ProposeAgain(RoomPlan plan, int route)
     {
         PipeRoute old = plan.FindRoute(route)!;
-        return plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end
+        return !old.HasOpenEnd && plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end
             ? Reshape(plan, old, RouteFinder.Find(plan, route, start.Point, start.Direction, end.Point, end.Direction, old.Hose).Points)
             : plan;
     }
 
     /// <summary>
     /// True when a section can be moved along an axis. A section keeps the position of the end of the pipe run until a
-    /// section along that axis lies between them. The tee of a branch moves along its host.
+    /// section along that axis lies between them. The tee of a branch moves along its host. What follows up to an open
+    /// end moves with the section, and a run without any connection moves as a whole.
     /// </summary>
     public static bool CanMove(RoomPlan plan, PipeRoute route, int section, int axis)
     {
+        if (route is { Start: OpenEnd, End: OpenEnd })
+        {
+            return true;
+        }
+
         if (axis == route.Axis(section))
         {
             return false;
         }
 
-        bool before = Has(route, 0, section, axis);
-        bool after = Has(route, section + 1, route.SectionCount, axis);
+        bool before = route.Start is OpenEnd || Has(route, 0, section, axis);
+        bool after = route.End is OpenEnd || Has(route, section + 1, route.SectionCount, axis);
         return (before && after) || (after && IsTeeOn(plan, route.Start, axis)) || (before && IsTeeOn(plan, route.End, axis));
     }
 
@@ -243,6 +329,11 @@ public static class PlanEditor
         if (!CanMove(plan, old, section, axis))
         {
             return plan;
+        }
+
+        if (old.HasOpenEnd)
+        {
+            return MoveOpen(plan, old, section, axis, coordinate);
         }
 
         if (!Has(old, 0, section, axis))
@@ -291,6 +382,41 @@ public static class PlanEditor
         Vec3[] At(double place) => [.. points.Select((p, i) => i >= from && i <= to ? p.With(axis, place) : p)];
     }
 
+    /// <summary>Moves a section and everything between it and the open end.</summary>
+    private static RoomPlan MoveOpen(RoomPlan plan, PipeRoute route, int section, int axis, double coordinate)
+    {
+        if (route is { Start: OpenEnd, End: OpenEnd })
+        {
+            return Reattach(RouteChain.Shift(plan, route, 0, double.NegativeInfinity, Vec3.Zero.With(axis, coordinate - route.Points[section][axis])));
+        }
+
+        if (route.Start is OpenEnd)
+        {
+            RoomPlan turned = RouteChain.Reverse(plan, route.Id);
+            RoomPlan moved = MoveOpen(turned, turned.FindRoute(route.Id)!, route.SectionCount - 1 - section, axis, coordinate);
+            return RouteChain.Reverse(moved, route.Id);
+        }
+
+        int before = section - 1;
+        while (before >= 0 && route.Axis(before) != axis)
+        {
+            before--;
+        }
+
+        if (before < 0)
+        {
+            // Only the tee of the branch can move; the run follows it.
+            return Reattach(Replace(plan, route with { Start = ((BranchEnd)route.Start) with { Coordinate = coordinate } }));
+        }
+
+        // The section before keeps its direction and enough length for its fittings.
+        double sign = route.Direction(before)[axis];
+        double from = route.Points[before][axis];
+        double shortest = Math.Min(RouteFinder.ShortestSection, route.Length(before));
+        double place = from + (sign * Math.Max((coordinate - from) * sign, shortest));
+        return Reattach(RouteChain.Shift(plan, route, before, double.PositiveInfinity, Vec3.Zero.With(axis, place - route.Points[section][axis])));
+    }
+
     /// <summary>True for a pipe with a section that is too short for the elbows at its ends.</summary>
     internal static bool IsCramped(RoomPlan plan, PipeRoute route)
     {
@@ -308,6 +434,11 @@ public static class PlanEditor
         for (int section = 0; section < route.SectionCount; section++)
         {
             // The pipe goes into the socket of a device, so only the elbow needs room there.
+            if ((section == 0 && route.Start is OpenEnd { Kind: OpenEndKind.Fitting }) || (section == route.SectionCount - 1 && route.End is OpenEnd { Kind: OpenEndKind.Fitting }))
+            {
+                continue;
+            }
+
             bool socket = section == 0 && IsSocket(route.Start) || section == route.SectionCount - 1 && IsSocket(route.End);
             if (route.Setback(section) == 0 && route.Setback(section + 1) == 0 && route.Length(section) < (socket ? Elbow : 2 * Elbow) - 0.01)
             {
@@ -317,7 +448,7 @@ public static class PlanEditor
 
         return false;
 
-        bool IsSocket(RouteEnd end) => end is PortEnd port && plan.FindDevice(port.Device) is { } device && device.Ports[port.Port].Type == PortType.Socket;
+        bool IsSocket(RouteEnd end) => end is OpenEnd || end is PortEnd port && plan.FindDevice(port.Device) is { } device && device.Ports[port.Port].Type == PortType.Socket;
     }
 
     /// <summary>Shortest section with room for the four elbows of a detour.</summary>
@@ -343,10 +474,19 @@ public static class PlanEditor
         return Reshape(plan, old, [.. old.Points.Take(section + 1), first, first + aside, second + aside, second, .. old.Points.Skip(section + 1)]);
     }
 
+    /// <summary>False for a corner beside the free socket of a fitting, where two elbows have no place yet.</summary>
+    public static bool CanBevel(PipeRoute route, int corner) =>
+        !(corner == 1 && route.Start is OpenEnd { Kind: OpenEndKind.Fitting }) && !(corner == route.SectionCount - 1 && route.End is OpenEnd { Kind: OpenEndKind.Fitting });
+
     /// <summary>Sets the distance of the 45° elbows from a corner; 0 gives a 90° elbow.</summary>
     public static RoomPlan SetBevel(RoomPlan plan, int route, int corner, double setback)
     {
         PipeRoute old = plan.FindRoute(route)!;
+        if (setback > 0 && !CanBevel(old, corner))
+        {
+            return plan;
+        }
+
         return Replace(plan, old with { Bevels = Others(old, [corner], setback > 0 ? [new Bevel(corner, setback)] : []) });
     }
 
@@ -367,6 +507,11 @@ public static class PlanEditor
     public static RoomPlan SetHose(RoomPlan plan, int route, HoseRun? hose)
     {
         PipeRoute old = plan.FindRoute(route)!;
+        if (old.HasOpenEnd && old.Hose is null != hose is null)
+        {
+            throw new PlanException(L.T("Connect the open end of the pipe run before you change its material."));
+        }
+
         plan = Replace(plan, old with { Hose = hose });
         return IsTight(plan.FindRoute(route)!) ? ProposeAgain(plan, route) : plan;
     }
@@ -469,6 +614,20 @@ public static class PlanEditor
             return [new PortEnd(port.Device, port.Port)];
         }
 
+        if (target is OpenTarget open)
+        {
+            PipeRoute route = plan.FindRoute(open.Route)!;
+            var end = (OpenEnd)(open.AtStart ? route.Start : route.End);
+            return [new OpenEnd(end.Point, -end.Direction)];
+        }
+
+        if (target is TeeTarget tee)
+        {
+            PipeRoute host = plan.FindRoute(tee.Route)!;
+            InlinePart part = host.Parts[tee.Part];
+            return [new BranchEnd(host.Id, part.Section, part.Coordinate, part.UpIn(host))];
+        }
+
         var pipe = (PipeTarget)target;
         int along = plan.FindRoute(pipe.Route)!.Axis(pipe.Section);
         return Enumerable.Range(0, 3).Where(axis => axis != along)
@@ -476,7 +635,7 @@ public static class PlanEditor
             .Select(direction => new BranchEnd(pipe.Route, pipe.Section, pipe.Coordinate, direction));
     }
 
-    private static RoomPlan Replace(RoomPlan plan, PipeRoute route) => plan with { Routes = [.. plan.Routes.Select(r => r.Id == route.Id ? route : r)] };
+    internal static RoomPlan Replace(RoomPlan plan, PipeRoute route) => plan with { Routes = [.. plan.Routes.Select(r => r.Id == route.Id ? route : r)] };
 
     /// <summary>Gives a pipe run a new course. Parts and branches keep their place as closely as possible.</summary>
     private static RoomPlan Reshape(RoomPlan plan, PipeRoute old, IReadOnlyList<Vec3> course) => Reattach(WithCourse(plan, old, course));
@@ -509,26 +668,46 @@ public static class PlanEditor
         // 45° elbows stay at corners that still exist.
         Bevel[] bevels = sameSections ? [.. old.Bevels ?? []]
             : [.. (old.Bevels ?? []).Select(b => b with { Corner = points.ToList().FindIndex(p => (p - old.Points[b.Corner]).Length < 0.01) }).Where(b => b.Corner > 0 && b.Corner < points.Count - 1)];
-        PipeRoute route = old with { Points = points, Parts = [.. old.Parts.Select(MovePart)], Bevels = bevels.Length == 0 ? null : bevels };
+        int last = points.Count - 1;
+        PipeRoute route = old with
+        {
+            Start = old.Start is OpenEnd a ? a with { Point = points[0], Direction = Toward(0, 1) } : old.Start,
+            End = old.End is OpenEnd b ? b with { Point = points[last], Direction = Toward(last, last - 1) } : old.End,
+            Points = points,
+            Parts = [.. old.Parts.Select(MovePart)],
+            Bevels = bevels.Length == 0 ? null : bevels
+        };
         return plan with
         {
             Routes = [.. plan.Routes.Select(r => r.Id == old.Id ? route : r with { Start = MoveEnd(r.Start), End = MoveEnd(r.End) })]
         };
+
+        Vec3 Toward(int from, int to)
+        {
+            Vec3 section = points[to] - points[from];
+            return Vec3.Along(section.MainAxis(), section[section.MainAxis()]);
+        }
     }
 
     /// <summary>
-    /// Brings all pipe runs back to their ends. A run only branches off from an older one, so the order of the ids
-    /// treats every host before its branches.
+    /// Brings all pipe runs back to their ends, every host before its branches. A run with an open end moves as a whole.
     /// </summary>
-    private static RoomPlan Reattach(RoomPlan plan)
+    internal static RoomPlan Reattach(RoomPlan plan)
     {
         plan = plan with { Devices = [.. plan.Devices.Select(d => Mount.Apply(plan, d))] };
-        foreach (int id in plan.Routes.Select(r => r.Id).Order().ToList())
+        plan = PullLoose(plan);
+        foreach (int id in HostsFirst(plan) ?? throw new PlanException(L.T("A pipe run cannot lead back into itself.")))
         {
             PipeRoute route = plan.FindRoute(id)!;
             if (plan.Locate(route.Start) is not { } start || plan.Locate(route.End) is not { } end)
             {
                 plan = plan with { Routes = [.. plan.Routes.Where(r => r.Id != id)] };
+                continue;
+            }
+
+            if (route.HasOpenEnd)
+            {
+                plan = Carry(plan, route);
                 continue;
             }
 
@@ -577,6 +756,77 @@ public static class PlanEditor
         }
 
         return plan;
+    }
+
+    /// <summary>
+    /// A run whose ends are both open can hang with a tee on a pipe that comes from a device. When the device moves, the
+    /// pipe keeps its shape and takes this run along, as long as nothing else holds it.
+    /// </summary>
+    private static RoomPlan PullLoose(RoomPlan plan)
+    {
+        foreach (int id in plan.Routes.Select(r => r.Id).ToList())
+        {
+            PipeRoute route = plan.FindRoute(id)!;
+            foreach (bool atStart in new[] { true, false })
+            {
+                RouteEnd held = atStart ? route.Start : route.End;
+                if (held is not PortEnd || (atStart ? route.End : route.Start) is not BranchEnd branch || plan.Locate(held) is not { } port || !IsLoose(branch.Route, [id]))
+                {
+                    continue;
+                }
+
+                Vec3 before = atStart ? route.Direction(0) : -route.Direction(route.SectionCount - 1);
+                Vec3 point = atStart ? route.Points[0] : route.Points[^1];
+                HashSet<int> pulled = [];
+                plan = Pull(plan, id);
+
+                RoomPlan Pull(RoomPlan p, int run)
+                {
+                    if (!pulled.Add(run))
+                    {
+                        return p;
+                    }
+
+                    p = RouteChain.Turn(p, p.FindRoute(run)!, before, port.Direction, point, port.Point);
+                    PipeRoute turned = p.FindRoute(run)!;
+                    IEnumerable<int> next = new[] { turned.Start, turned.End }.OfType<BranchEnd>().Select(b => b.Route)
+                        .Concat(p.Routes.Where(r => Hosts(r).Contains(run) && Hosts(r).Any(h => h != run)).Select(r => r.Id));
+                    return next.ToList().Aggregate(p, Pull);
+                }
+            }
+        }
+
+        return plan;
+
+        static IEnumerable<int> Hosts(PipeRoute route) => new[] { route.Start, route.End }.OfType<BranchEnd>().Select(b => b.Route);
+
+        // Held by no other run, also not by way of further ones.
+        bool IsLoose(int host, HashSet<int> seen) => !seen.Add(host) || (plan.FindRoute(host) is { Start: OpenEnd, End: OpenEnd }
+            && plan.Routes.Where(r => Hosts(r).Contains(host) && seen.Add(r.Id)).ToList()
+                .All(r => (r.HasOpenEnd || (r.Start is BranchEnd && r.End is BranchEnd)) && Hosts(r).All(h => IsLoose(h, seen))));
+    }
+
+    /// <summary>Moves and turns a run with one connected end to the place of this end.</summary>
+    private static RoomPlan Carry(RoomPlan plan, PipeRoute route)
+    {
+        if (route is { Start: OpenEnd, End: OpenEnd })
+        {
+            return WithCourse(plan, route, route.Points);
+        }
+
+        bool atStart = route.End is OpenEnd;
+        RouteEnd held = atStart ? route.Start : route.End;
+        if (IsAlong(plan, held))
+        {
+            // The host has got another direction here.
+            held = Alternatives(plan, held).OrderByDescending(e => ((BranchEnd)e).Direction.Z).First();
+            route = atStart ? route with { Start = held } : route with { End = held };
+            plan = Replace(plan, route);
+        }
+
+        (Vec3 point, Vec3 direction) = plan.Locate(held)!.Value;
+        Vec3 before = atStart ? route.Direction(0) : -route.Direction(route.SectionCount - 1);
+        return RouteChain.Turn(plan, route, before, direction, atStart ? route.Points[0] : route.Points[^1], point);
     }
 
     private static IEnumerable<RouteEnd> Alternatives(RoomPlan plan, RouteEnd end) =>

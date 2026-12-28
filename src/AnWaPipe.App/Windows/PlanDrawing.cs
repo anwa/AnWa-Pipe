@@ -118,9 +118,10 @@ public sealed class PlanDrawing : FrameworkElement
 
         foreach (Device device in plan.Devices)
         {
-            DrawPorts(drawing, plan, device);
             DrawName(drawing, device);
         }
+
+        DrawFree(drawing, plan);
 
         DrawPieces(drawing);
         DrawGuides(drawing);
@@ -185,7 +186,15 @@ public sealed class PlanDrawing : FrameworkElement
         }
 
         bool connecting = _session.ConnectFrom is not null;
-        _session.Pick(picked, ToRoom(point));
+        if (!connecting && picked is PlanSelection { Route: not null } clicked && _session.Proposal is null && PieceAt(point, clicked) is { } piece)
+        {
+            _session.Pick(piece, ToRoom(point));
+        }
+        else
+        {
+            _session.Pick(picked, ToRoom(point));
+        }
+
         if (!connecting && picked is PlanSelection selection && (_session.Proposal is null || selection.Device is not null || selection.Route == _session.Proposal.Route.Id))
         {
             _drag = new Drag(point, _session.Plan, selection);
@@ -208,7 +217,7 @@ public sealed class PlanDrawing : FrameworkElement
         {
             Cursor = Find(point) switch
             {
-                PortTarget => Cursors.Hand,
+                PlanTarget => Cursors.Hand,
                 PlanSelection when _session.ConnectFrom is not null => Cursors.Hand,
                 PlanSelection => Cursors.SizeAll,
                 _ => Cursors.Arrow
@@ -274,10 +283,8 @@ public sealed class PlanDrawing : FrameworkElement
         {
             InlinePart part = route.Parts[index];
             int along = route.Axis(part.Section);
-            double a = route.Points[part.Section][along];
-            double b = route.Points[part.Section + 1][along];
             double delta = along == U ? du : along == V ? dv : 0;
-            return PlanEditor.UpdatePart(plan, run, index, part with { Coordinate = Math.Clamp(Rounded(part.Coordinate + delta), Math.Min(a, b), Math.Max(a, b)) });
+            return PlanBuilder.MovePart(plan, _session!.Library, run, index, Rounded(part.Coordinate + delta));
         }
 
         foreach ((int axis, double delta) in new[] { (U, du), (V, dv) })
@@ -295,16 +302,9 @@ public sealed class PlanDrawing : FrameworkElement
     private object? Find(Point point)
     {
         RoomPlan plan = _session!.Plan;
-        for (int d = plan.Devices.Count - 1; d >= 0; d--)
+        if (PlanBuilder.FreeConnections(plan, _session.Library).LastOrDefault(f => (Mark(f) - point).Length <= 9) is { } free)
         {
-            Device device = plan.Devices[d];
-            for (int port = 0; port < device.Ports.Count; port++)
-            {
-                if ((PortMark(device, port) - point).Length <= 9 && !PlanEditor.IsConnected(plan, device.Id, port))
-                {
-                    return new PortTarget(device.Id, port);
-                }
-            }
+            return free.Target;
         }
 
         foreach (PipeRoute route in plan.Routes)
@@ -494,19 +494,14 @@ public sealed class PlanDrawing : FrameworkElement
         drawing.DrawText(name, new Point(x, y));
     }
 
-    private void DrawPorts(DrawingContext drawing, RoomPlan plan, Device device)
+    private void DrawFree(DrawingContext drawing, RoomPlan plan)
     {
-        for (int port = 0; port < device.Ports.Count; port++)
+        foreach (FreeConnection free in PlanBuilder.FreeConnections(plan, _session!.Library))
         {
-            if (PlanEditor.IsConnected(plan, device.Id, port))
-            {
-                continue;
-            }
-
-            Point mark = PortMark(device, port);
-            bool active = _session!.ConnectFrom == new PortTarget(device.Id, port);
+            Point mark = Mark(free);
+            bool active = _session.ConnectFrom == free.Target;
             Brush brush = active ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Status.Ok");
-            drawing.DrawLine(new Pen(brush, 3), ToScreen(device.PortPoint(port)), mark);
+            drawing.DrawLine(new Pen(brush, 3), ToScreen(free.Point), mark);
             drawing.DrawEllipse(brush, new Pen(Brushes.White, 1.5), mark, 6, 6);
         }
     }
@@ -520,7 +515,7 @@ public sealed class PlanDrawing : FrameworkElement
             Point a = ToScreen(from);
             Point b = ToScreen(to);
             bool wrong = _preview is null && _session.Model.Problems.Any(p => p.IsError && p.Route == route.Id && (p.Section is null || p.Section == section));
-            bool selected = selection.Route == route.Id && selection.Section == section;
+            bool selected = selection.Route == route.Id && selection.Section == section && _session.Pieces.Count == 0;
             Brush brush = wrong ? Resource("AnWaSoft.Brush.Status.Error")
                 : selected ? Resource("AnWaSoft.Brush.Accent")
                 : selection.Route == route.Id ? new SolidColorBrush(Color.FromRgb(0xA8, 0x7A, 0x3A))
@@ -592,11 +587,27 @@ public sealed class PlanDrawing : FrameworkElement
         }
     }
 
-    private Point PortMark(Device device, int port)
+    private Point Mark(FreeConnection free) => ToScreen(free.Point) + new Vector(free.Direction[U] * 14, -free.Direction[V] * 14);
+
+    /// <summary>The single pipe or fitting under the mouse in a run that was clicked.</summary>
+    private PlanPiece? PieceAt(Point point, PlanSelection clicked)
     {
-        Vec3 direction = device.PortDirection(port);
-        Point start = ToScreen(device.PortPoint(port));
-        return start + new Vector(direction[U] * 14, -direction[V] * 14);
+        PlanModel model = _session!.Model;
+        PlannedFitting[] fittings = [.. model.Fittings.Where(f => f.Route == clicked.Route && (clicked.Part is null || f.InlinePart == clicked.Part))];
+        PlannedFitting? fitting = fittings.MinBy(f => (ToScreen(f.Fitting.Placement.Origin) - point).Length);
+        if (fitting is not null && (clicked.Part is not null || (ToScreen(fitting.Fitting.Placement.Origin) - point).Length <= Math.Max(6, 45 * Scale)))
+        {
+            return PlanPieces.Of(fitting);
+        }
+
+        PlannedPipe? pipe = model.Pipes.Where(p => p.Route == clicked.Route).MinBy(Away);
+        return pipe is null ? null : PlanPieces.Of(pipe);
+
+        double Away(PlannedPipe p)
+        {
+            Point[] line = [.. p.Pipe.Line.Select(ToScreen)];
+            return Enumerable.Range(1, line.Length - 1).Min(i => Distance(point, line[i - 1], line[i]));
+        }
     }
 
     private Point ToScreen(Vec3 point) => ToScreen(point[U], point[V]);

@@ -181,6 +181,7 @@ public sealed record ExplodedSheet(string Title, IReadOnlyList<ExplodedPart> Par
     {
         PortEnd port when plan.FindDevice(port.Device) is { } device => $"{device.Name}, {device.Ports[port.Port].Name}",
         BranchEnd branch when plan.FindRoute(branch.Route) is { } route => L.F($"tee in {route.Name}"),
+        OpenEnd open => open.Kind == OpenEndKind.Cap ? L.T("cap") : L.T("open end"),
         _ => string.Empty
     };
 

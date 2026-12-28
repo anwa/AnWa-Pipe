@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 5;
+    private const int FormatVersion = 6;
 
     /// <summary>More bodies make the automatic routing slow and show nothing that the planning needs.</summary>
     internal const int MostBodies = 60;
@@ -75,13 +75,13 @@ public static class PlanFile
         return plan.Routes.All(r => r.Name is not null && r.Points?.Count >= 2 && r.Parts is not null && r.Parts.All(p => p?.PartId is not null)
             && (r.Bevels is null || r.Bevels.All(b => b is not null && b.Corner > 0 && b.Corner < r.SectionCount && IsSize(b.Setback)))
             && (r.Hose is null || IsSize(r.Hose.BendRadius))
-            && IsEnd(r, r.Start) && IsEnd(r, r.End));
+            && IsEnd(r, r.Start) && IsEnd(r, r.End)) && PlanEditor.HostsFirst(plan) is not null;
 
-        // A run only branches off from an older one, so there are no circles.
         bool IsEnd(PipeRoute route, RouteEnd? end) =>
             end is not null && plan.Locate(end) is not null
-            && (end is not BranchEnd branch || (branch.Route < route.Id && IsAxis(branch.Direction)
-                && plan.FindRoute(branch.Route)!.Axis(branch.Section) != branch.Direction.MainAxis()));
+            && (end is not BranchEnd branch || (branch.Route != route.Id && IsAxis(branch.Direction)
+                && plan.FindRoute(branch.Route)!.Axis(branch.Section) != branch.Direction.MainAxis()))
+            && (end is not OpenEnd open || (Enum.IsDefined(open.Kind) && IsAxis(open.Direction)));
     }
 
     /// <summary>What every device needs, in a plan and in the library.</summary>
@@ -105,15 +105,21 @@ public static class PlanFile
         item is { Quantity: > 0 and <= PlanExtras.MostPieces } && (item.PartId is null) != (item.Device is null) && (item.Device is null || IsDevice(item.Device));
 
     /// <summary>
-    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 5 its parts without a place, 3D models and
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 6 its open ends and the
+    /// branches from a newer pipe run, with 5 its parts without a place, 3D models and
     /// articles of devices and further types of connections, with 4 its fixed prices, with 3 the functions of the
     /// devices and closed valves, with 2 the pool, hoses and 45° elbows.
     /// </summary>
     private static int NeededVersion(RoomPlan plan)
     {
-        if (plan.Extras is not null || plan.Devices.Any(d => d.Bodies is not null || d.Article is not null || d.Ports.Any(p => p.Type > PortType.Thread2)))
+        if (plan.Routes.Any(r => r.HasOpenEnd || new[] { r.Start, r.End }.OfType<BranchEnd>().Any(b => b.Route > r.Id)))
         {
             return FormatVersion;
+        }
+
+        if (plan.Extras is not null || plan.Devices.Any(d => d.Bodies is not null || d.Article is not null || d.Ports.Any(p => p.Type > PortType.Thread2)))
+        {
+            return 5;
         }
 
         if (plan.Prices is not null)

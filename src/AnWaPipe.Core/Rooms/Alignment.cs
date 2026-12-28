@@ -101,7 +101,7 @@ public static class Alignment
     /// </summary>
     public static IReadOnlyList<AlignmentOffer> Offers(RoomPlan plan, PartLibrary library, int routeId)
     {
-        if (plan.FindRoute(routeId) is not { Hose: null } route)
+        if (plan.FindRoute(routeId) is not { Hose: null, HasOpenEnd: false } route)
         {
             return [];
         }
@@ -182,7 +182,7 @@ public static class Alignment
 
             // Where an offset of the own pipe run disappears.
             var here = new PortEnd(device.Id, port);
-            foreach (PipeRoute route in plan.Routes.Where(r => r.Hose is null && (r.Start == here || r.End == here)))
+            foreach (PipeRoute route in plan.Routes.Where(r => r.Hose is null && !r.HasOpenEnd && (r.Start == here || r.End == here)))
             {
                 for (int section = 1; section < route.SectionCount - 1; section++)
                 {

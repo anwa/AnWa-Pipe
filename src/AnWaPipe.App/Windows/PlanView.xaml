@@ -123,7 +123,7 @@
             <Border x:Name="Unconfirmed" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="8,0,12,12">
               <TextBlock Text="{w:Text 'Some cut lengths depend on placeholders or unconfirmed dimensions. Do not cut pipes with them yet.'}" TextWrapping="Wrap" />
             </Border>
-            <TextBlock DockPanel.Dock="Top" Margin="8,0,12,8" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Text="{w:Text 'Choose several parts with Ctrl or Shift. Del removes parts that you have inserted and parts that are not installed yet.'}" />
+            <TextBlock DockPanel.Dock="Top" Margin="8,0,12,8" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Text="{w:Text 'Choose several parts with Ctrl or Shift. Del removes them.'}" />
             <ListBox x:Name="Parts" SelectionMode="Extended" SelectionChanged="OnPartsSelected" PreviewKeyDown="OnPartsKey" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{w:Text 'Parts list'}">
               <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
