@@ -14,7 +14,7 @@ AnWa-Pipe plans the pipework of a swimming pool in 50 mm PVC-U. Your plan become
 - [Flow and checks](#flow-and-checks)
 - [Cutting and shopping](#cutting-and-shopping)
 - [Drawings](#drawings)
-- [Parts library](#parts-library)
+- [Library](#library)
 - [Planning with Claude](#planning-with-claude)
 - [Files and settings](#files-and-settings)
 - [Troubleshooting](#troubleshooting)
@@ -32,7 +32,7 @@ How to make your own plan:
 3. Place the devices and enter their dimensions from the data sheets.
 4. Connect the ports by hand or let the program lay all pipes.
 5. Work through the list **Problems** at the bottom left.
-6. Measure the parts with unconfirmed dimensions and enter the values in the parts library.
+6. Measure the parts with unconfirmed dimensions and enter the values in the library.
 7. Save the cutting list, the shopping list and the drawings.
 
 The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected. **X-ray view** makes devices and fittings transparent and shows the pipes inside them.
@@ -61,11 +61,13 @@ Where a pipe run leads from the pool into the room, you place a passage in the w
 **Add a device** (the plus sign next to "Devices") offers a pump, filter, UV lamp, electrolysis cell, skimmer, inlet and more. Most of them are placeholders with assumed dimensions. Enter for your device:
 
 - **Dimensions and position**, and the place of every connection. Then tick **Dimensions are from a data sheet or measured**. Until then the connected pipes count as unconfirmed.
-- **Type of the connection:** 50 mm socket or a 1 1/2 or 2 inch thread. The program chooses the threaded adapters itself.
+- **Type of the connection:** glue socket or glue spigot 50 mm, female or male thread 1 1/2 or 2 inch. The program chooses couplings and adapters itself. Only the 2 inch male thread has no part; add an own one for it. **Union included** means that the device can be disconnected without another part.
 - **Function**, for a pump the **curve** from its data sheet, for other devices the **Kv value** and the limits of the flow. The calculation of the flow uses them.
 - **Free space for maintenance:** the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.
 
 While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.
+
+**Save to the library** keeps a device with all its data, so that you can use it in other plans.
 
 Under **Ready-made modules**, one click adds ball valves at all connections of the device or a bypass with three ball valves.
 
@@ -123,7 +125,7 @@ A click on a line selects the place in the plan. Errors make the lists incomplet
 
 ![Shopping list](images/purchase.en.png)
 
-- **Shopping list:** all parts with quantity, article number, supplier, price and link. Devices and shipping are not included. The program does not order anything.
+- **Shopping list:** all parts with quantity, article number, supplier, price and link. Devices count when you have entered a price for them. Shipping is not included. The program does not order anything.
 - **Cutting list:** every piece of pipe with its number, length and place. Cut pieces marked "measure on site" last, when the rest of the pipe run is in place.
 - **Pipe distribution:** which piece comes from which pipe, at the lowest price.
 - **Deviations:** how far the tolerances of sawing and gluing can add up in a pipe run.
@@ -131,17 +133,21 @@ A click on a line selects the place in the plan. Errors make the lists incomplet
 
 The assumptions about sawing and gluing are on the left. Saw a few test pieces, measure them and enter your values. All lists can be saved as PDF, Excel or CSV.
 
-**Fix the prices in this plan** saves the prices of today in the plan. Newer prices of the parts library then no longer change it. Without the tick, the prices of the parts library always apply.
+**Fix the prices in this plan** saves the prices of today in the plan. Newer prices of the library then no longer change it. Without the tick, the prices of the library always apply.
 
 ## Drawings
 
 The page **Drawings** creates A3 sheets as PDF: an overview, dimensioned views and an exploded view with parts list for every pipe run. The pipes carry the same numbers as in the cutting list. On request you also get the 3D model as STEP and SolidCraft files. This needs [SolidCraft](https://github.com/tangency-labs/solidcraft). Everything else works without SolidCraft.
 
-## Parts library
+## Library
 
-![Parts library](images/library.en.png)
+![Library](images/library.en.png)
 
-Every part has its articles, prices, connections and dimensions with their source: from the shop, measured, doubtful or estimated.
+The library contains devices and parts. Every entry has its articles, prices, connections and dimensions with their source: from the shop, from a data sheet, measured, doubtful or estimated.
+
+### Add to the project
+
+**Add to the project** puts a part or device into your plan without installing it. The parts list shows it as "not installed yet", and it counts in the shopping list and the price. In the parts list you change the quantity and place devices in the room; Del takes the entry out. When you later insert the same part into a pipe run or place the device, the program uses the waiting piece first.
 
 ### Measured dimensions
 
@@ -157,7 +163,22 @@ Only parts of pvc-welt.de are included. If you buy a part elsewhere, add it your
 
 ![Own part](images/own-part.en.png)
 
-The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. **Export parts** and **Import parts** pass own parts on to others. After an import, plans only use a part once you set its tick.
+The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. **Export** and **Import** pass own parts and devices on to others. After an import, plans only use a part once you set its tick.
+
+### Own devices
+
+**Copy as own device** makes a copy of a shipped device with your supplier and price. Own devices are at the top of the menu behind the plus sign on the page **Planning**. A device with a price counts in the shopping list. Leave the price empty when you already own it.
+
+### New parts and devices with AI
+
+An AI such as Claude can turn a data sheet into a complete entry, including the 3D model:
+
+1. Click **New with AI**, then **Copy instructions**.
+2. Paste the instructions into a chat and attach the data sheet, the dimension drawing and photos. Answer its questions.
+3. Paste the answer into the window. The program checks it and shows the size and the connections. Compare them with the data sheet.
+4. Click **Add to the library** and compare the 3D view with a photo.
+
+An AI can misread dimensions. Measure the connections before you cut pipes. AnWa-Pipe sends nothing here; what you paste into the chat goes to its provider.
 
 ### Update prices
 
@@ -171,9 +192,13 @@ The settings show a command that adds AnWa-Pipe to Claude Code. After that Claud
 
 Save your changes first, so that Claude sees them. If the plan is open in the program, the changes appear there at once and can be undone. What Claude reads from a plan is sent to Claude as part of the conversation.
 
+### Skill for new parts and devices
+
+The program comes with the skill `anwa-pipe-library` for Claude Code. It leads from the data sheet through dimensions with their source and the connections to the 3D model, and has AnWa-Pipe check the result. Copy the folder `Skills\anwa-pipe-library` from the program folder to `%USERPROFILE%\.claude\skills`. Then ask Claude, for example: "Add the pump of this data sheet to AnWa-Pipe." **Import** takes over the finished file.
+
 ## Files and settings
 
-Plans are files with the extension `.anwapipe`. Save them wherever you like. Settings, own parts, prices and measured dimensions are in `%LOCALAPPDATA%\AnWa-Pipe` and stay after updates and after uninstalling. Back up this folder together with your plans. A plan does not contain own parts: add them as an exported file if someone else should open the plan.
+Plans are files with the extension `.anwapipe`. Save them wherever you like. Settings, own parts and devices, prices and measured dimensions are in `%LOCALAPPDATA%\AnWa-Pipe` and stay after updates and after uninstalling. Back up this folder together with your plans. A plan contains its devices, but no own parts: add those as an exported file if someone else should open the plan.
 
 Change the language with the cog at the top right. The button beside it switches between the light theme, the dark theme and the theme of Windows. **About AnWa-Pipe** shows the version and the folders; **Copy** takes these details for a problem report.
 

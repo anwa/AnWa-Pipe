@@ -73,7 +73,7 @@ public sealed record RoomSheet(
     [
         .. Walls(plan.Room),
         .. plan.Pool is { } pool ? [Basin(pool)] : Array.Empty<RoomBody>(),
-        .. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace).Select(d => new RoomBody(DeviceName(d), BodyKind.Device, Solids(d), d.Placement, IsOutside: plan.IsOutside(d.Bounds))),
+        .. plan.Devices.Where(d => d.Shape != DeviceShape.FreeSpace).Select(d => new RoomBody(DeviceName(d), BodyKind.Device, d.Solids, d.Placement, IsOutside: plan.IsOutside(d.Bounds))),
         .. model.Fittings.Select(f => new RoomBody(f.Fitting.Fitting.Id, BodyKind.Fitting, f.Fitting.Fitting.Model, f.Fitting.Placement, IsOutside: IsOutside(plan, f.Fitting.Placement.Origin))),
         .. model.Pipes.Select((p, i) => new RoomBody(
             ExplodedSheet.PieceName(i + 1), BodyKind.Pipe, p.Pipe.Solids, p.Pipe.Placement, Pipe: p.Pipe, IsOutside: IsOutside(plan, (p.Pipe.Line[0] + p.Pipe.Line[1]) * 0.5)))
@@ -137,27 +137,6 @@ public sealed record RoomSheet(
     }
 
     private static string DeviceName(Device device) => $"{device.Name} #{device.Id}";
-
-    private static List<Solid> Solids(Device device)
-    {
-        Vec3 size = device.Size;
-        double round = TubeDiameter(device);
-        List<Solid> solids =
-        [
-            device.Shape switch
-            {
-                DeviceShape.Cylinder => new Round(false, Vec3.Zero, Vec3.UnitZ, device.BodyHeight, Math.Min(size.X, size.Y), Math.Min(size.X, size.Y)),
-                DeviceShape.Tube => new Round(false, new Vec3(-size.X / 2, 0, size.Z / 2), Vec3.UnitX, size.X, round, round),
-                _ => new Block(false, new Vec3(0, 0, device.BodyHeight / 2), new Vec3(size.X, size.Y, device.BodyHeight))
-            }
-        ];
-        if (device.Head is { } head)
-        {
-            solids.Add(new Round(false, new Vec3(0, 0, device.BodyHeight), Vec3.UnitZ, head.Height, head.Diameter, head.Diameter));
-        }
-
-        return solids;
-    }
 
     private static double TubeDiameter(Device device) => Math.Min(device.Size.Y, device.Size.Z);
 
@@ -459,7 +438,14 @@ public sealed record RoomSheet(
             }
 
             Placement place = device.Placement;
-            if (device.Shape == DeviceShape.Box)
+            if (device.Bodies is not null)
+            {
+                if (FreeCorner(device) is { } corner)
+                {
+                    Add(new MeasuredPoint(body, corner.Point, corner.IsCircle, 0), corner.Place);
+                }
+            }
+            else if (device.Shape == DeviceShape.Box)
             {
                 Vec3 corner = device.Bounds.Min;
                 Add(new MeasuredPoint(body, corner, false, 0), corner);
@@ -503,6 +489,46 @@ public sealed record RoomSheet(
         int IndexOf(Func<RoomBody, bool> condition) => Enumerable.Range(0, bodies.Count).First(i => condition(bodies[i]));
 
         static double Sum(Vec3 v) => v.X + v.Y;
+    }
+
+    /// <summary>
+    /// A point of the largest body of a 3D model that no other body hides: the corner of a box that is nearest to the left and front wall,
+    /// or the edge of an upright cylinder with its centre.
+    /// </summary>
+    private static (Vec3 Point, bool IsCircle, Vec3 Place)? FreeCorner(Device device)
+    {
+        foreach (int i in Enumerable.Range(0, device.Bodies!.Count).OrderByDescending(i => device.Bodies[i].Size.X * device.Bodies[i].Size.Y * device.Bodies[i].Size.Z))
+        {
+            List<(Vec3 Point, bool IsCircle, Vec3 Place)> points = [];
+            DeviceBody body = device.Bodies[i];
+            Box3 box = device.ToRoom(body.Bounds);
+            foreach (double z in new[] { box.Min.Z, box.Max.Z })
+            {
+                if (body.Shape == BodyShape.Box)
+                {
+                    points.AddRange(new[] { box.Min, box.Max, box.Min with { X = box.Max.X }, box.Max with { X = box.Min.X } }.Select(p => p with { Z = z })
+                        .Where(p => IsFree(p, i)).Select(p => (p, false, p)));
+                }
+                else if (body is { Shape: BodyShape.Cylinder, Axis: 2 })
+                {
+                    Vec3 centre = ((box.Min + box.Max) * 0.5) with { Z = z };
+                    Vec3 edge = centre + (Vec3.UnitX * (Math.Min(body.Size.X, body.Size.Y) / 2));
+                    if (IsFree(edge, i))
+                    {
+                        points.Add((edge, true, centre));
+                    }
+                }
+            }
+
+            if (points.Count > 0)
+            {
+                return points.MinBy(p => p.Place.X + p.Place.Y);
+            }
+        }
+
+        return null;
+
+        bool IsFree(Vec3 point, int own) => !device.Boxes.Where((_, i) => i != own).Any(b => b.Contains(Box3.Around(point, point), 0.5));
     }
 
     /// <summary>Every straight piece of a pipe run gives its place in the directions across its axis.</summary>

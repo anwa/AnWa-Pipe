@@ -51,6 +51,14 @@ internal static class SceneBuilder
         return new SceneContent([Element(mesh, part, new Placement(Vec3.Zero, Vec3.UnitX, Vec3.UnitZ))], ToPoint(centre), (max - centre).Length * 1.1);
     }
 
+    /// <summary>A device of the library with its connections.</summary>
+    public static SceneContent Create(DeviceEntry entry)
+    {
+        Device device = entry.ToDevice() with { Position = Vec3.Zero };
+        List<Element3D> elements = [DeviceElement(device, false, false), .. Enumerable.Range(0, device.Ports.Count).Select(i => PortElement(device, i, new PortTarget(0, i), false))];
+        return new SceneContent(elements, ToPoint(new Vec3(0, 0, device.Size.Z / 2)), device.Size.Length / 2 * 1.15);
+    }
+
     /// <summary>The room with its devices, pipes and fittings. The elements carry what a click on them selects.</summary>
     /// <param name="xray">True to look through devices and fittings at the ends of the pipes.</param>
     public static SceneContent Create(PlanSession session, bool xray = false)
@@ -226,31 +234,10 @@ internal static class SceneBuilder
 
     private static MeshGeometryModel3D DeviceElement(Device device, bool selected, bool xray)
     {
-        var builder = new MeshBuilder();
-        Vec3 size = device.Size;
-        switch (device.Shape)
-        {
-            case DeviceShape.Cylinder:
-                builder.AddCylinder(Vector3.Zero, new Vector3(0, 0, (float)device.BodyHeight), (float)Math.Min(size.X, size.Y), 48);
-                break;
-            case DeviceShape.Tube:
-                float height = (float)size.Z / 2;
-                builder.AddCylinder(new Vector3((float)-size.X / 2, 0, height), new Vector3((float)size.X / 2, 0, height), (float)Math.Min(size.Y, size.Z), 48);
-                break;
-            default:
-                builder.AddBox(new Vector3(0, 0, (float)device.BodyHeight / 2), (float)size.X, (float)size.Y, (float)device.BodyHeight);
-                break;
-        }
-
-        if (device.Head is { } head)
-        {
-            builder.AddCylinder(new Vector3(0, 0, (float)device.BodyHeight), new Vector3(0, 0, (float)size.Z), (float)head.Diameter, 48);
-        }
-
         bool free = device.Shape == DeviceShape.FreeSpace;
         var element = new MeshGeometryModel3D
         {
-            Geometry = builder.ToMeshGeometry3D(),
+            Geometry = Mesh(device.Solids),
             Material = free ? s_free : selected ? s_selected : s_device,
             IsTransparent = free,
             Transform = Transform(device.Placement),
@@ -295,8 +282,16 @@ internal static class SceneBuilder
     /// <summary>The outside of a part without its bores.</summary>
     private static (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max) Simple(Part part)
     {
+        MeshGeometry3D mesh = Mesh(part.Model);
+        Vector3 min = mesh.Positions!.Aggregate(Vector3.Min);
+        Vector3 max = mesh.Positions!.Aggregate(Vector3.Max);
+        return (mesh, new Vec3(min.X, min.Y, min.Z), new Vec3(max.X, max.Y, max.Z));
+    }
+
+    private static MeshGeometry3D Mesh(IEnumerable<Solid> solids)
+    {
         var builder = new MeshBuilder();
-        foreach (Solid solid in part.Model.Where(s => !s.Cut))
+        foreach (Solid solid in solids.Where(s => !s.Cut))
         {
             switch (solid)
             {
@@ -312,10 +307,7 @@ internal static class SceneBuilder
             }
         }
 
-        MeshGeometry3D mesh = builder.ToMeshGeometry3D();
-        Vector3 min = mesh.Positions!.Aggregate(Vector3.Min);
-        Vector3 max = mesh.Positions!.Aggregate(Vector3.Max);
-        return (mesh, new Vec3(min.X, min.Y, min.Z), new Vec3(max.X, max.Y, max.Z));
+        return builder.ToMeshGeometry3D();
     }
 
     private static MeshGeometry3D PipeMesh(PlacedPipe pipe)

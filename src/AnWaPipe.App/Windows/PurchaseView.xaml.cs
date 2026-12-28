@@ -196,7 +196,7 @@ public partial class PurchaseView : UserControl
     private void OnLink(object sender, RoutedEventArgs e)
     {
         if (Grid.SelectedIndex < 0 || Tables.SelectedItem is not ReportTable table || Grid.SelectedIndex >= table.Rows.Count
-            || table.Rows[Grid.SelectedIndex].Cells[^1] is not string address)
+            || table.Rows[Grid.SelectedIndex].Cells[^1] is not string address || table.Columns[^1].Kind != ColumnKind.Link)
         {
             return;
         }

@@ -82,13 +82,18 @@ public partial class App : Application
         _store.Save(settings);
     }
 
-    /// <summary>Saves own parts, prices and measured dimensions, as far as they changed, and calculates everything with them.</summary>
+    /// <summary>Saves own parts, devices, prices and measured dimensions, as far as they changed, and calculates everything with them.</summary>
     /// <exception cref="IOException">They could not be saved.</exception>
     public void Update(UserCatalog catalog)
     {
         if (!ReferenceEquals(catalog.Parts, Catalog.Parts))
         {
             _catalogStore.Save(catalog.Parts);
+        }
+
+        if (!ReferenceEquals(catalog.Devices, Catalog.Devices))
+        {
+            _catalogStore.Save(catalog.Devices);
         }
 
         if (!ReferenceEquals(catalog.Prices, Catalog.Prices))

@@ -18,11 +18,16 @@ public sealed record CutPiece(int Number, int Pipe, double Length, double Range,
     public bool IsCutToFit => Range > 0;
 }
 
-/// <summary>An article to buy.</summary>
-public sealed record PurchaseRow(Part Part, Article Article, int Quantity, DateOnly PriceDate)
+/// <summary>An article to buy: a part of the library, or a device whose price is known.</summary>
+/// <param name="Part">Null for a device.</param>
+public sealed record PurchaseRow(string Name, string Supplier, string? Url, Article Article, int Quantity, DateOnly PriceDate, Part? Part = null)
 {
     public decimal Total => Quantity * Article.Price;
 }
+
+/// <summary>Something that belongs to the project but is not installed yet.</summary>
+/// <param name="Price">Of one piece, or null when it is not known and not counted.</param>
+public sealed record WaitingRow(string Name, string Number, int Quantity, decimal? Price);
 
 /// <summary>What has to be sawn and bought for a plan.</summary>
 public sealed class PurchasePlan
@@ -36,12 +41,13 @@ public sealed class PurchasePlan
 
     private const double CleanerPerJoint = 8;
 
-    private PurchasePlan(IReadOnlyList<ToleranceChain> chains, IReadOnlyList<CutPiece> pieces, CuttingPlan cutting, IReadOnlyList<PurchaseRow> rows, int joints)
+    private PurchasePlan(IReadOnlyList<ToleranceChain> chains, IReadOnlyList<CutPiece> pieces, CuttingPlan cutting, IReadOnlyList<PurchaseRow> rows, IReadOnlyList<WaitingRow> waiting, int joints)
     {
         Chains = chains;
         Pieces = pieces;
         Cutting = cutting;
         Rows = rows;
+        Waiting = waiting;
         Joints = joints;
     }
 
@@ -52,6 +58,9 @@ public sealed class PurchasePlan
     public CuttingPlan Cutting { get; }
 
     public IReadOnlyList<PurchaseRow> Rows { get; }
+
+    /// <summary>What is not installed yet; <see cref="Rows"/> count it as well.</summary>
+    public IReadOnlyList<WaitingRow> Waiting { get; }
 
     /// <summary>Number of glued joints.</summary>
     public int Joints { get; }
@@ -100,35 +109,77 @@ public sealed class PurchasePlan
         }
 
         CutPiece[] pieces = [.. lengths.Select((length, i) => new CutPiece(i + 1, i, length, ranges.GetValueOrDefault(i), reserved[i], stock[i]))];
-        (int pipeJoints, int hoseJoints) = CountJoints(model);
-        return new PurchasePlan(chains, pieces, cutting, Buy(plan, model, library, cutting, options), pipeJoints + hoseJoints);
+        (int pipeJoints, int hoseJoints) = CountJoints(plan, model);
+        return new PurchasePlan(chains, pieces, cutting, Buy(plan, model, library, cutting, options), Wait(plan, library), pipeJoints + hoseJoints);
     }
 
     private static List<PurchaseRow> Buy(RoomPlan plan, PlanModel model, PartLibrary library, CuttingPlan cutting, PurchaseOptions options)
     {
-        List<PurchaseRow> rows = [.. cutting.Pipes.GroupBy(p => p.Article).Select(group => Row(library.Parts.First(p => p.Data.Articles.Any(a => a.Number == group.Key.Number)), group.Key, group.Count()))];
+        Dictionary<string, (Part Part, Article Article, int Quantity)> extras = [];
+        foreach ((ExtraItem item, Part part) in ExtraParts(plan, library))
+        {
+            Article article = Articles(plan, part).First(a => a.Number == PlanExtras.ArticleOf(part, item.Article).Number);
+            extras[article.Number] = (part, article, extras.GetValueOrDefault(article.Number).Quantity + item.Quantity);
+        }
+
+        List<PurchaseRow> rows = [.. cutting.Pipes.GroupBy(p => p.Article).Select(group => Row(library.Parts.First(p => p.Data.Articles.Any(a => a.Number == group.Key.Number)), group.Key, group.Count() + Waiting(group.Key)))];
         foreach (IGrouping<Part, Part> group in model.Fittings.Select(f => f.Fitting.Fitting).GroupBy(p => p).OrderBy(g => g.Key.Data.Category).ThenBy(g => g.Key.Id, StringComparer.Ordinal))
         {
             Article article = Articles(plan, group.Key)[0];
             int spare = options.Spares && group.Key.Data.Category == PartCategory.Fitting ? 1 : 0;
-            rows.Add(Row(group.Key, article, Math.Max(article.MinimumOrder, group.Count() + spare)));
+            rows.Add(Row(group.Key, article, Math.Max(article.MinimumOrder, group.Count() + spare + Waiting(article))));
         }
 
         if (options.Glue)
         {
-            rows.AddRange(Consumables(plan, model, library));
+            rows.AddRange(Consumables(plan, model, library).Select(r => r with { Quantity = r.Quantity + Waiting(r.Article) }));
         }
 
+        rows.AddRange(extras.Values.OrderBy(e => e.Part.Data.Category).Select(e => Row(e.Part, e.Article, Math.Max(e.Article.MinimumOrder, e.Quantity))));
+        IEnumerable<(DeviceArticle Article, string Name, int Quantity)> devices = plan.Devices.Select(d => (d.Article, d.Name, 1))
+            .Concat(PlanExtras.Of(plan).Where(e => e.Device is not null).Select(e => (e.Device!.Article, e.Device.Name, e.Quantity)))
+            .Where(d => d.Article?.Price is not null)!;
+        rows.AddRange(devices.GroupBy(d => (d.Article.Supplier, d.Article.Number)).Select(group =>
+        {
+            (DeviceArticle article, string name, _) = group.First();
+            return new PurchaseRow(name, article.Supplier, article.Url, new Article(article.Number, article.Price!.Value), group.Sum(d => d.Quantity), article.PriceDate ?? DateOnly.FromDateTime(DateTime.Today));
+        }));
         return rows;
+
+        // The pieces of an article that are not installed yet; every article has one row.
+        int Waiting(Article article) => extras.Remove(article.Number, out (Part Part, Article Article, int Quantity) extra) ? extra.Quantity : 0;
 
         PurchaseRow Row(Part part, Article article, int quantity) => PurchasePlan.Row(plan, part, article, quantity);
     }
+
+    private static IEnumerable<(ExtraItem Item, Part Part)> ExtraParts(RoomPlan plan, PartLibrary library) =>
+        PlanExtras.Of(plan).Select(e => (e, library.Parts.FirstOrDefault(p => p.Id == e.PartId))).Where(e => e.Item2 is not null)!;
+
+    /// <summary>The items of the plan that are not installed yet, in the order of the plan. An unknown part shows its id.</summary>
+    public static IReadOnlyList<WaitingRow> Wait(RoomPlan plan, PartLibrary library) =>
+    [
+        .. PlanExtras.Of(plan).Select(item =>
+        {
+            if (item.Device is { } device)
+            {
+                return new WaitingRow(device.Name, device.Article?.Number ?? string.Empty, item.Quantity, device.Article?.Price);
+            }
+
+            if (library.Parts.FirstOrDefault(p => p.Id == item.PartId) is not { } part)
+            {
+                return new WaitingRow(item.PartId!, item.Article ?? string.Empty, item.Quantity, null);
+            }
+
+            Article article = Articles(plan, part).First(a => a.Number == PlanExtras.ArticleOf(part, item.Article).Number);
+            return new WaitingRow(PartDetails.Name(part, article), article.Number, item.Quantity, article.Price);
+        })
+    ];
 
     /// <summary>Cement and cleaner for all glued joints; they are needed for the work and stay in no place of the plan.</summary>
     public static IReadOnlyList<PurchaseRow> Consumables(RoomPlan plan, PlanModel model, PartLibrary library)
     {
         List<PurchaseRow> rows = [];
-        (int joints, int hoseJoints) = CountJoints(model);
+        (int joints, int hoseJoints) = CountJoints(plan, model);
         Add(Cement, joints * CementPerJoint);
         Add(HoseCement, hoseJoints * CementPerJoint);
         Add(Cleaner, (joints + hoseJoints) * CleanerPerJoint);
@@ -146,15 +197,19 @@ public sealed class PurchasePlan
     }
 
     private static PurchaseRow Row(RoomPlan plan, Part part, Article article, int quantity) =>
-        new(part, article, quantity, plan.Prices?.Articles.TryGetValue(article.Number, out KnownPrice? known) == true ? known.Date : part.PriceDate);
+        new(PartDetails.Name(part, article), part.Supplier, part.Data.Url, article, quantity, plan.Prices?.Articles.TryGetValue(article.Number, out KnownPrice? known) == true ? known.Date : part.PriceDate, part);
 
     /// <summary>The articles of a part with the prices that the plan has fixed.</summary>
     private static IReadOnlyList<Article> Articles(RoomPlan plan, Part part) =>
         plan.Prices is { } prices ? [.. part.Data.Articles.Select(prices.Apply)] : part.Data.Articles;
 
-    /// <summary>The glued joints of pipes and hoses: every pipe is glued at both ends, a hose only where it is not clamped.</summary>
-    private static (int Pipe, int Hose) CountJoints(PlanModel model) =>
-        (model.Pipes.Count(p => !p.Pipe.IsHose) * 2,
+    /// <summary>
+    /// The glued joints of pipes and hoses: every pipe is glued at both ends, a hose only where it is not clamped. A spigot of a
+    /// device is glued into its coupling.
+    /// </summary>
+    private static (int Pipe, int Hose) CountJoints(RoomPlan plan, PlanModel model) =>
+        ((model.Pipes.Count(p => !p.Pipe.IsHose) * 2)
+            + plan.Routes.SelectMany(r => new[] { r.Start, r.End }).OfType<PortEnd>().Count(e => plan.FindDevice(e.Device)?.Ports.ElementAtOrDefault(e.Port)?.Type == PortType.Spigot),
         model.Pipes.Where(p => p.Pipe.IsHose).SelectMany(p => new[] { p.Pipe.StartFitting, p.Pipe.EndFitting })
             .Count(f => f < 0 || model.Fittings[f].Fitting.Fitting.Data.Kind is not (PartKind.ClampSpigot or PartKind.ClampThread)));
 }

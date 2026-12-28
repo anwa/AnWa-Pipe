@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: 28.12.2026. Die Meilensteine M1 bis M10 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 28.12.2026. Die Meilensteine M1 bis M11 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
@@ -124,13 +124,13 @@ Beispiel mit zwei schwarzen 90°-Winkeln und 500 mm Achsabstand: 500 − 27 − 
 - **Kalibrierung:** Gemessene Werte der eigenen Teile ersetzen die Shop-Werte und sind als gemessen gekennzeichnet. Teile mit unbestätigten Maßen sind in der Zuschnittliste markiert.
 - **Ausrichtung:** Für verdreht eingeklebte Winkel nennt der Montageplan den Drehwinkel, weil sich eine Klebung nicht korrigieren lässt.
 
-## Teilebibliothek
+## Bibliothek
 
 Ein Eintrag je Artikel: Hersteller, Artikelnummer, Lieferant, Link, Preis mit Datum, Packungsgröße, Mindestmenge, Druckstufe, Maße mit Quelle (Shop, Datenblatt, gemessen), Anschlüsse, 3D-Modell und Bildverweis.
 
 - **Parametrische Modelle:** Eine SolidCraft-Vorlage je Bauart (Winkel, T-Stück, Muffe, Kugelhahn und so weiter), gefüllt aus der Maßtabelle. Eine neue Größe ist dann eine neue Datenzeile und kein neues Modell.
 - **Detailgrad:** Anschlüsse und Außenmaße sind genau, Zierformen vereinfacht. Die Modelle entstehen aus den veröffentlichten Maßen, freie Formen sind daher Näherungen.
-- **Zugekaufte Geräte:** Eine STEP-Datei des Herstellers lässt sich importieren; sonst dient ein Quader mit Anschlüssen.
+- **Geräte:** Größe, Anschlüsse und ein 3D-Modell aus einfachen Körpern (Quader, Zylinder, Kugel), jedes Maß mit Quelle. Daraus entstehen 3D-Ansicht, Kollisionsprüfung und Zeichnung. STEP-Dateien der Hersteller werden nicht importiert.
 - **Preise:** Der Anwender startet die Aktualisierung, sieht die Unterschiede und bestätigt sie. Auf Wunsch hält ein Plan seine Preise fest. Produktfotos und Texte des Shops werden nicht ins Repository kopiert.
 
 ## Hydraulik
@@ -336,15 +336,15 @@ Ergebnis: Geräte exakt ausrichten, Leitungen vor dem Verlegen sehen und die St�
 - [x] Röntgenblick
 - [x] Automatische Leitungsführung: kleine Versätze nennen und fragen, ob ein Gerät verschoben werden darf. Auch Claude kann die Versätze abfragen (`find_offsets`).
 
-### M11 – Bibliothek
+### M11 – Bibliothek (abgeschlossen, v1.2.0)
 
 Ergebnis: Geräte und Teile an einem Ort, erweiterbar mit Claude
 
-- [ ] „Teilebibliothek“ heißt „Bibliothek“ und enthält auch Geräte
-- [ ] „Zum Projekt hinzufügen“: Das Teil steht als „noch nicht eingebaut“ in der Stückliste und zählt in Einkaufsliste und Preis mit
-- [ ] Anschlüsse genauer beschreiben: Klebemuffe, Klebestutzen, Innen- oder Außengewinde mit Größe, beiliegende Verschraubung
-- [ ] Skill für Claude: vom Datenblatt über Maße mit Quelle und Anschlüsse zum 3D-Modell, mit Prüfung am Ende
-- [ ] Prompt mit demselben Ablauf für Anwender ohne Claude Code
+- [x] „Teilebibliothek“ heißt „Bibliothek“ und enthält auch Geräte
+- [x] „Zum Projekt hinzufügen“: Das Teil steht als „noch nicht eingebaut“ in der Stückliste und zählt in Einkaufsliste und Preis mit
+- [x] Anschlüsse genauer beschreiben: Klebemuffe, Klebestutzen, Innen- oder Außengewinde mit Größe, beiliegende Verschraubung
+- [x] Skill für Claude: vom Datenblatt über Maße mit Quelle und Anschlüsse zum 3D-Modell, mit Prüfung am Ende
+- [x] Prompt mit demselben Ablauf für Anwender ohne Claude Code
 
 ### M12 – Manuell bauen
 

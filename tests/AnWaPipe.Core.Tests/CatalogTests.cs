@@ -43,8 +43,8 @@ public class CatalogTests
         Assert.Equal(before.Pipes[pipe].Pipe.Length.Cut - 6, after.Pipes[pipe].Pipe.Length.Cut, 6);
 
         var purchase = PurchasePlan.Create(plan, after, library, new CuttingSettings(), new PurchaseOptions());
-        PurchaseRow row = Assert.Single(purchase.Rows, r => r.Part.Id == "X-90");
-        Assert.Equal(("Baumarkt", 0.99m, s_later), (row.Part.Supplier, row.Article.Price, row.PriceDate));
+        PurchaseRow row = Assert.Single(purchase.Rows, r => r.Part?.Id == "X-90");
+        Assert.Equal(("Baumarkt", 0.99m, s_later), (row.Supplier, row.Article.Price, row.PriceDate));
         Report report = PlanReport.Create(plan, after, purchase, PlanCheck.Create(plan, after, library, new FlowSettings()));
         Assert.Contains(report.Notes, n => n.Contains("Baumarkt", StringComparison.Ordinal));
 

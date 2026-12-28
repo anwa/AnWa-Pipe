@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Instructions for a language model that adds parts and devices; the skill uses the same text. -->
+    <EmbeddedResource Include="Data\Prompts\new-part.*.md" LogicalName="AnWaPipe.Core.Prompts.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="AnWaPipe.Core.Tests" />
   </ItemGroup>
 </Project>

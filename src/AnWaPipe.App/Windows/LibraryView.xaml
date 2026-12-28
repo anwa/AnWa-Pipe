@@ -36,10 +36,11 @@
           <ColumnDefinition Width="8" />
           <ColumnDefinition />
         </Grid.ColumnDefinitions>
-        <Button Click="OnImport" Content="{w:Text 'Import parts'}" Padding="4,0" ToolTip="{w:Text 'Adds parts that someone has exported'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
-        <Button x:Name="ExportButton" Grid.Column="2" Click="OnExport" Content="{w:Text 'Export parts'}" Padding="4,0" ToolTip="{w:Text 'Saves your own parts in a file'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <Button Click="OnImport" Content="{w:Text 'Import'}" Padding="4,0" ToolTip="{w:Text 'Adds parts and devices from a file'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <Button x:Name="ExportButton" Grid.Column="2" Click="OnExport" Content="{w:Text 'Export'}" Padding="4,0" ToolTip="{w:Text 'Saves your own parts and devices in a file'}" Style="{StaticResource MaterialDesignOutlinedButton}" />
       </Grid>
       <Button DockPanel.Dock="Bottom" Click="OnUpdatePrices" Content="{w:Text 'Update prices'}" Margin="0,8,0,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+      <Button DockPanel.Dock="Bottom" Click="OnNewPart" Content="{w:Text 'New with AI'}" ToolTip="{w:Text 'Claude or another AI turns a data sheet into a part or device'}" Margin="0,8,0,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
       <TextBlock x:Name="Count" DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.Text.Muted}" Margin="0,8,0,0" />
       <ListBox x:Name="Parts"
                SelectionChanged="OnPartSelected"
@@ -96,6 +97,8 @@
       <StackPanel Margin="16,16,24,16">
         <TextBlock x:Name="PartName" Style="{StaticResource AnWaSoft.Text.Headline}" TextWrapping="Wrap" />
         <TextBlock x:Name="PartInfo" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,8" />
+        <Button x:Name="AddButton" Click="OnAddToProject" Content="{w:Text 'Add to the project'}" ToolTip="{w:Text 'Counts in the parts list, the shopping list and the price until you install it'}" HorizontalAlignment="Left" Margin="0,0,0,8" Style="{StaticResource MaterialDesignRaisedButton}" />
+        <TextBlock x:Name="InProject" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
         <WrapPanel Margin="0,0,0,12">
           <Button x:Name="EditButton" Click="OnEdit" Content="{w:Text 'Edit'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
           <Button x:Name="DeleteButton" Click="OnDelete" Content="{w:Text 'Delete'}" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
@@ -103,10 +106,10 @@
         </WrapPanel>
 
         <Border x:Name="Unconfirmed" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Warning" Margin="0,0,0,12">
-          <TextBlock Text="{w:Text 'A dimension that decides the cut length is not confirmed. Measure a sample before cutting pipes.'}" TextWrapping="Wrap" />
+          <TextBlock x:Name="UnconfirmedText" TextWrapping="Wrap" />
         </Border>
 
-        <materialDesign:Card Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
+        <materialDesign:Card x:Name="ArticleCard" Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
           <StackPanel>
             <TextBlock Text="{w:Text 'Articles'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
             <ItemsControl x:Name="Articles">
@@ -152,6 +155,19 @@
           <StackPanel>
             <TextBlock Text="{w:Text 'Connections'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
             <ItemsControl x:Name="Connections">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </materialDesign:Card>
+
+        <materialDesign:Card x:Name="SourceCard" Style="{StaticResource AnWaSoft.Card}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="{w:Text 'Sources'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Sources">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />

@@ -31,6 +31,8 @@
 
   <ItemGroup>
     <Content Include="..\..\docs\manual\*.html;..\..\docs\manual\images\*.png" LinkBase="Manual" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Skill for Claude Code; the manual describes how to set it up. -->
+    <Content Include="..\..\.claude\skills\anwa-pipe-library\SKILL.md" Link="Skills\anwa-pipe-library\SKILL.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

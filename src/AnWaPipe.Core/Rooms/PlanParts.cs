@@ -14,6 +14,7 @@ public static class PlanParts
     public const string Tee = "AS0502.000.050";
     public const string Adapter112 = "AS0302.050.050";
     public const string Adapter2 = "AS0302.050.063";
+    public const string FemaleAdapter112 = "AS0102.050.050";
     public const string BallValve = "AK0950.000.050";
     public const string ElectrodeHolder = "AK0310.000.050";
     public const string ElectrodeSaddle = "PU0001.050.012";

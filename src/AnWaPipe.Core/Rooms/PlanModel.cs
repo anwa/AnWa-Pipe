@@ -385,21 +385,43 @@ public sealed class PlanModel
         var port = (PortEnd)end;
         Device device = _plan.FindDevice(port.Device)!;
         PortType type = device.Ports[port.Port].Type;
-        if (type == PortType.Socket)
+        Part? adapter = AdapterFor(type);
+        if (adapter is null)
         {
+            if (type != PortType.Socket)
+            {
+                _problems.Add(new PlanProblem(true, L.F($"{device.Name}, {device.Ports[port.Port].Name}: the library has no part that leads from \"{PortTexts.Type(type)}\" to the 50 mm pipe. Add one as an own part."), Route: route.Id));
+            }
+
             double diameter = _pipe["pipeDiameter"];
-            double? known = device.Ports[port.Port].SocketDepth;
+            double? known = type == PortType.Socket ? device.Ports[port.Port].SocketDepth : null;
             double depth = known ?? AssumedSocketDepth;
             var socket = new Connection(0, ConnectionType.Socket, diameter, Vec3.Zero, direction, -depth, depth, diameter + 12);
             return new Side(point, socket, -1, known is not null && !device.IsPlaceholder);
         }
 
-        // The thread of the adapter is screwed in completely.
-        Part adapter = _library.Standard(type == PortType.Thread112 ? PlanParts.Adapter112 : PlanParts.Adapter2);
-        Connection thread = adapter.Connections.First(c => c.Type == ConnectionType.MaleThread);
-        int fitting = Add(adapter, Placement.Along(point + (direction * thread.StopDistance), -direction), route.Id, atStart ? 0 : route.SectionCount - 1, null);
+        // The threads are screwed together completely, and a spigot reaches the stop of the coupling.
+        Connection joint = type == PortType.Spigot
+            ? adapter.Connections.First(c => c.Type == ConnectionType.Socket)
+            : adapter.Connections.First(c => c.Type is ConnectionType.MaleThread or ConnectionType.FemaleThread);
+        Vec3 x = joint.Direction.X > 0 ? -direction : direction;
+        int fitting = Add(adapter, Placement.Along(point + (direction * joint.StopDistance), x), route.Id, atStart ? 0 : route.SectionCount - 1, null);
         Side side = SideOf(fitting, direction);
         return side with { IsConfirmed = side.IsConfirmed && !device.IsPlaceholder };
+    }
+
+    /// <summary>The part between a connection of a device and the pipe, or null for a socket and when the library has none.</summary>
+    private Part? AdapterFor(PortType type)
+    {
+        return type switch
+        {
+            PortType.Socket => null,
+            PortType.Spigot => _library.Standard(PlanParts.Coupling),
+            PortType.Thread112 => _library.Standard(PlanParts.Adapter112),
+            PortType.Thread2 => _library.Standard(PlanParts.Adapter2),
+            PortType.MaleThread112 => _library.Standard(PlanParts.FemaleAdapter112),
+            _ => _library.Parts.FirstOrDefault(p => p.Data is { Kind: PartKind.FemaleAdapter, Thread: "2\"" } && p["pipeDiameter"] == _pipe["pipeDiameter"])
+        };
     }
 
     private Joint Between(PipeRoute route, int section, double coordinate, int fitting)
@@ -438,6 +460,11 @@ public sealed class PlanModel
 
     private void CheckRoom()
     {
+        foreach (ExtraItem extra in PlanExtras.Of(_plan).Where(e => e.PartId is not null && !_library.Parts.Any(p => p.Id == e.PartId)))
+        {
+            _problems.Add(new PlanProblem(true, L.F($"The part {extra.PartId}, which is not installed yet, is unknown.")));
+        }
+
         for (int i = 0; i < _plan.Devices.Count; i++)
         {
             Device device = _plan.Devices[i];

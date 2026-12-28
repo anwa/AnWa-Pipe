@@ -1,0 +1,44 @@
+<aw:ChromeWindow x:Class="AnWaPipe.Windows.NewPartWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:aw="https://anwa-soft.de/design/wpf"
+                 xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+                 xmlns:w="clr-namespace:AnWaPipe.Windows"
+                 Title="{w:Text 'New part or device with AI'}"
+                 Width="720"
+                 Height="720"
+                 MinWidth="560"
+                 MinHeight="480"
+                 WindowStartupLocation="CenterOwner"
+                 Style="{StaticResource AnWaSoft.Dialog}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource AnWaSoft.DialogButtonBar}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{w:Text 'Close'}" IsCancel="True" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource MaterialDesignOutlinedButton}" />
+        <Button x:Name="AddButton" Content="{w:Text 'Add to the library'}" Click="OnAdd" IsEnabled="False" MinWidth="96" Style="{StaticResource MaterialDesignRaisedButton}" />
+      </StackPanel>
+    </Border>
+    <Grid Margin="24,20,24,16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="90" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="90" />
+      </Grid.RowDefinitions>
+      <StackPanel>
+        <TextBlock Text="{w:Text '1. Give the instructions to an AI'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" />
+        <TextBlock Text="{w:Text 'Copy the instructions into a chat, for example with Claude, and add the data sheet, the dimension drawing and photos of the device. The AI asks for what is missing. AnWa-Pipe itself sends nothing.'}" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <Button x:Name="CopyButton" Click="OnCopy" Content="{w:Text 'Copy instructions'}" Style="{StaticResource MaterialDesignRaisedButton}" />
+          <TextBlock x:Name="Copied" Style="{StaticResource AnWaSoft.Text.Muted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+        </StackPanel>
+        <TextBlock Text="{w:Text 'In Claude Code, the skill anwa-pipe-library does the same; the manual describes how to set it up.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="{w:Text '2. Paste the answer'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,20,0,8" />
+      <TextBox x:Name="Answer" Grid.Row="2" TextChanged="OnAnswer" AcceptsReturn="True" TextWrapping="Wrap" TextAlignment="Left" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" Style="{StaticResource MaterialDesignOutlinedTextBox}" AutomationProperties.Name="{w:Text 'Answer of the AI'}" />
+      <TextBlock Grid.Row="3" Text="{w:Text '3. Compare with the data sheet'}" Style="{StaticResource AnWaSoft.Text.CardTitle}" Margin="0,20,0,8" />
+      <TextBox x:Name="Result" Grid.Row="4" IsReadOnly="True" TextWrapping="Wrap" TextAlignment="Left" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Style="{StaticResource MaterialDesignOutlinedTextBox}" AutomationProperties.Name="{w:Text 'Result of the check'}" />
+    </Grid>
+  </DockPanel>
+</aw:ChromeWindow>

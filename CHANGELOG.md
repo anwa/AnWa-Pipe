@@ -2,6 +2,27 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.2.0 (2026-12-28)
+
+A library with devices and parts that you can extend from data sheets. It completes milestone M11 that was introduced with v1.1.1:
+
+- Devices are in the library beside the parts, with precise connections, sources, supplier, price and a 3D model.
+- Parts and devices can be added to the project before they are installed, and count in the shopping list and the price.
+- Claude or another AI turns a data sheet into a new part or device, and the program checks the result.
+- Known limits: There is no part for a 2 inch male thread; the program reports it until you add an own one. An AI can misread a data sheet, so compare every dimension. As before, dimensions of the shop are not binding; measure samples before cutting pipes. Plans that use the new functions cannot be opened with older versions. The setup is not signed, so Windows shows an unknown publisher.
+
+## v1.1.1 (2026-12-28)
+
+Preview of the library (milestone M11):
+
+- New: The page "Library" shows devices beside the parts, with their connections, sources and 3D view. Own devices have a supplier and a price and are offered first when you add a device to a plan.
+- New: "Add to the project" puts a part or device into the plan before it is installed. It counts in the parts list, the shopping list and the price, and is used first when the part is installed.
+- New: Connections are described precisely: glue socket or spigot, female or male thread with its size, socket depth and included union. Spigots and male threads get the right coupling or adapter.
+- New: Devices can have a 3D model made of several bodies. It is used in the 3D view, the collision check and the drawings.
+- New: "New with AI" gives instructions for Claude or another AI that turns a data sheet into a part or device, and checks the answer. Claude Code can use the skill `anwa-pipe-library`, which comes with the program.
+- Changed: Devices with a price count in the shopping list. Export and import cover own devices.
+- Plans that use the new functions cannot be opened with older versions.
+
 ## v1.1.0 (2026-12-28)
 
 Aligning devices, choosing between pipe runs and editing the parts list. It completes milestone M10 that was introduced with v1.0.1 and v1.0.2:

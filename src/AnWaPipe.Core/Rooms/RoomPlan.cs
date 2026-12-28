@@ -65,7 +65,16 @@ public enum PortType
     Thread112,
 
     /// <summary>A female thread of 2 inch.</summary>
-    Thread2
+    Thread2,
+
+    /// <summary>A spigot with the diameter of the 50 mm pipe that is glued into a coupling.</summary>
+    Spigot,
+
+    /// <summary>A male thread of 1 1/2 inch.</summary>
+    MaleThread112,
+
+    /// <summary>A male thread of 2 inch.</summary>
+    MaleThread2
 }
 
 /// <summary>A connection of a device, in the coordinates of the device.</summary>
@@ -124,6 +133,43 @@ public sealed record ServiceSpace(double Left = 0, double Right = 0, double Fron
 /// <param name="Height">Its height; it is part of the height of the device.</param>
 public sealed record DeviceHead(double Diameter, double Height);
 
+public enum BodyShape
+{
+    Box,
+    Cylinder,
+    Ball
+}
+
+/// <summary>A simple body of the 3D model of a device, in the coordinates of the device and parallel to its axes.</summary>
+/// <param name="Size">Extent along X, Y and Z. A cylinder or ball takes the smallest size across as its diameter.</param>
+/// <param name="Axis">Axis of a cylinder: 0 for X, 1 for Y, 2 for Z.</param>
+public sealed record DeviceBody(BodyShape Shape, Vec3 Centre, Vec3 Size, int Axis = 2)
+{
+    [JsonIgnore]
+    public Box3 Bounds => new(Centre - (Size * 0.5), Centre + (Size * 0.5));
+
+    internal Solid Solid => Shape switch
+    {
+        BodyShape.Cylinder => Cylinder(),
+        BodyShape.Ball => new Ball(false, Centre, Math.Min(Size.X, Math.Min(Size.Y, Size.Z))),
+        _ => new Block(false, Centre, Size)
+    };
+
+    private Round Cylinder()
+    {
+        double diameter = Enumerable.Range(0, 3).Where(a => a != Axis).Min(a => Size[a]);
+        return new Round(false, Centre.With(Axis, Bounds.Min[Axis]), Vec3.Along(Axis), Size[Axis], diameter, diameter);
+    }
+}
+
+/// <summary>What is known about buying a device.</summary>
+/// <param name="Price">Gross price in euros, or null when the device is not to be counted.</param>
+public sealed record DeviceArticle(string Number, string Supplier, decimal? Price = null, DateOnly? PriceDate = null, string? Url = null);
+
+/// <summary>Something that belongs to the project but has no place yet: either a part of the library or a device.</summary>
+/// <param name="Article">Article number of a part that comes in several sizes, or null for the first one.</param>
+public sealed record ExtraItem(int Quantity, string? PartId = null, string? Article = null, Device? Device = null);
+
 /// <summary>
 /// A device in the room. Its origin is the centre of its lower face; X is the length, Y the width, Z the height.
 /// </summary>
@@ -132,6 +178,8 @@ public sealed record DeviceHead(double Diameter, double Height);
 /// <param name="Mount">The wall that the device is built into; it decides the position and the turns.</param>
 /// <param name="Hydraulics">Its function in the circuit, or null while it is not known.</param>
 /// <param name="Space">Free space for maintenance, or null without any.</param>
+/// <param name="Bodies">Its 3D model, or null while the shape stands for it.</param>
+/// <param name="Article">Supplier and price, or null when they are not known.</param>
 public sealed record Device(
     int Id,
     string Name,
@@ -144,7 +192,9 @@ public sealed record Device(
     DeviceHead? Head = null,
     Mount? Mount = null,
     DeviceHydraulics? Hydraulics = null,
-    ServiceSpace? Space = null)
+    ServiceSpace? Space = null,
+    IReadOnlyList<DeviceBody>? Bodies = null,
+    DeviceArticle? Article = null)
 {
     [JsonIgnore]
     public DeviceFunction Function => Hydraulics?.Function ?? DeviceFunction.None;
@@ -168,6 +218,11 @@ public sealed record Device(
     {
         get
         {
+            if (Bodies is not null)
+            {
+                return [.. Bodies.Select(b => ToRoom(b.Bounds))];
+            }
+
             Box3 bounds = Bounds;
             if (Head is null)
             {
@@ -187,6 +242,29 @@ public sealed record Device(
     /// <summary>Height without the head.</summary>
     [JsonIgnore]
     public double BodyHeight => Size.Z - (Head?.Height ?? 0);
+
+    /// <summary>The bodies that all views and drawings show, in the coordinates of the device.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Solid> Solids
+    {
+        get
+        {
+            if (Bodies is not null)
+            {
+                return [.. Bodies.Select(b => b.Solid)];
+            }
+
+            double upright = Math.Min(Size.X, Size.Y);
+            double lying = Math.Min(Size.Y, Size.Z);
+            Solid body = Shape switch
+            {
+                DeviceShape.Cylinder => new Round(false, Vec3.Zero, Vec3.UnitZ, BodyHeight, upright, upright),
+                DeviceShape.Tube => new Round(false, new Vec3(-Size.X / 2, 0, Size.Z / 2), Vec3.UnitX, Size.X, lying, lying),
+                _ => new Block(false, new Vec3(0, 0, BodyHeight / 2), new Vec3(Size.X, Size.Y, BodyHeight))
+            };
+            return Head is null ? [body] : [body, new Round(false, new Vec3(0, 0, BodyHeight), Vec3.UnitZ, Head.Height, Head.Diameter, Head.Diameter)];
+        }
+    }
 
     /// <summary>A box in the coordinates of the device, turned and moved to its place.</summary>
     public Box3 ToRoom(Box3 local) => Box3.Around(Position + Turn(local.Min), Position + Turn(local.Max));
@@ -279,7 +357,15 @@ public sealed record PipeRoute(
 
 /// <summary>A technical room with devices and pipe runs. Plans are immutable; <see cref="PlanEditor"/> creates changed ones.</summary>
 /// <param name="Prices">Prices that the user has fixed for this plan; without them the prices of the library apply.</param>
-public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes, Pool? Pool = null, PriceBook? Prices = null)
+/// <param name="Extras">Parts and devices that belong to the project but are not installed yet, or null without any.</param>
+public sealed record RoomPlan(
+    string Name,
+    Room Room,
+    IReadOnlyList<Device> Devices,
+    IReadOnlyList<PipeRoute> Routes,
+    Pool? Pool = null,
+    PriceBook? Prices = null,
+    IReadOnlyList<ExtraItem>? Extras = null)
 {
     /// <summary>Everything that the plan shows: only the room, or the room with its walls, the pool and all between them.</summary>
     [JsonIgnore]
