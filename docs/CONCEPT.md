@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: 28.12.2026. M1 ist abgeschlossen, die Teilebibliothek aus M2 ist umgesetzt. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 28.12.2026. M1 und M2 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
