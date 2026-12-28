@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer tool: builds the shipped library meshes and a trial drawing with SolidCraft. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AnWaPipe.ModelBuilder</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />
+  </ItemGroup>
+</Project>

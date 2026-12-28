@@ -30,9 +30,21 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 | Explosionsansicht | funktioniert |
 | A3-Zeichnung mit Rahmen, Schriftfeld, Explosionsansicht und Stückliste als PDF | funktioniert |
 | Export als `.sc` und STEP | funktioniert |
-| Deutsche Zeichnung | nur teilweise: Auch mit Sprache `de` bleiben Schriftfeld und Tabellenköpfe englisch; eine eigene deutsche Vorlage ist nötig |
-| Positionsnummern in der Explosionsansicht | Befehl vorhanden, nicht getestet |
-| Echte Fitting-Geometrie, große Baugruppen mit hundert Teilen | nicht getestet |
+| Deutsche Zeichnung | Auch mit Sprache `de` bleiben Schriftfeld und Tabellenköpfe englisch; AnWa-Pipe ersetzt die Texte beim Erzeugen, eine eigene Vorlage ist nicht nötig |
+| Positionsnummern in der Explosionsansicht | funktioniert (M1); AnWa-Pipe berechnet die Lage der Nummern selbst |
+| Echte Fitting-Geometrie | funktioniert (M1) für Winkel, T-Stück und Muffe |
+| Größere Baugruppe | 81 Teile (41 Fittings, 40 Rohre) mit Zeichnung, `.sc` und STEP in 9,4 s (M1) |
+
+## Ergebnis von M1
+
+**Der geplante Aufbau trägt.** Getestet am 28.12.2026 mit zwei Winkeln, einem T-Stück, einer Muffe und drei Rohren:
+
+- **3D-Ansicht:** HelixToolkit 3.1.2 (MIT-Lizenz) läuft unter .NET 11 in WPF. Es bringt kein eigenes Paket für .NET 11 mit, die Fassung für .NET 8 funktioniert.
+- **Modelle:** Die Fittings entstehen aus der Maßtabelle über `solidcraft-cli`. Die 3D-Ansicht nutzt mitgelieferte Netze und braucht SolidCraft deshalb nicht.
+- **Zeichnung:** A3-PDF mit Explosionsansicht, Stückliste, Positionsnummern und deutschem oder englischem Schriftfeld in etwa 6 s. Das Programm vergleicht die Stückliste von SolidCraft mit der eigenen und bricht bei einer Abweichung ab.
+- **Stückliste nach Bauteil gruppieren:** SolidCraft fasst sonst Rohre mit gleicher Artikelnummer zusammen, auch wenn ihre Längen verschieden sind.
+- **Offen für M5:** Lange Leitungen brauchen mehrere Blätter oder Ausschnitte. Bei der Probe mit 81 Teilen im Maßstab 1:50 überlappten sich die Positionsnummern; ihre Anordnung muss Überschneidungen auflösen.
+- **Offene Maße:** Beim T-Stück sind beide Anschlagmaße (22 mm) angenommen. Die Schnittlängen aller Rohre am T-Stück sind bis zur Messung eines Musterteils unbestätigt.
 
 ## Ablauf für den Anwender
 
@@ -129,7 +141,7 @@ Vorschlag: AnWa-Pipe bietet seine Funktionen über einen MCP-Server an, sodass C
 
 ## Technik
 
-Wie bei AnWa-Solar und AnWa-E-Planer: C# auf .NET 11, WPF, die Designbibliothek AnWa-Soft, eine Core-Bibliothek ohne Oberfläche, xUnit-Tests und ein WiX-Installer. Die Zweisprachigkeit folgt dem Muster von AnWa-Solar. Die 3D-Ansicht braucht eine zusätzliche Bibliothek; Kandidat ist HelixToolkit, und ob sie zu .NET 11 passt, wird als Erstes getestet. SolidCraft wird über `solidcraft-cli` aufgerufen. Ohne SolidCraft funktionieren Planung, Stückliste und Zuschnittliste weiterhin; nur CAD-Export und Zeichnungen fehlen.
+Wie bei AnWa-Solar und AnWa-E-Planer: C# auf .NET 11, WPF, die Designbibliothek AnWa-Soft, eine Core-Bibliothek ohne Oberfläche, xUnit-Tests und ein WiX-Installer. Die Zweisprachigkeit folgt dem Muster von AnWa-Solar. Die 3D-Ansicht braucht eine zusätzliche Bibliothek; gewählt ist HelixToolkit, das in M1 unter .NET 11 getestet wurde. SolidCraft wird über `solidcraft-cli` aufgerufen. Ohne SolidCraft funktionieren Planung, Stückliste und Zuschnittliste weiterhin; nur CAD-Export und Zeichnungen fehlen.
 
 ## Meilensteine
 

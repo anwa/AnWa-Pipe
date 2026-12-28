@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AnWaPipe.App/AnWaPipe.App.csproj" />
+    <Project Path="src/AnWaPipe.Core/AnWaPipe.Core.csproj" />
+    <Project Path="src/AnWaPipe.ModelBuilder/AnWaPipe.ModelBuilder.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AnWaPipe.Core.Tests/AnWaPipe.Core.Tests.csproj" />
+  </Folder>
+</Solution>

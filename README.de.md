@@ -2,11 +2,21 @@
 
 [English](README.md) | **Deutsch**
 
-AnWa-Pipe ist ein geplantes Windows-Programm zum Planen der PVC-U-Verrohrung eines Swimmingpools. Es soll den Technikraum in 3D planen und daraus genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen erzeugen.
+AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrung eines Swimmingpools. Es soll den Technikraum in 3D planen und daraus genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen erzeugen.
 
 ## Stand
 
-Planungsphase. Es gibt noch kein Programm.
+Technik-Test (Meilenstein M1). Das Programm zeigt eine feste Rohrleitung mit echten Fittings in 3D, berechnet die Schnittlängen und erzeugt eine Explosionszeichnung mit Stückliste als PDF. Eigene Leitungen lassen sich noch nicht planen.
+
+## Bauen
+
+Voraussetzungen: Windows, .NET 11 SDK und die lokale Paketquelle der Designbibliothek AnWa-Soft (siehe `nuget.config`). Für Zeichnungen wird zusätzlich [SolidCraft](https://github.com/tangency-labs/solidcraft) im Standardordner benötigt.
+
+```text
+dotnet build
+dotnet run --project src/AnWaPipe.App
+dotnet run --project src/AnWaPipe.App -- --language en
+```
 
 ## Dokumente
 
@@ -15,4 +25,4 @@ Planungsphase. Es gibt noch kein Programm.
 
 ## Sprachen
 
-Das Programm wird es auf Deutsch (Hauptsprache) und Englisch geben.
+Das Programm gibt es auf Deutsch (Hauptsprache) und Englisch.
