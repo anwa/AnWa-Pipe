@@ -6,15 +6,17 @@ AnWa-Pipe is a Windows desktop tool in development for designing the PVC-U pipew
 
 ## Status
 
-Planning, cutting, purchasing, drawings and the pool side (milestone M6). A room with doors and placeholder devices is planned in 3D and in views from above, the front and the right. Pipe runs between connections get a proposed course that can be moved with the mouse; elbows, tees and thread adapters are placed automatically, and every pipe shows its cut length. A corner can have two 45° elbows instead of one 90° elbow. The parts library contains 26 parts in 3D with article numbers, prices, shop links and dimensions, and marks dimensions that are not confirmed.
+Planning, cutting, purchasing, drawings, the pool side, water flow and checks (milestone M7). A room with doors and placeholder devices is planned in 3D and in views from above, the front and the right. Pipe runs between connections get a proposed course that can be moved with the mouse; elbows, tees and thread adapters are placed automatically, and every pipe shows its cut length. A corner can have two 45° elbows instead of one 90° elbow. The parts library contains 26 parts in 3D with article numbers, prices, shop links and dimensions, and marks dimensions that are not confirmed.
 
 A rectangular or round pool beside the room has a skimmer, inlets and floor drains in its walls and floor. Runs of flexible hose keep their bend radius, are glued or clamped, and pass the room wall through a wall passage.
+
+With the curve of the pump, the tool calculates the flow, the velocity and the loss of head in every pipe run. Hints name collisions, too little free space for maintenance, missing valves and unions, an unusual order of the devices and too fast water. Ball valves, a bypass, an electrode holder with dosing point and the connection of all inlets are added with one click.
 
 The page for cutting and shopping lists every piece with its length and place, distributes the pieces over the available pipe lengths at the lowest price, marks pieces to measure on site, and creates a priced shopping list as PDF, Excel or CSV. Measured dimensions of your own parts replace the values of the shop.
 
 The page for drawings creates A3 sheets of the plan as PDF: an overview, dimensioned views of the devices and pipes, and an exploded view with parts list for every pipe run. The 3D model can be saved as STEP and SolidCraft file.
 
-Not included yet: hydraulic calculation and a check for collisions between pipes. Only 50 mm pipes and hoses are planned. Dimensions of devices and some parts are assumptions, so do not cut pipes that are marked as not confirmed before you have measured samples.
+The flow is an estimate with usual loss coefficients; compare it with a pressure gauge or flow meter. The checks do not replace a specialist. Only 50 mm pipes and hoses are planned. Dimensions of devices and some parts are assumptions, so do not cut pipes that are marked as not confirmed before you have measured samples.
 
 ## Installation
 

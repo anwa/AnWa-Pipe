@@ -6,6 +6,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 
+using AnWaPipe.Core.Checks;
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Rooms;
@@ -237,6 +239,9 @@ public sealed class PlanProperties : StackPanel
         confirmed.Click += (_, _) => ChangeDevice(id, d => d with { IsPlaceholder = confirmed.IsChecked != true });
         Children.Add(confirmed);
 
+        ShowModules(device);
+        ShowHydraulics(device);
+        ShowSpace(device);
         Section(L.T("Connections"));
         for (int i = 0; i < device.Ports.Count; i++)
         {
@@ -250,6 +255,135 @@ public sealed class PlanProperties : StackPanel
         }));
         Children.Add(Action(L.T("Delete the device"), DeleteSelected));
     }
+
+    /// <summary>What can be added to the device in one step.</summary>
+    private void ShowModules(Device device)
+    {
+        bool valves = PlanModules.PortsWithoutValve(Plan, _session!.Library, device).Count > 0;
+        bool bypass = PlanModules.CanBypass(Plan, device);
+        if (!valves && !bypass)
+        {
+            return;
+        }
+
+        Section(L.T("Ready-made modules"));
+        if (valves)
+        {
+            Children.Add(Action(L.T("Add ball valves at the connections"), () => _session!.Try(() => PlanModules.AddShutOffs(Plan, _session.Library, device.Id))));
+        }
+
+        if (bypass)
+        {
+            Children.Add(Action(L.T("Add a bypass with three ball valves"), () => _session!.Try(() => PlanModules.AddBypass(Plan, _session.Library, device.Id))));
+        }
+    }
+
+    private void ShowHydraulics(Device device)
+    {
+        int id = device.Id;
+        DeviceHydraulics known = device.Hydraulics ?? new DeviceHydraulics(DeviceFunction.None);
+        Section(L.T("Water"));
+        if (_session!.Check.Flow.Pumps.FirstOrDefault(p => p.Device == id) is { } point)
+        {
+            Note(L.F($"Flow {Decimals(point.Flow)} m³/h at a head of {Decimals(point.Head)} m"));
+        }
+        else if (_session.Check.Flow.Pumps.Count > 0 && _session.Check.Flow.Devices.FirstOrDefault(d => d.Device == id) is { } flow)
+        {
+            Note(flow.Loss is double loss ? L.F($"Flow {Decimals(Math.Abs(flow.Flow))} m³/h, loss {Decimals(loss)} m") : L.F($"Flow {Decimals(Math.Abs(flow.Flow))} m³/h"));
+        }
+
+        Children.Add(Choice("function", L.T("Function"), Enum.GetValues<DeviceFunction>(), FunctionName, known.Function, v => ChangeHydraulics(id, h => h with { Function = v })));
+        if (known.Function == DeviceFunction.Pump)
+        {
+            Children.Add(Field("curve", L.T("Curve: flow in m³/h / head in m, separated by ;"), CurveText(known.Curve), text =>
+            {
+                if (text.Trim().Length > 0 && ParseCurve(text) is null)
+                {
+                    return false;
+                }
+
+                ChangeHydraulics(id, h => h with { Curve = ParseCurve(text) });
+                return true;
+            }));
+        }
+        else if (known.Function is not (DeviceFunction.None or DeviceFunction.Passage))
+        {
+            Children.Add(OptionalField("kv", L.T("Kv: flow in m³/h at a loss of 1 bar (not counted while empty)"), known.Kv, v => ChangeHydraulics(id, h => h with { Kv = v })));
+            if (known.Function is not (DeviceFunction.Source or DeviceFunction.Return))
+            {
+                Children.Add(Columns(
+                    OptionalField("leastFlow", L.T("Smallest flow m³/h"), known.LeastFlow, v => ChangeHydraulics(id, h => h with { LeastFlow = v })),
+                    OptionalField("mostFlow", L.T("Largest flow m³/h"), known.MostFlow, v => ChangeHydraulics(id, h => h with { MostFlow = v }))));
+            }
+        }
+    }
+
+    private void ShowSpace(Device device)
+    {
+        int id = device.Id;
+        if (device.Shape == DeviceShape.FreeSpace || device.Mount is not null)
+        {
+            return;
+        }
+
+        ServiceSpace space = device.Space ?? new ServiceSpace();
+        Section(L.T("Free space for maintenance"));
+        Note(L.T("Distances in mm before turning the device"));
+        Children.Add(Columns(
+            Side("spaceLeft", L.T("Left"), space.Left, (s, v) => s with { Left = v }),
+            Side("spaceRight", L.T("Right"), space.Right, (s, v) => s with { Right = v }),
+            Side("spaceAbove", L.T("Above"), space.Above, (s, v) => s with { Above = v })));
+        Children.Add(Columns(
+            Side("spaceFront", L.T("Front"), space.Front, (s, v) => s with { Front = v }),
+            Side("spaceBack", L.T("Back"), space.Back, (s, v) => s with { Back = v }),
+            Side("spaceBelow", L.T("Below"), space.Below, (s, v) => s with { Below = v })));
+
+        TextBox Side(string name, string label, double value, Func<ServiceSpace, double, ServiceSpace> change) => NumberField(name, label, value, v => ChangeDevice(id, d =>
+        {
+            ServiceSpace changed = change(d.Space ?? new ServiceSpace(), v);
+            return d with { Space = changed == new ServiceSpace() ? null : changed };
+        }), 0);
+    }
+
+    private void ChangeHydraulics(int id, Func<DeviceHydraulics, DeviceHydraulics> change) => ChangeDevice(id, d =>
+    {
+        DeviceHydraulics changed = change(d.Hydraulics ?? new DeviceHydraulics(DeviceFunction.None));
+        return d with { Hydraulics = changed == new DeviceHydraulics(DeviceFunction.None) ? null : changed };
+    });
+
+    private static string CurveText(IReadOnlyList<CurvePoint>? curve) =>
+        curve is null ? string.Empty : string.Join("; ", curve.Select(p => $"{Number(p.Flow)}/{Number(p.Head)}"));
+
+    /// <summary>The points of a curve, or null when the text is no curve.</summary>
+    private static CurvePoint[]? ParseCurve(string text)
+    {
+        List<CurvePoint> points = [];
+        foreach (string pair in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] values = pair.Split('/');
+            if (values.Length != 2 || Parse(values[0]) is not double flow || Parse(values[1]) is not double head)
+            {
+                return null;
+            }
+
+            points.Add(new CurvePoint(flow, head));
+        }
+
+        return PlanFile.IsCurve(points) ? [.. points] : null;
+    }
+
+    private static string FunctionName(DeviceFunction function) => function switch
+    {
+        DeviceFunction.None => L.T("Not chosen"),
+        DeviceFunction.Pump => L.T("Pump"),
+        DeviceFunction.Filter => L.T("Filter"),
+        DeviceFunction.UvLamp => L.T("UV lamp"),
+        DeviceFunction.Cell => L.T("Electrolysis cell"),
+        DeviceFunction.Heating => L.T("Heating"),
+        DeviceFunction.Source => L.T("Takes water from the pool"),
+        DeviceFunction.Return => L.T("Leads water into the pool"),
+        _ => L.T("Passage")
+    };
 
     private void ShowPort(Device device, int index)
     {
@@ -295,6 +429,9 @@ public sealed class PlanProperties : StackPanel
         Children.Add(Columns(
             Choice($"type{index}", L.T("Type"), Enum.GetValues<PortType>(), TypeName, port.Type, v => ChangePort(id, index, p => p with { Type = v })),
             Choice($"direction{index}", L.T("Direction"), Directions(), DirectionName, port.Direction, v => ChangePort(id, index, p => p with { Direction = v }))));
+        Children.Add(Columns(
+            Choice($"flow{index}", L.T("Water"), Enum.GetValues<PortFlow>(), FlowName, port.Flow, v => ChangePort(id, index, p => p with { Flow = v })),
+            Choice($"union{index}", L.T("Union at the device"), [false, true], has => has ? L.T("Yes") : L.T("No"), port.HasUnion, v => ChangePort(id, index, p => p with { HasUnion = v }))));
         if (port.Type == PortType.Socket)
         {
             Children.Add(NumberField($"depth{index}", L.F($"Socket depth ({Number(PlanModel.AssumedSocketDepth)} mm assumed while empty)"), port.SocketDepth, v => ChangePort(id, index, p => p with { SocketDepth = v }), 0));
@@ -310,6 +447,14 @@ public sealed class PlanProperties : StackPanel
         Title(route.Name);
         Children.Add(TextField("name", L.T("Name"), route.Name, v => Change(PlanEditor.Rename(Plan, id, v))));
         Note($"{EndName(route.Start)} → {EndName(route.End)}");
+
+        if (_session!.Check.Flow.Pumps.Count > 0)
+        {
+            foreach (RunFlow run in _session.Check.Flow.Runs.Where(r => r.Route == id))
+            {
+                Note(FlowPanel.Describe(run));
+            }
+        }
 
         ShowHose(route);
         Section(L.T("Sections"));
@@ -349,9 +494,28 @@ public sealed class PlanProperties : StackPanel
         Children.Add(Action(L.T("Start a branch here"), () => _session!.StartConnection(new PipeTarget(id, section, Middle(route, section)))));
         ShowParts(route, section);
 
+        ShowModules(route);
         Section(L.T("Whole pipe run"));
         Children.Add(Action(L.T("Propose a new course"), () => Change(PlanEditor.ProposeAgain(Plan, id), new PlanSelection(Route: id, Section: 0))));
         Children.Add(Action(L.T("Delete the pipe run"), () => _session!.Change(PlanEditor.RemoveRoute(Plan, id), new PlanSelection())));
+    }
+
+    private void ShowModules(PipeRoute route)
+    {
+        int id = route.Id;
+        Section(L.T("Ready-made modules"));
+        Children.Add(Action(L.T("Add an electrode holder and a dosing point"), () => _session!.Try(() => PlanModules.AddMeasuring(Plan, _session.Library, id))));
+        foreach ((DeviceFunction function, string text) in new[]
+        {
+            (DeviceFunction.Return, L.T("Connect all free inlets to this pipe run")),
+            (DeviceFunction.Source, L.T("Connect all free skimmers and drains to this pipe run"))
+        })
+        {
+            if (PlanModules.Unconnected(Plan, function).Count > 0)
+            {
+                Children.Add(Action(text, () => _session!.Try(() => PlanModules.ConnectAll(Plan, _session.Library, id, function))));
+            }
+        }
     }
 
     private void ShowHose(PipeRoute route)
@@ -434,6 +598,10 @@ public sealed class PlanProperties : StackPanel
             row.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             Children.Add(row);
             Children.Add(NumberField($"part{i}", L.T("Distance from the start of the section to the centre"), (part.Coordinate - start) * sign, v => ChangePart(id, index, p => p with { Coordinate = start + (v * sign) })));
+            if (PlanCheck.IsValve(part, _session.Library))
+            {
+                Children.Add(Choice($"closed{i}", L.T("In normal operation"), [false, true], closed => closed ? L.T("Closed") : L.T("Open"), part.IsClosed, v => ChangePart(id, index, p => p with { IsClosed = v })));
+            }
         }
 
         var choice = new ComboBox { ItemsSource = PlanParts.Insertable(_session!.Library), DisplayMemberPath = "Name", Margin = new Thickness(0, 12, 0, 0) };
@@ -498,6 +666,15 @@ public sealed class PlanProperties : StackPanel
     }
 
     private static string Number(double value) => value.ToString("0.#", L.Culture);
+
+    private static string Decimals(double value) => value.ToString("0.0", L.Culture);
+
+    private static string FlowName(PortFlow flow) => flow switch
+    {
+        PortFlow.In => L.T("Flows in"),
+        PortFlow.Out => L.T("Flows out"),
+        _ => L.T("Closed or any direction")
+    };
 
     private static string AxisName(int axis) => axis switch { 0 => "X", 1 => "Y", _ => "Z" };
 
@@ -614,8 +791,7 @@ public sealed class PlanProperties : StackPanel
 
     internal static TextBox NumberField(string id, string label, double? value, Action<double> set, double minimum = -100_000, double maximum = 100_000) => Field(id, label, value is double known ? Number(known) : string.Empty, text =>
     {
-        if (!double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
-            || number < minimum || number > maximum)
+        if (Parse(text) is not double number || number < minimum || number > maximum)
         {
             return false;
         }
@@ -623,6 +799,22 @@ public sealed class PlanProperties : StackPanel
         set(number);
         return true;
     });
+
+    /// <summary>A positive number that may be unknown.</summary>
+    private static TextBox OptionalField(string id, string label, double? value, Action<double?> set) => Field(id, label, value is double known ? Number(known) : string.Empty, text =>
+    {
+        double? number = Parse(text);
+        if (text.Trim().Length > 0 && number is not (> 0 and <= 10_000))
+        {
+            return false;
+        }
+
+        set(number);
+        return true;
+    });
+
+    private static double? Parse(string text) =>
+        double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number) ? number : null;
 
     private static TextBox Field(string id, string label, string value, Func<string, bool> set)
     {

@@ -71,7 +71,53 @@ public enum PortType
 /// <param name="Position">Centre of the outer face of the connection.</param>
 /// <param name="Direction">Direction in which the pipe leaves, parallel to an axis.</param>
 /// <param name="SocketDepth">How far the pipe goes into a socket, or null while it is not known and assumed.</param>
-public sealed record Port(string Name, Vec3 Position, Vec3 Direction, PortType Type, double? SocketDepth = null);
+/// <param name="Flow">Whether water enters or leaves the device here in normal operation.</param>
+/// <param name="HasUnion">True when a union for the pipe belongs to the device.</param>
+public sealed record Port(
+    string Name, Vec3 Position, Vec3 Direction, PortType Type, double? SocketDepth = null, PortFlow Flow = PortFlow.None, bool HasUnion = false);
+
+public enum PortFlow
+{
+    /// <summary>Closed in normal operation, or the direction does not matter.</summary>
+    None,
+
+    In,
+    Out
+}
+
+/// <summary>What a device does with the water.</summary>
+public enum DeviceFunction
+{
+    None,
+    Pump,
+    Filter,
+    UvLamp,
+    Cell,
+    Heating,
+
+    /// <summary>Takes water from the pool: a skimmer or a floor drain.</summary>
+    Source,
+
+    /// <summary>Leads water into the pool.</summary>
+    Return,
+
+    Passage
+}
+
+/// <param name="Flow">In m³/h.</param>
+/// <param name="Head">In metres of water.</param>
+public sealed record CurvePoint(double Flow, double Head);
+
+/// <summary>What the calculation of the flow needs to know about a device; flows in m³/h.</summary>
+/// <param name="Curve">The curve of a pump with rising flow and falling head.</param>
+/// <param name="Kv">Flow at a pressure loss of 1 bar, or null while the loss is not known and not counted.</param>
+/// <param name="LeastFlow">Smallest flow that the device needs, or null when it is not known.</param>
+/// <param name="MostFlow">Largest flow that it allows, or null when it is not known.</param>
+public sealed record DeviceHydraulics(
+    DeviceFunction Function, IReadOnlyList<CurvePoint>? Curve = null, double? Kv = null, double? LeastFlow = null, double? MostFlow = null);
+
+/// <summary>Distances that have to stay free around a device for maintenance, before it is turned.</summary>
+public sealed record ServiceSpace(double Left = 0, double Right = 0, double Front = 0, double Back = 0, double Above = 0, double Below = 0);
 
 /// <summary>A narrower upright cylinder on top of a device, for example the valve of a filter.</summary>
 /// <param name="Height">Its height; it is part of the height of the device.</param>
@@ -83,6 +129,8 @@ public sealed record DeviceHead(double Diameter, double Height);
 /// <param name="Turns">Quarter turns around the vertical axis, counter-clockwise seen from above.</param>
 /// <param name="IsPlaceholder">True while the dimensions do not come from a data sheet or a measurement.</param>
 /// <param name="Mount">The wall that the device is built into; it decides the position and the turns.</param>
+/// <param name="Hydraulics">Its function in the circuit, or null while it is not known.</param>
+/// <param name="Space">Free space for maintenance, or null without any.</param>
 public sealed record Device(
     int Id,
     string Name,
@@ -93,8 +141,13 @@ public sealed record Device(
     IReadOnlyList<Port> Ports,
     bool IsPlaceholder = true,
     DeviceHead? Head = null,
-    Mount? Mount = null)
+    Mount? Mount = null,
+    DeviceHydraulics? Hydraulics = null,
+    ServiceSpace? Space = null)
 {
+    [JsonIgnore]
+    public DeviceFunction Function => Hydraulics?.Function ?? DeviceFunction.None;
+
     [JsonIgnore]
     public Placement Placement => new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
 
@@ -134,6 +187,9 @@ public sealed record Device(
     [JsonIgnore]
     public double BodyHeight => Size.Z - (Head?.Height ?? 0);
 
+    /// <summary>A box in the coordinates of the device, turned and moved to its place.</summary>
+    public Box3 ToRoom(Box3 local) => Box3.Around(Position + Turn(local.Min), Position + Turn(local.Max));
+
     public Vec3 PortPoint(int port) => Position + Turn(Ports[port].Position);
 
     public Vec3 PortDirection(int port) => Turn(Ports[port].Direction);
@@ -164,7 +220,8 @@ public sealed record BranchEnd(int Route, int Section, double Coordinate, Vec3 D
 /// <param name="Coordinate">Position of its centre: the world coordinate along the axis of the section.</param>
 /// <param name="Turns">Quarter turns around the pipe.</param>
 /// <param name="Reversed">True when the part looks against the direction of the pipe run.</param>
-public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false);
+/// <param name="IsClosed">True for a valve that is closed in normal operation.</param>
+public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false, bool IsClosed = false);
 
 /// <summary>Two 45° elbows with a diagonal pipe between them, in place of a 90° elbow.</summary>
 /// <param name="Corner">Index of the corner in the points of the pipe run.</param>

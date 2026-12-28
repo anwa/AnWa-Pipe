@@ -166,6 +166,8 @@ Quelle: Pumpendatenblatt D91.40.018-P (01/2023) und Maßzeichnung D91.40.013, [S
 
 Freiraum laut Zeichnung: etwa 140 mm über dem Deckel für den Siebkorb und etwa 90 mm hinter dem Motor.
 
+Die Kennlinie ist aus dem Kennlinienblatt KL91.40.021 des Herstellers abgelesen, auf etwa ±0,1 m genau: 10,6 m ohne Durchfluss, 7,8 m bei 6 m³/h und 6,3 m bei 8 m³/h.
+
 ### OKU Bali-Filter 400 mit 6-Wege-Ventil
 
 Quelle: [Behälter 120501](https://www.poolpowershop.de/pool/pool-filter-und-pumpen/sandfilter/bali-pps-sandfilterbehaelter-d-400-mm-mit-6-wege-ventil) und Maßzeichnung des [Top-Mount-Ventils 300919SET](https://www.poolpowershop.de/pool/pool-filter-und-pumpen/mehrwegeventile/sonstige/oku-6-wege-mehrwegeventil-top-mount-1-1-2-zoll).
@@ -180,5 +182,7 @@ Quelle: [Behälter 120501](https://www.poolpowershop.de/pool/pool-filter-und-pum
 | Pumpe: seitlich und über dem Kesselrand | −37 / 104 mm | **aus der Zeichnung abgegriffen**, etwa ±5 mm |
 | Zum Pool: seitlich und über dem Kesselrand | 37 / 47 mm | **aus der Zeichnung abgegriffen**, etwa ±5 mm |
 | Rückspülung (gegenüber): seitlich und über dem Kesselrand | −32 / 47 mm | **geschätzt** aus Fotos |
+
+Der Kv-Wert 12 m³/h für Filter und Ventil zusammen ist **geschätzt**: Ein vergleichbares 1 1/2"-Ventil lässt in Filterstellung etwa 21 m³/h bei 1 bar durch ([Peraqua, Seite 5](https://shop.peraqua.com/out/pictures/ddmedia/produktfolder-manuelle-rueckspuelventile-en-2024-08.pdf)), und sauberer Sand (0,4–0,8 mm) kostet nach der Ergun-Gleichung etwa 0,16 bar bei 6 m³/h. Der Druck am Manometer nach dem Rückspülen zeigt, ob das passt.
 
 Die Belegung stammt aus dem Schema des Herstellers zum Wasserfluss: Das obere Gewinde kommt von der Pumpe, das untere daneben geht zum Pool, das einzelne gegenüber zur Entwässerung.

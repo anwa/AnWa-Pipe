@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows;
 
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Settings;
 using AnWaPipe.Windows;
@@ -44,7 +45,7 @@ public partial class App : Application
         ShopLibrary = PartLibrary.Load(PartLibrary.DefaultFolder);
         string? problem = LoadMeasurements();
         _library = ShopLibrary.With(Measurements);
-        _session = new PlanSession(_library);
+        _session = new PlanSession(_library, Settings.Flow ?? new FlowSettings());
         ShowMainWindow(atStart: true);
         if (problem is not null)
         {

@@ -1,3 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
+
+using AnWaPipe.Core.Checks;
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Rooms;
@@ -9,15 +13,26 @@ namespace AnWaPipe.Windows;
 public sealed record PlanSelection(int? Device = null, int? Route = null, int? Section = null, int? Part = null);
 
 /// <summary>The open plan with its calculated parts and the selection. All views of the plan show the same session.</summary>
-public sealed class PlanSession(PartLibrary parts)
+public sealed class PlanSession
 {
-    public PartLibrary Library { get; private set; } = parts;
+    public PlanSession(PartLibrary parts, FlowSettings flowSettings)
+    {
+        Library = parts;
+        FlowSettings = flowSettings;
+        Calculate();
+    }
+
+    public PartLibrary Library { get; private set; }
+
+    public FlowSettings FlowSettings { get; private set; }
 
     public PlanHistory History { get; private set; } = new(PlanTemplates.Example());
 
     public RoomPlan Plan => History.Current;
 
-    public PlanModel Model { get; private set; } = PlanModel.Create(PlanTemplates.Example(), parts);
+    public PlanModel Model { get; private set; }
+
+    public PlanCheck Check { get; private set; }
 
     public PlanSelection Selection { get; private set; } = new();
 
@@ -38,7 +53,7 @@ public sealed class PlanSession(PartLibrary parts)
         History = new PlanHistory(plan, file);
         Selection = new PlanSelection();
         ConnectFrom = null;
-        Model = PlanModel.Create(plan, Library);
+        Calculate();
         Opened?.Invoke();
         Changed?.Invoke();
     }
@@ -47,8 +62,29 @@ public sealed class PlanSession(PartLibrary parts)
     public void Use(PartLibrary library)
     {
         Library = library;
-        Model = PlanModel.Create(Plan, library);
+        Calculate();
         Changed?.Invoke();
+    }
+
+    /// <summary>Checks the plan with other limits.</summary>
+    public void Use(FlowSettings settings)
+    {
+        FlowSettings = settings;
+        Calculate();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Makes a change that finds its own places and may not be possible.</summary>
+    public void Try(Func<RoomPlan> change, PlanSelection? selection = null)
+    {
+        try
+        {
+            Change(change(), selection);
+        }
+        catch (PlanException exception)
+        {
+            Refused?.Invoke(exception.Message);
+        }
     }
 
     public void Change(RoomPlan plan, PlanSelection? selection = null)
@@ -190,7 +226,14 @@ public sealed class PlanSession(PartLibrary parts)
         }
 
         ConnectFrom = null;
-        Model = PlanModel.Create(Plan, Library);
+        Calculate();
         Changed?.Invoke();
+    }
+
+    [MemberNotNull(nameof(Model), nameof(Check))]
+    private void Calculate()
+    {
+        Model = PlanModel.Create(Plan, Library);
+        Check = PlanCheck.Create(Plan, Model, Library, FlowSettings);
     }
 }

@@ -144,7 +144,15 @@ Das Tool berechnet Fließgeschwindigkeit und Druckverlust je Leitung und mit der
 | Flexschlauch 50 | 43 | 7,8 m³/h | 10,5 m³/h | 1,91 m/s |
 | Flexschlauch 63 | 55 | 12,8 m³/h | 17,1 m³/h | 1,17 m/s |
 
-Die Grenzwerte für Saug- und Druckleitung sind Einstellungen; übliche Empfehlungen müssen mit Quelle belegt sein, bevor sie Vorgabewerte werden. Je nach Pumpe können zwei parallele Saugleitungen oder 63 mm in Grau der bessere Plan sein.
+So rechnet das Tool:
+
+- Das ganze Netz wird auf einmal gelöst: An jedem T-Stück fließt so viel Wasser zu wie ab, und auf jedem Weg ergeben Pumpe und Verluste zusammen null. Höhen spielen keine Rolle, weil das Wasser im Kreis zurück in den Pool läuft.
+- Rohrreibung nach Darcy-Weisbach mit der Rauheit 0,01 mm (Rohr) und 0,1 mm (Schlauch) bei 25 °C. Die Rauheiten sind Annahmen.
+- Formteile und Ventile haben Verlustbeiwerte für übliche Gewindefittings aus der [Engineering ToolBox](https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html), Ein- und Austritt am Pool übliche Lehrbuchwerte (0,5 und 1,0). Hersteller der Teile nennen keine eigenen Werte.
+- Geräte haben einen Kv-Wert, die Pumpe eine Kennlinie. Geräte ohne Kv-Wert zählen nicht mit; das Tool nennt sie, weil der echte Durchfluss dann kleiner ist.
+- „Kurz vor dem Rückspülen“ rechnet mit 0,3 bar mehr Verlust am Filter.
+
+Hinweise erscheinen ab 1,8 m/s auf der Saugseite und 2,3 m/s auf der Druckseite. Das sind die oberen empfohlenen Werte im [Kreiselpumpenlexikon von KSB](https://www.ksb.com/de-global/kreiselpumpenlexikon/artikel/rohrleitung-1074744), nicht speziell für Pools; beide Werte sind einstellbar. Je nach Pumpe können zwei parallele Saugleitungen oder 63 mm in Grau der bessere Plan sein.
 
 ## Prüfungen
 
@@ -155,6 +163,7 @@ Die Grenzwerte für Saug- und Druckleitung sind Einstellungen; übliche Empfehlu
 - Hochpunkte ohne Entlüftung, Tiefpunkte ohne Entleerung für den Winter
 - Abstand der Rohrschellen
 - Temperaturgrenze des Shops für PVC-U schwarz: 45 °C dauerhaft
+- Noch nicht geprüft werden der Abstand der Rohrschellen, die Temperaturgrenze, die Filtergeschwindigkeit, die Saughöhe der Pumpe, gedrosselte Ventile und der Rückspülbetrieb
 - Ansaugschutz an Bodenabläufen und elektrische Schutzbereiche erscheinen als Hinweis mit Verweis auf die geltenden Normen; das Tool bescheinigt ihre Einhaltung nicht
 
 ## Ausgaben
@@ -266,9 +275,9 @@ Ergebnis: ganze Anlage
 
 Ergebnis: geprüfter Plan
 
-- [ ] Fließgeschwindigkeit, Druckverlust und Betriebspunkt der Pumpe
-- [ ] Kollisionen, Freiräume und Reihenfolge der Geräte
-- [ ] Fertige Module, zum Beispiel Bypass und Filteranschluss
+- [x] Fließgeschwindigkeit, Druckverlust und Betriebspunkt der Pumpe
+- [x] Kollisionen, Freiräume und Reihenfolge der Geräte
+- [x] Fertige Module, zum Beispiel Bypass und Filteranschluss
 
 ### M8 – Automatik und KI
 

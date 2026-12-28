@@ -6,15 +6,17 @@ AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrun
 
 ## Stand
 
-Planung, Zuschnitt, Einkauf, Zeichnungen und die Poolseite (Meilenstein M6). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
+Planung, Zuschnitt, Einkauf, Zeichnungen, Poolseite, Wasserströmung und Prüfungen (Meilenstein M7). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
 
 Ein rechteckiger oder runder Pool neben dem Raum hat Skimmer, Einläufe und Bodenabläufe in Wänden und Boden. Leitungen aus Flexschlauch halten ihren Biegeradius ein, werden geklebt oder geklemmt und führen durch eine Wanddurchführung in den Raum.
+
+Mit der Kennlinie der Pumpe berechnet das Programm Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung. Hinweise nennen Kollisionen, zu wenig Freiraum für die Wartung, fehlende Ventile und Verschraubungen, eine unübliche Reihenfolge der Geräte und zu schnelles Wasser. Kugelhähne, ein Bypass, ein Elektrodenhalter mit Dosierstelle und der Anschluss aller Einläufe lassen sich mit einem Klick einsetzen.
 
 Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße der eigenen Teile ersetzen die Werte des Shops.
 
 Die Seite für Zeichnungen erzeugt A3-Blätter des Plans als PDF: eine Übersicht, bemaßte Ansichten der Geräte und Rohre und für jede Leitung eine Explosionszeichnung mit Stückliste. Das 3D-Modell lässt sich als STEP- und SolidCraft-Datei speichern.
 
-Noch nicht enthalten: Hydraulik und eine Prüfung auf Kollisionen zwischen Rohren. Geplant wird nur mit Rohr und Schlauch in 50 mm. Maße der Geräte und einiger Teile sind Annahmen. Schneide deshalb keine Rohre zu, die als nicht bestätigt markiert sind, bevor du Musterteile gemessen hast.
+Der Durchfluss ist eine Schätzung mit üblichen Verlustbeiwerten; vergleiche ihn mit Manometer oder Durchflussmesser. Die Prüfungen ersetzen keine Fachperson. Geplant wird nur mit Rohr und Schlauch in 50 mm. Maße der Geräte und einiger Teile sind Annahmen. Schneide deshalb keine Rohre zu, die als nicht bestätigt markiert sind, bevor du Musterteile gemessen hast.
 
 ## Installation
 

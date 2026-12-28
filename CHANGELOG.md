@@ -2,6 +2,20 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.6.1 (2026-12-28)
+
+Preview of water flow and checks (milestone M7):
+
+- New: The tab "Flow" shows the operating point of the pump and the flow, velocity and loss of head of every pipe run, also shortly before backwashing. Arrows in the drawing show the direction of the water.
+- New: Devices have a function, a pump curve or a Kv value, limits for the flow and a free space for maintenance. Ball valves can be open or closed.
+- New: Hints for collisions between pipes, valves and devices, for too little free space, missing shut-off valves and unions, water that flows backwards, an unusual order of the devices, too fast water and flow limits of devices. Notes name high points that collect air and low points that keep water.
+- New: Ready-made modules add ball valves at a device, a bypass with three ball valves, an electrode holder with dosing point, and the pipes to all free inlets, skimmers or drains.
+- New: The lists and their exports contain the tables "Water flow" and "Checks".
+- Fixed: In the example room, the UV clarifier and the electrolysis cell were connected backwards.
+- Known limits: The flow is an estimate. Losses of skimmer, inlets, UV clarifier and electrolysis cell are not known and not counted, and the Kv value of the filter is estimated. Partly closed valves and backwashing are not calculated.
+- Devices in plans of older versions have no function yet; choose it in the properties to calculate the flow.
+- Plans with these new values cannot be opened with older versions.
+
 ## v0.6.0 (2026-12-28)
 
 First version for the whole plant. It completes the pool side (milestone M6) that was introduced with v0.5.1:

@@ -34,6 +34,7 @@ public partial class PlanView : UserControl
         session.Refused += OnRefused;
         Scene.Picked += (tag, point) => session.Pick(tag, new(point.X, point.Y, point.Z));
         Properties.Start(session);
+        Water.Start(session);
         Refresh();
     }
 
@@ -46,6 +47,7 @@ public partial class PlanView : UserControl
             _session.Opened -= OnOpened;
             _session.Refused -= OnRefused;
             Properties.Stop();
+            Water.Stop();
         }
     }
 
@@ -53,6 +55,7 @@ public partial class PlanView : UserControl
     {
         Scene.ApplyTheme(dark);
         Drawing.InvalidateVisual();
+        Water.InvalidateChart();
         if (_session is not null)
         {
             Refresh();
@@ -88,15 +91,16 @@ public partial class PlanView : UserControl
         }
 
 
+        IReadOnlyList<PlanProblem> problems = [.. session.Model.Problems, .. session.Check.Problems];
         _updating = true;
         Fill(Devices, [.. plan.Devices.Select(d => new Row(d.Name, new PlanSelection(Device: d.Id)))], s => s.Device == session.Selection.Device && s.Device is not null);
         Fill(Routes, [.. plan.Routes.Select(r => new Row(r.Name, new PlanSelection(Route: r.Id, Section: 0)))], s => s.Route == session.Selection.Route && s.Route is not null);
-        Problems.ItemsSource = session.Model.Problems.OrderByDescending(p => p.IsError).Select(p => new ProblemRow(
+        Problems.ItemsSource = problems.OrderByDescending(p => p.IsError).Select(p => new ProblemRow(
             p.Message,
             new PlanSelection(p.Device, p.Route, p.Route is null ? null : p.Section ?? 0),
             p.IsError ? PackIconKind.AlertCircle : PackIconKind.AlertOutline,
             (Brush)FindResource(p.IsError ? "AnWaSoft.Brush.Status.Error" : "AnWaSoft.Brush.Status.Warning"))).ToList();
-        ProblemTitle.Text = session.Model.Problems.Count == 0 ? L.T("No problems found") : L.T("Problems");
+        ProblemTitle.Text = problems.Count == 0 ? L.T("No problems found") : L.T("Problems");
         _updating = false;
 
         HintText.Text = session.ConnectFrom is null

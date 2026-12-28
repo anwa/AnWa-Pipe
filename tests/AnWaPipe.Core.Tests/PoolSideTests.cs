@@ -321,11 +321,20 @@ public sealed class PoolSideTests
         Assert.Equal(json, PlanFile.Write(PlanFile.Read(json)));
         Assert.Equal(Model(plan).Pipes.Sum(p => p.Pipe.Length.Cut), Model(PlanFile.Read(json)).Pipes.Sum(p => p.Pipe.Length.Cut), 6);
 
-        // Version 0.5 can still read a plan without the new parts, but must not lose them silently.
-        Assert.Contains("\"version\": 2", json);
-        Assert.Contains("\"version\": 1", PlanFile.Write(PlanTemplates.Example()));
+        // Older versions can still read a plan without the new parts, but must not lose them silently.
+        Assert.Contains("\"version\": 3", json);
+        Assert.Contains("\"version\": 2", PlanFile.Write(WithoutFunctions(plan)));
+        Assert.Contains("\"version\": 1", PlanFile.Write(WithoutFunctions(PlanTemplates.Example())));
         Assert.Throws<PlanException>(() => PlanFile.Read(json.Replace("\"bendRadius\": 250", "\"bendRadius\": -1")));
         Assert.Throws<PlanException>(() => PlanFile.Read(json.Replace("\"setback\": 100", "\"setback\": 0")));
+
+        static RoomPlan WithoutFunctions(RoomPlan plan) => plan with
+        {
+            Devices = [.. plan.Devices.Select(d => d with
+            {
+                Hydraulics = null, Space = null, Ports = [.. d.Ports.Select(p => p with { Flow = PortFlow.None, HasUnion = false })]
+            })]
+        };
     }
 
     [Fact]
@@ -377,6 +386,18 @@ public sealed class PoolSideTests
 
     [Fact]
     public Task ExportWritesAnUnusualPool() => Export(Unusual(), "unusual-pool");
+
+    [Fact]
+    public Task ExportWritesModules()
+    {
+        RoomPlan plan = PlanTemplates.Example();
+        foreach (DeviceFunction function in new[] { DeviceFunction.Cell, DeviceFunction.UvLamp })
+        {
+            plan = PlanModules.AddBypass(plan, TestParts.Library, plan.Devices.First(d => d.Function == function).Id);
+        }
+
+        return Export(PlanModules.AddMeasuring(plan, TestParts.Library, 4), "modules");
+    }
 
     private static async Task Export(RoomPlan plan, string name)
     {

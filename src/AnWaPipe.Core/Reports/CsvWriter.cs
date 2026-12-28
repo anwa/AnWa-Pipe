@@ -27,7 +27,7 @@ public static class CsvWriter
         string Value(object? cell) => cell switch
         {
             decimal money => money.ToString("0.00", culture),
-            double length => length.ToString("0.#", culture),
+            double length => length.ToString("0.##", culture),
             string value => Harmless(value),
             _ => Convert.ToString(cell, culture) ?? string.Empty
         };

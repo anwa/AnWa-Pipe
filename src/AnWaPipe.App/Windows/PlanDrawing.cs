@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
+using AnWaPipe.Core.Checks;
+using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Rooms;
@@ -406,6 +408,17 @@ public sealed class PlanDrawing : FrameworkElement
             drawing.DrawRoundedRectangle(fill, pen, part, round, round);
         }
 
+        if (selected)
+        {
+            // The space for maintenance is only shown while its device is selected.
+            foreach (Box3 space in PlanCheck.Spaces(device))
+            {
+                drawing.DrawRectangle(
+                    new SolidColorBrush(Color.FromArgb(0x30, 0xD9, 0x82, 0x2B)),
+                    new Pen(Resource("AnWaSoft.Brush.TextMuted"), 1) { DashStyle = DashStyles.Dash },
+                    Area(space));
+            }
+        }
     }
 
     /// <summary>The name lies on a light plate above everything else.</summary>
@@ -462,6 +475,11 @@ public sealed class PlanDrawing : FrameworkElement
             }
         }
 
+        if (_preview is null)
+        {
+            DrawFlow(drawing, route);
+        }
+
         for (int i = 0; i < route.Parts.Count; i++)
         {
             InlinePart part = route.Parts[i];
@@ -473,9 +491,44 @@ public sealed class PlanDrawing : FrameworkElement
             Point centre = ToScreen(route.PointAt(part.Section, part.Coordinate));
             bool selected = selection.Route == route.Id && selection.Part == i;
             drawing.DrawRectangle(
-                selected ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Primary"),
-                new Pen(Brushes.White, 1.5),
+                part.IsClosed ? Resource("AnWaSoft.Brush.PanelBackground") : selected ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Primary"),
+                part.IsClosed ? new Pen(selected ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Primary"), 3) : new Pen(Brushes.White, 1.5),
                 new Rect(centre.X - 8, centre.Y - 8, 16, 16));
+        }
+    }
+
+    /// <summary>An arrow in the direction of the water between the ends and tees of every section that is long enough.</summary>
+    private void DrawFlow(DrawingContext drawing, PipeRoute route)
+    {
+        const double Size = 7;
+        const double Shortest = 60;
+        foreach (RunFlow run in _session!.Check.Flow.Runs.Where(r => r.Route == route.Id && r.Velocity >= 0.01))
+        {
+            // A section with a tee belongs to two stretches; the arrow is only drawn where the direction is clear.
+            for (int section = run.FirstSection; section <= run.LastSection; section++)
+            {
+                Point a = ToScreen(route.Points[section]);
+                Point b = ToScreen(route.Points[section + 1]);
+                Vector line = b - a;
+                if (line.Length < Shortest || _session.Check.Flow.Runs.Any(r => r.Route == route.Id && r.FirstSection <= section && r.LastSection >= section && Math.Sign(r.Flow) != Math.Sign(run.Flow)))
+                {
+                    continue;
+                }
+
+                line.Normalize();
+                line *= Math.Sign(run.Flow);
+                var across = new Vector(-line.Y, line.X);
+                Point tip = a + ((b - a) * 0.35) + (line * Size);
+                var arrow = new StreamGeometry();
+                using (StreamGeometryContext context = arrow.Open())
+                {
+                    context.BeginFigure(tip, true, true);
+                    context.LineTo(tip - (line * 2 * Size) + (across * Size), true, false);
+                    context.LineTo(tip - (line * 2 * Size) - (across * Size), true, false);
+                }
+
+                drawing.DrawGeometry(new SolidColorBrush(Color.FromRgb(0x3A, 0x8F, 0xB7)), new Pen(Brushes.White, 1), arrow);
+            }
         }
     }
 
