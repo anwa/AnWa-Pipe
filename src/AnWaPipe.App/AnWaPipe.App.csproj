@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="..\..\docs\manual\*.html;..\..\docs\manual\images\*.png" LinkBase="Manual" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />
     <ProjectReference Include="..\AnWaPipe.Mcp\AnWaPipe.Mcp.csproj" />
   </ItemGroup>

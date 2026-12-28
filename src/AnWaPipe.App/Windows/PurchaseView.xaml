@@ -27,8 +27,9 @@
         <Button Click="OnSaveCsv" Style="{StaticResource MaterialDesignOutlinedButton}" Content="{w:Text 'Save this table as CSV'}" Margin="0,8,0,0" />
 
         <TextBlock Text="{w:Text 'Shopping list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,4" />
-        <CheckBox x:Name="Glue" Click="OnOption" Content="{w:Text 'Cement and cleaner'}" Margin="0,4" />
-        <CheckBox x:Name="Spares" Click="OnOption" Content="{w:Text 'One spare of every fitting'}" Margin="0,4" />
+        <CheckBox x:Name="Glue" Checked="OnOption" Unchecked="OnOption" Content="{w:Text 'Cement and cleaner'}" Margin="0,4" />
+        <CheckBox x:Name="Spares" Checked="OnOption" Unchecked="OnOption" Content="{w:Text 'One spare of every fitting'}" Margin="0,4" />
+        <CheckBox x:Name="FixedPrices" Checked="OnFixPrices" Unchecked="OnFixPrices" Content="{w:Text 'Fix the prices in this plan'}" ToolTip="{w:Text 'The plan keeps the prices of today when you update the parts library.'}" Margin="0,4" />
 
         <TextBlock Text="{w:Text 'Cutting list'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" Margin="0,20,0,0" />
         <StackPanel x:Name="Assumptions" />

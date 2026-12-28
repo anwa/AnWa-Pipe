@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbuch AnWa-Pipe</title>
+<style>
+:root{color-scheme:light dark;--text:#22252b;--back:#fff;--line:#d5d9e0;--soft:#f2f4fa;--link:#3f51b5}
+@media (prefers-color-scheme:dark){:root{--text:#e6e8ec;--back:#1e1f22;--line:#44474e;--soft:#2a2c31;--link:#9fa8da}}
+body{font:16px/1.6 "Segoe UI",sans-serif;color:var(--text);background:var(--back);max-width:860px;margin:0 auto;padding:32px 24px 80px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2.2em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+a{color:var(--link)}img{max-width:100%;border:1px solid var(--line);border-radius:6px}
+blockquote{margin:1.2em 0;padding:.2em 1.2em;background:var(--soft);border-left:4px solid var(--link);border-radius:4px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.5em .7em;border:1px solid var(--line)}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px}
+</style>
+</head>
+<body>
+<!-- Written by AnWaPipe.ModelBuilder from manual.de.md. Change that file. -->
+<h1 id="handbuch-anwa-pipe">Handbuch AnWa-Pipe</h1>
+<p>AnWa-Pipe plant die Verrohrung eines Swimmingpools aus PVC-U in 50 mm. Aus deinem Plan entstehen Zuschnittliste, Einkaufsliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.</p>
+<blockquote>
+<p><strong>Vor dem ersten Schnitt:</strong> Maße aus dem Shop sind unverbindlich, und einige fehlen dort. Längen, die von einem unbestätigten Maß abhängen, sind markiert. Miss diese Teile an einem Muster, bevor du Rohre zuschneidest. Das Programm ersetzt keine Fachperson. Arbeiten an der Elektrik gehören in die Hand einer Elektrofachkraft.</p>
+</blockquote>
+<h2 id="inhalt">Inhalt</h2>
+<ul>
+<li><a href="#erste-schritte">Erste Schritte</a></li>
+<li><a href="#raum-und-pool">Raum und Pool</a></li>
+<li><a href="#ger%C3%A4te">Geräte</a></li>
+<li><a href="#leitungen">Leitungen</a></li>
+<li><a href="#leitungen-automatisch-verlegen">Leitungen automatisch verlegen</a></li>
+<li><a href="#str%C3%B6mung-und-pr%C3%BCfungen">Strömung und Prüfungen</a></li>
+<li><a href="#zuschnitt-und-einkauf">Zuschnitt und Einkauf</a></li>
+<li><a href="#zeichnungen">Zeichnungen</a></li>
+<li><a href="#teilebibliothek">Teilebibliothek</a></li>
+<li><a href="#planen-mit-claude">Planen mit Claude</a></li>
+<li><a href="#dateien-und-einstellungen">Dateien und Einstellungen</a></li>
+<li><a href="#wenn-etwas-nicht-klappt">Wenn etwas nicht klappt</a></li>
+</ul>
+<h2 id="erste-schritte">Erste Schritte</h2>
+<p>Beim Start zeigt das Programm einen Beispielraum. Zum Ausprobieren kannst du darin alles verändern. Über <strong>Beispiel öffnen</strong> gibt es auch ein Beispiel mit Pool.</p>
+<p><img src="images/planning.de.png" alt="Planung mit Beispiel" /></p>
+<p>So entsteht dein eigener Plan:</p>
+<ol>
+<li>Öffne mit <strong>Neuer Plan</strong> einen leeren Raum und trage unter <strong>Raum und Pool</strong> seine Maße ein.</li>
+<li>Füge Türen und Wandöffnungen hinzu, danach den Pool.</li>
+<li>Stelle die Geräte auf und trage ihre Maße aus den Datenblättern ein.</li>
+<li>Verbinde die Anschlüsse von Hand oder lass alle Leitungen automatisch verlegen.</li>
+<li>Arbeite die Liste <strong>Probleme</strong> unten links ab.</li>
+<li>Miss die Teile mit unbestätigten Maßen und trage die Werte in der Teilebibliothek ein.</li>
+<li>Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.</li>
+</ol>
+<p>Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist.</p>
+<table>
+<thead>
+<tr>
+<th>Taste</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strg+O, Strg+S</td>
+<td>Öffnen, Speichern</td>
+</tr>
+<tr>
+<td>Strg+Z, Strg+Y</td>
+<td>Rückgängig, Wiederholen</td>
+</tr>
+<tr>
+<td>Entf</td>
+<td>Auswahl löschen</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Begonnene Verbindung abbrechen</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>Dieses Handbuch</td>
+</tr>
+</tbody>
+</table>
+<h2 id="raum-und-pool">Raum und Pool</h2>
+<p>Alle Längen sind in Millimetern. X läuft von der linken zur rechten Wand, Y von der vorderen zur hinteren, Z vom Boden nach oben.</p>
+<ul>
+<li><strong>Türen und Öffnungen:</strong> Der Abstand zählt vom linken Ende der Wand, bei der linken und rechten Wand vom vorderen Ende. Leitungen dürfen nicht durch eine Tür laufen.</li>
+<li><strong>Pool:</strong> rechteckig oder rund, mit Innenmaßen. Die Position ist seine vordere linke Ecke, gemessen ab der vorderen linken Ecke des Raums. Liegt der Pool links vom Raum oder davor, ist der Wert negativ. <strong>Rand Z</strong> ist die Höhe des Beckenrands über dem Boden des Raums.</li>
+<li><strong>Einbauteile:</strong> Skimmer, Einlaufdüsen und Bodenabläufe sitzen in Wand oder Boden des Pools und wandern mit, wenn du den Pool änderst.</li>
+</ul>
+<p>Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführung.</p>
+<h2 id="geräte">Geräte</h2>
+<p><strong>Gerät hinzufügen</strong> (das Pluszeichen neben „Geräte“) bietet Pumpe, Filter, UV-Klärer, Elektrolysezelle, Skimmer, Einlauf und weitere Geräte an. Die meisten sind Platzhalter mit angenommenen Maßen. Trage für dein Gerät ein:</p>
+<ul>
+<li><strong>Maße und Position</strong>, dazu die Lage jedes Anschlusses. Setze danach das Häkchen <strong>Maße stammen aus einem Datenblatt oder sind gemessen</strong>. Bis dahin gelten die angeschlossenen Rohre als unbestätigt.</li>
+<li><strong>Art des Anschlusses:</strong> Muffe 50 mm oder Gewinde 1 1/2 oder 2 Zoll. Übergänge auf Gewinde wählt das Programm selbst.</li>
+<li><strong>Funktion</strong>, bei der Pumpe die <strong>Kennlinie</strong> aus dem Datenblatt, bei anderen Geräten den <strong>Kv-Wert</strong> und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.</li>
+<li><strong>Freiraum für die Wartung:</strong> der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.</li>
+</ul>
+<p>Unter <strong>Fertige Module</strong> setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.</p>
+<h2 id="leitungen">Leitungen</h2>
+<p>Klicke auf einen grünen Anschluss und danach auf einen zweiten. Das Programm schlägt einen Weg vor und setzt Winkel, Übergänge und Muffen ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.</p>
+<ul>
+<li><strong>Verschieben:</strong> Ziehe einen Abschnitt in der Zeichnung.</li>
+<li><strong>Hindernis:</strong> Wähle den Abschnitt und dann <strong>Das Rohr um ein Hindernis führen</strong>.</li>
+<li><strong>45°-Winkel:</strong> Eine Ecke lässt sich mit zwei 45°-Winkeln bauen, ein Versatz schräg führen. Beides senkt den Druckverlust.</li>
+<li><strong>Flexschlauch:</strong> Eine Leitung besteht ganz aus Rohr oder ganz aus Schlauch. Der Biegeradius wird geprüft, die Enden werden geklemmt oder geklebt.</li>
+<li><strong>Teil einsetzen:</strong> Kugelhahn, Verschraubung, Rückschlagventil, Elektrodenhalter, Anbohrschelle und andere Teile kommen in einen geraden Abschnitt.</li>
+<li><strong>Module für die ganze Leitung:</strong> Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.</li>
+</ul>
+<p>Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.</p>
+<h2 id="leitungen-automatisch-verlegen">Leitungen automatisch verlegen</h2>
+<p>Der Zauberstab in der Werkzeugleiste verlegt alle Leitungen des Kreislaufs: Skimmer und Bodenabläufe, Pumpe, Filter, Wasseraufbereitung, Einläufe. Die Geräte bleiben dort, wo du sie hingestellt hast. Vorher brauchen sie eine Funktion.</p>
+<p><img src="images/variants.de.png" alt="Varianten vergleichen" /></p>
+<p>Du siehst mehrere Varianten mit Preis, Klebestellen, Durchfluss und Hinweisen neben deinem bisherigen Plan. Vorhandene Leitungen lassen sich behalten, Kugelhähne und Bypässe auf Wunsch einsetzen. Was nicht verbunden werden konnte, steht bei der Variante. <strong>Rückgängig</strong> stellt die bisherigen Leitungen wieder her.</p>
+<h2 id="strömung-und-prüfungen">Strömung und Prüfungen</h2>
+<p>Sobald eine Pumpe mit Kennlinie auf beiden Seiten mit dem Pool verbunden ist, zeigt der Reiter <strong>Strömung</strong> Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung, auch für den verschmutzten Filter kurz vor dem Rückspülen. Es ist eine Schätzung mit üblichen Verlustbeiwerten. Vergleiche sie nach dem Bau mit Manometer oder Durchflussmesser.</p>
+<p>Die Liste <strong>Probleme</strong> nennt zum Beispiel:</p>
+<ul>
+<li>Kollisionen und zu wenig Freiraum für die Wartung,</li>
+<li>fehlende Kugelhähne und Verschraubungen an Geräten,</li>
+<li>Wasser, das ein Gerät in der falschen Richtung durchströmt,</li>
+<li>eine unübliche Reihenfolge der Geräte,</li>
+<li>zu schnelles Wasser oder einen Durchfluss außerhalb der Grenzen eines Geräts.</li>
+</ul>
+<p>Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen unvollständig, Hinweise nicht.</p>
+<h2 id="zuschnitt-und-einkauf">Zuschnitt und Einkauf</h2>
+<p><img src="images/purchase.de.png" alt="Einkaufsliste" /></p>
+<ul>
+<li><strong>Einkaufsliste:</strong> alle Teile mit Menge, Artikelnummer, Lieferant, Preis und Link. Geräte und Versand sind nicht enthalten. Das Programm bestellt nichts.</li>
+<li><strong>Zuschnittliste:</strong> jedes Rohrstück mit Nummer, Länge und Einbauort. Stücke mit dem Hinweis „vor Ort messen“ schneidest du zuletzt, wenn der Rest der Leitung an seinem Platz ist.</li>
+<li><strong>Rohraufteilung:</strong> welches Stück aus welchem Rohr kommt, zum niedrigsten Preis.</li>
+<li><strong>Abweichungen:</strong> wie weit sich Säge- und Klebetoleranzen in einer Leitung aufsummieren können.</li>
+<li><strong>Wasserströmung</strong> und <strong>Prüfungen:</strong> die Ergebnisse als Tabelle.</li>
+</ul>
+<p>Links stehen die Annahmen zu Säge und Klebung. Säge ein paar Probestücke, miss nach und trage deine Werte ein. Alle Listen lassen sich als PDF, Excel oder CSV speichern.</p>
+<p><strong>Preise im Plan festhalten</strong> speichert die heutigen Preise im Plan. Neuere Preise der Teilebibliothek ändern ihn dann nicht mehr. Ohne das Häkchen gelten immer die Preise der Teilebibliothek.</p>
+<h2 id="zeichnungen">Zeichnungen</h2>
+<p>Die Seite <strong>Zeichnungen</strong> erstellt A3-Blätter als PDF: eine Übersicht, bemaßte Ansichten und zu jeder Leitung eine Explosionszeichnung mit Stückliste. Die Rohre tragen dieselben Nummern wie in der Zuschnittliste. Auf Wunsch entsteht auch das 3D-Modell als STEP- und SolidCraft-Datei. Dafür muss <a href="https://github.com/tangency-labs/solidcraft">SolidCraft</a> installiert sein. Alle anderen Funktionen laufen ohne SolidCraft.</p>
+<h2 id="teilebibliothek">Teilebibliothek</h2>
+<p><img src="images/library.de.png" alt="Teilebibliothek" /></p>
+<p>Zu jedem Teil stehen Artikel, Preise, Anschlüsse und Maße mit ihrer Quelle: vom Shop, gemessen, zweifelhaft oder geschätzt.</p>
+<h3 id="gemessene-maße">Gemessene Maße</h3>
+<p>Wähle ein Teil und dann <strong>Gemessene Maße eingeben</strong>. Trage nur ein, was du gemessen hast. Die obere Gruppe bestimmt die Schnittlängen. Deine Werte gelten für alle Pläne auf diesem Rechner.</p>
+<h3 id="eigene-teile-und-andere-lieferanten">Eigene Teile und andere Lieferanten</h3>
+<p>Mitgeliefert sind nur Teile von pvc-welt.de. Kaufst du ein Teil woanders, legst du es selbst an:</p>
+<ol>
+<li>Wähle das gleiche Teil in der Bibliothek und dann <strong>Als eigenes Teil kopieren</strong>.</li>
+<li>Trage Lieferant, Artikelnummer, Preis und Maße ein. Gib zu jedem Maß an, woher es stammt.</li>
+<li>Setze das Häkchen <strong>Dieses Teil in allen Plänen statt … verwenden</strong>, wenn das Programm es anstelle des mitgelieferten Teils einsetzen soll. Dafür müssen Durchmesser und Anschlüsse gleich sein.</li>
+</ol>
+<p><img src="images/own-part.de.png" alt="Eigenes Teil" /></p>
+<p>Die Einkaufsliste ist nach Lieferanten sortiert. Einzelne Kugelhähne, die schon im Plan sitzen, bleiben beim bisherigen Teil. Weicht ein eigenes Teil in seinen Maßen ab, zeigt die 3D-Ansicht es vereinfacht, ohne Bohrungen. Mit <strong>Teile exportieren</strong> und <strong>Teile importieren</strong> gibst du eigene Teile weiter. Nach dem Import verwenden Pläne sie erst, wenn du bei einem Teil das Häkchen setzt.</p>
+<h3 id="preise-aktualisieren">Preise aktualisieren</h3>
+<p><strong>Preise aktualisieren</strong> liest die Preise von den Produktseiten der Teile. Das dauert etwa eine halbe Minute. Danach siehst du alle Änderungen und wählst, welche du übernimmst. Ungewöhnlich große Unterschiede sind nicht vorausgewählt. Findet das Programm einen Preis nicht, bleibt der bisherige stehen. Das ist die einzige Funktion, die auf das Internet zugreift, und sie läuft nur, wenn du sie startest. Angaben über dich oder deinen Plan werden nicht gesendet.</p>
+<h2 id="planen-mit-claude">Planen mit Claude</h2>
+<p>In den Einstellungen steht ein Befehl, der AnWa-Pipe in Claude Code einträgt. Danach kann Claude Pläne lesen, ändern, vergleichen, prüfen und exportieren. Ein Beispiel:</p>
+<blockquote>
+<p>„Lege einen Plan für einen Raum von 3 × 2 m an, mit Pumpe, Filter und UV-Klärer an der Rückwand, und zeige mir die günstigste Variante.“</p>
+</blockquote>
+<p>Speichere deine Änderungen vorher, damit Claude sie sieht. Ist der Plan im Programm geöffnet, erscheinen die Änderungen dort sofort und lassen sich rückgängig machen. Was Claude aus einem Plan liest, wird als Teil des Gesprächs an Claude übertragen.</p>
+<h2 id="dateien-und-einstellungen">Dateien und Einstellungen</h2>
+<p>Pläne sind Dateien mit der Endung <code>.anwapipe</code>. Speichere sie, wo du möchtest. Einstellungen, eigene Teile, Preise und gemessene Maße liegen in <code>%LOCALAPPDATA%\AnWa-Pipe</code> und bleiben bei Updates und beim Deinstallieren erhalten. Sichere diesen Ordner zusammen mit deinen Plänen. Ein Plan enthält eigene Teile nicht: Gib sie als exportierte Datei mit, wenn jemand anderes den Plan öffnen soll.</p>
+<p>Sprache und helles oder dunkles Design änderst du über das Zahnrad oben rechts.</p>
+<h2 id="wenn-etwas-nicht-klappt">Wenn etwas nicht klappt</h2>
+<table>
+<thead>
+<tr>
+<th>Meldung oder Frage</th>
+<th>Lösung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows warnt beim Installieren vor einem unbekannten Herausgeber</td>
+<td>Das Setup ist nicht signiert. Lade es nur von der Release-Seite auf GitHub und vergleiche die SHA-256-Prüfsumme.</td>
+</tr>
+<tr>
+<td>„In diesen Abschnitt passt kein Rohr“</td>
+<td>Zwischen den Fittings ist zu wenig Platz. Verschiebe den Abschnitt oder das Gerät.</td>
+</tr>
+<tr>
+<td>Alle Längen sind „nicht bestätigt“</td>
+<td>Bestätige die Maße der Geräte und miss die Teile, die in der Bibliothek als geschätzt oder zweifelhaft markiert sind.</td>
+</tr>
+<tr>
+<td>Es gibt keinen Durchfluss</td>
+<td>Die Pumpe braucht eine Kennlinie, und der Kreislauf muss vom Skimmer oder Bodenablauf bis zum Einlauf verbunden sein.</td>
+</tr>
+<tr>
+<td>Ein Plan meldet ein unbekanntes Teil</td>
+<td>Das eigene Teil fehlt auf diesem Rechner. Importiere es.</td>
+</tr>
+<tr>
+<td>Ein Plan lässt sich nicht öffnen</td>
+<td>Er wurde mit einer neueren Version gespeichert. Aktualisiere AnWa-Pipe.</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

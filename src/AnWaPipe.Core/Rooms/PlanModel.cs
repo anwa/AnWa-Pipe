@@ -50,8 +50,8 @@ public sealed class PlanModel
     {
         _plan = plan;
         _library = library;
-        _pipe = library[PlanParts.Pipe];
-        _hose = library[PlanParts.Hose];
+        _pipe = library.Standard(PlanParts.Pipe);
+        _hose = library.Standard(PlanParts.Hose);
     }
 
     public IReadOnlyList<PlannedFitting> Fittings => _fittings;
@@ -115,7 +115,7 @@ public sealed class PlanModel
                     continue;
                 }
 
-                int fitting = Add(_library[PlanParts.Tee], new Placement(place.Point, route.Direction(tee.Section), tee.Direction), route.Id, tee.Section, null);
+                int fitting = Add(_library.Standard(PlanParts.Tee), new Placement(place.Point, route.Direction(tee.Section), tee.Direction), route.Id, tee.Section, null);
                 _tees[(branch.Id, atStart)] = fitting;
                 joints[tee.Section].Add(Between(route, tee.Section, tee.Coordinate, fitting));
             }
@@ -166,7 +166,7 @@ public sealed class PlanModel
                     return;
                 }
 
-                Part part = _library[Math.Abs(straight) > 1e-6 ? PlanParts.Elbow45 : PlanParts.Elbow];
+                Part part = _library.Standard(Math.Abs(straight) > 1e-6 ? PlanParts.Elbow45 : PlanParts.Elbow);
                 int elbow = Add(part, new Placement(leg.End, -leg.Direction, onwards - (leg.Direction * straight)), route.Id, leg.Section, null);
                 last = SideOf(elbow, -leg.Direction);
                 next = SideOf(elbow, onwards);
@@ -281,7 +281,7 @@ public sealed class PlanModel
             return;
         }
 
-        Part coupling = _library[PlanParts.Coupling];
+        Part coupling = _library.Standard(PlanParts.Coupling);
         double longest = _pipe.Data.Articles.Max(a => a.UsableLengthMm ?? a.LengthMm ?? double.MaxValue) - SpareLength;
         double cut = distance - from.Connection.StopDistance - to.Connection.StopDistance;
         if (cut > longest)
@@ -357,14 +357,14 @@ public sealed class PlanModel
         int section = atStart ? 0 : route.SectionCount - 1;
         if ((atStart ? route.Start : route.End) is PortEnd port && _plan.FindDevice(port.Device)!.Ports[port.Port].Type == PortType.Thread112)
         {
-            Part threaded = _library[PlanParts.ClampThread112];
+            Part threaded = _library.Standard(PlanParts.ClampThread112);
             Connection thread = threaded.Connections.First(c => c.Type == ConnectionType.MaleThread);
             return SideOf(Add(threaded, Placement.Along(point + (direction * thread.StopDistance), direction), route.Id, section, null), direction, ConnectionType.Clamp);
         }
 
         // The spigot of the clamp is too large for a 50 mm socket, so a short pipe leads into the socket inside it.
         Side side = AtSocket(route, atStart, point, direction);
-        Part clamp = _library[PlanParts.ClampSocket];
+        Part clamp = _library.Standard(PlanParts.ClampSocket);
         Connection socket = clamp.Connections.First(c => c.Type == ConnectionType.Socket);
         Vec3 centre = side.Reference + (direction * (side.Connection.RimDistance + StubLength + socket.RimDistance));
         int fitting = Add(clamp, Placement.Along(centre, direction), route.Id, section, null);
@@ -395,7 +395,7 @@ public sealed class PlanModel
         }
 
         // The thread of the adapter is screwed in completely.
-        Part adapter = _library[type == PortType.Thread112 ? PlanParts.Adapter112 : PlanParts.Adapter2];
+        Part adapter = _library.Standard(type == PortType.Thread112 ? PlanParts.Adapter112 : PlanParts.Adapter2);
         Connection thread = adapter.Connections.First(c => c.Type == ConnectionType.MaleThread);
         int fitting = Add(adapter, Placement.Along(point + (direction * thread.StopDistance), -direction), route.Id, atStart ? 0 : route.SectionCount - 1, null);
         Side side = SideOf(fitting, direction);

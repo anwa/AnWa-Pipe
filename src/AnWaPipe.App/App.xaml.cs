@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 
 using AnWaPipe.Core.Flow;
@@ -16,16 +16,20 @@ public partial class App : Application
 {
     private readonly ThemeService _themes = new();
     private SettingsStore _store = new(SettingsStore.DefaultFolder);
-    private MeasurementStore _measurementStore = new(SettingsStore.DefaultFolder);
+    private CatalogStore _catalogStore = new(SettingsStore.DefaultFolder);
+    private PartLibrary? _shipped;
     private PartLibrary? _library;
     private PlanSession? _session;
 
     public AppSettings Settings { get; private set; } = new();
 
-    /// <summary>The parts with the dimensions of the shop.</summary>
+    /// <summary>All parts with the dimensions of their suppliers, without what the user has measured.</summary>
     public PartLibrary? ShopLibrary { get; private set; }
 
-    public Measurements Measurements { get; private set; } = Measurements.None;
+    public UserCatalog Catalog { get; private set; } = UserCatalog.Empty;
+
+    /// <summary>The shipped part that an own part was copied from.</summary>
+    public Part? Original(Part part) => part.Data.BasedOn is { } id ? _shipped!.Parts.FirstOrDefault(p => p.Id == id) : null;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -33,18 +37,20 @@ public partial class App : Application
 
         string folder = Program.SettingsFolder(e.Args);
         _store = new SettingsStore(folder);
-        _measurementStore = new MeasurementStore(folder);
+        _catalogStore = new CatalogStore(folder);
         Settings = _store.Load();
         L.SetLanguage(Settings.Language);
         _themes.Apply(Enum.Parse<ThemePreference>(Settings.Theme.ToString()));
-        ShopLibrary = PartLibrary.Load(PartLibrary.DefaultFolder);
-        string? problem = LoadMeasurements();
-        _library = ShopLibrary.With(Measurements);
+        _shipped = PartLibrary.Load(PartLibrary.DefaultFolder);
+        List<PartProblem> problems = [];
+        Catalog = _catalogStore.Load(problems);
+        Combine();
         _session = new PlanSession(_library, Settings.Flow ?? new FlowSettings());
         ShowMainWindow(atStart: true);
-        if (problem is not null)
+        if (problems.Count > 0)
         {
-            MessageDialog.Show(MainWindow, problem, L.T("The measured dimensions could not be read"), StatusKind.Error, L.T("OK"));
+            string text = $"{L.T("The data of the shop apply. A damaged file is only replaced when you enter new data.")}{Environment.NewLine}{string.Join(Environment.NewLine, problems.Select(p => $"{p.File}: {p.Message}"))}";
+            MessageDialog.Show(MainWindow, text, L.T("Your own parts, prices or measured dimensions could not be read"), StatusKind.Error, L.T("OK"));
         }
     }
 
@@ -72,29 +78,36 @@ public partial class App : Application
         _store.Save(settings);
     }
 
-    /// <summary>Saves the measured dimensions of a part and calculates everything with them.</summary>
-    /// <exception cref="IOException">They could not be saved; nothing has changed.</exception>
-    public void Measure(string partId, IReadOnlyDictionary<string, double> measured)
+    /// <summary>Saves own parts, prices and measured dimensions, as far as they changed, and calculates everything with them.</summary>
+    /// <exception cref="IOException">They could not be saved.</exception>
+    public void Update(UserCatalog catalog)
     {
-        Measurements measurements = Measurements.Set(partId, measured);
-        _measurementStore.Save(measurements);
-        Measurements = measurements;
-        _library = ShopLibrary!.With(measurements);
+        if (!ReferenceEquals(catalog.Parts, Catalog.Parts))
+        {
+            _catalogStore.Save(catalog.Parts);
+        }
+
+        if (!ReferenceEquals(catalog.Prices, Catalog.Prices))
+        {
+            _catalogStore.Save(catalog.Prices);
+        }
+
+        if (!ReferenceEquals(catalog.Measurements, Catalog.Measurements))
+        {
+            _catalogStore.Save(catalog.Measurements);
+        }
+
+        Catalog = catalog;
+        Combine();
         _session!.Use(_library);
         ((MainWindow)MainWindow).ShowParts(_library);
     }
 
-    private string? LoadMeasurements()
+    [MemberNotNull(nameof(_library))]
+    private void Combine()
     {
-        try
-        {
-            Measurements = _measurementStore.Load();
-            return null;
-        }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return $"{L.T("The dimensions of the shop apply. The file is only replaced when you enter new measurements.")}{Environment.NewLine}{exception.Message}";
-        }
+        ShopLibrary = _shipped!.With(Catalog.Parts).With(Catalog.Prices);
+        _library = ShopLibrary.With(Catalog.Measurements);
     }
 
     private static void OnFirstRendered(object? sender, EventArgs e)

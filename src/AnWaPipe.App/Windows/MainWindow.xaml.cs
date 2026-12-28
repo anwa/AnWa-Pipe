@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 
 using AnWaPipe.Core.Parts;
 
 using AnWaSoft.Design.Wpf.Controls;
+using AnWaSoft.Design.Wpf.Status;
 using AnWaSoft.Design.Wpf.Theming;
 
 using HelixToolkit.SharpDX;
@@ -60,6 +62,19 @@ public partial class MainWindow : ChromeWindow
     {
         Planning.ApplyTheme(dark);
         Library.View.ApplyTheme(dark);
+    }
+
+    /// <summary>Opens the manual that comes with the program in the browser.</summary>
+    private void OnManual(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Manual", $"manual.{L.Language}.html")) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception exception) when (exception is Win32Exception or FileNotFoundException)
+        {
+            MessageDialog.Show(this, exception.Message, L.T("The manual could not be opened"), StatusKind.Error, L.T("OK"));
+        }
     }
 
     private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow { Owner = this }.ShowDialog();

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnWa-Pipe Manual</title>
+<style>
+:root{color-scheme:light dark;--text:#22252b;--back:#fff;--line:#d5d9e0;--soft:#f2f4fa;--link:#3f51b5}
+@media (prefers-color-scheme:dark){:root{--text:#e6e8ec;--back:#1e1f22;--line:#44474e;--soft:#2a2c31;--link:#9fa8da}}
+body{font:16px/1.6 "Segoe UI",sans-serif;color:var(--text);background:var(--back);max-width:860px;margin:0 auto;padding:32px 24px 80px}
+h1,h2,h3{line-height:1.25}h2{margin-top:2.2em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+a{color:var(--link)}img{max-width:100%;border:1px solid var(--line);border-radius:6px}
+blockquote{margin:1.2em 0;padding:.2em 1.2em;background:var(--soft);border-left:4px solid var(--link);border-radius:4px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.5em .7em;border:1px solid var(--line)}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px}
+</style>
+</head>
+<body>
+<!-- Written by AnWaPipe.ModelBuilder from manual.en.md. Change that file. -->
+<h1 id="anwa-pipe-manual">AnWa-Pipe Manual</h1>
+<p>AnWa-Pipe plans the pipework of a swimming pool in 50 mm PVC-U. Your plan becomes a cutting list, a shopping list with prices, building drawings and exploded views.</p>
+<blockquote>
+<p><strong>Before the first cut:</strong> Dimensions from the shop are non-binding, and some are missing there. Lengths that depend on an unconfirmed dimension are marked. Measure those parts on a sample before you cut pipes. The program does not replace a specialist. Electrical work belongs in the hands of a qualified electrician.</p>
+</blockquote>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#first-steps">First steps</a></li>
+<li><a href="#room-and-pool">Room and pool</a></li>
+<li><a href="#devices">Devices</a></li>
+<li><a href="#pipe-runs">Pipe runs</a></li>
+<li><a href="#lay-pipes-automatically">Lay pipes automatically</a></li>
+<li><a href="#flow-and-checks">Flow and checks</a></li>
+<li><a href="#cutting-and-shopping">Cutting and shopping</a></li>
+<li><a href="#drawings">Drawings</a></li>
+<li><a href="#parts-library">Parts library</a></li>
+<li><a href="#planning-with-claude">Planning with Claude</a></li>
+<li><a href="#files-and-settings">Files and settings</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+<h2 id="first-steps">First steps</h2>
+<p>The program starts with an example room. Change anything in it to try things out. <strong>Open an example</strong> also offers an example with a pool.</p>
+<p><img src="images/planning.en.png" alt="Planning with the example" /></p>
+<p>How to make your own plan:</p>
+<ol>
+<li>Open an empty room with <strong>New plan</strong> and enter its dimensions under <strong>Room and pool</strong>.</li>
+<li>Add doors and wall openings, then the pool.</li>
+<li>Place the devices and enter their dimensions from the data sheets.</li>
+<li>Connect the ports by hand or let the program lay all pipes.</li>
+<li>Work through the list <strong>Problems</strong> at the bottom left.</li>
+<li>Measure the parts with unconfirmed dimensions and enter the values in the parts library.</li>
+<li>Save the cutting list, the shopping list and the drawings.</li>
+</ol>
+<p>The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ctrl+O, Ctrl+S</td>
+<td>Open, save</td>
+</tr>
+<tr>
+<td>Ctrl+Z, Ctrl+Y</td>
+<td>Undo, redo</td>
+</tr>
+<tr>
+<td>Del</td>
+<td>Delete the selection</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Cancel a connection that you have started</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>This manual</td>
+</tr>
+</tbody>
+</table>
+<h2 id="room-and-pool">Room and pool</h2>
+<p>All lengths are in millimetres. X runs from the left to the right wall, Y from the front to the back wall, Z from the floor upwards.</p>
+<ul>
+<li><strong>Doors and openings:</strong> The distance counts from the left end of the wall, or from the front end for the left and right walls. Pipes must not run through a door.</li>
+<li><strong>Pool:</strong> rectangular or round, with its inner dimensions. Its position is the front left corner, measured from the front left corner of the room. The value is negative when the pool is left of the room or in front of it. <strong>Rim Z</strong> is the height of the rim above the floor of the room.</li>
+<li><strong>Built-in parts:</strong> Skimmers, inlets and floor drains sit in a wall or the floor of the pool and move with it when you change the pool.</li>
+</ul>
+<p>Where a pipe run leads from the pool into the room, you place a passage in the wall.</p>
+<h2 id="devices">Devices</h2>
+<p><strong>Add a device</strong> (the plus sign next to &quot;Devices&quot;) offers a pump, filter, UV lamp, electrolysis cell, skimmer, inlet and more. Most of them are placeholders with assumed dimensions. Enter for your device:</p>
+<ul>
+<li><strong>Dimensions and position</strong>, and the place of every connection. Then tick <strong>Dimensions are from a data sheet or measured</strong>. Until then the connected pipes count as unconfirmed.</li>
+<li><strong>Type of the connection:</strong> 50 mm socket or a 1 1/2 or 2 inch thread. The program chooses the threaded adapters itself.</li>
+<li><strong>Function</strong>, for a pump the <strong>curve</strong> from its data sheet, for other devices the <strong>Kv value</strong> and the limits of the flow. The calculation of the flow uses them.</li>
+<li><strong>Free space for maintenance:</strong> the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.</li>
+</ul>
+<p>Under <strong>Ready-made modules</strong>, one click adds ball valves at all connections of the device or a bypass with three ball valves.</p>
+<h2 id="pipe-runs">Pipe runs</h2>
+<p>Click a green connection and then a second one. The program proposes a course and inserts elbows, adapters and couplings. If you click a pipe second, you get a branch with a tee.</p>
+<ul>
+<li><strong>Move:</strong> Drag a section in the drawing.</li>
+<li><strong>Obstacle:</strong> Select the section, then <strong>Lead the pipe around something</strong>.</li>
+<li><strong>45° elbows:</strong> A corner can have two 45° elbows, and an offset can run diagonally. Both lower the loss of pressure.</li>
+<li><strong>Flexible hose:</strong> A pipe run is either all pipe or all hose. The bend radius is checked, the ends are clamped or glued.</li>
+<li><strong>Insert a part:</strong> Ball valve, union, check valve, electrode holder, saddle and other parts go into a straight section.</li>
+<li><strong>Modules for the whole pipe run:</strong> electrode holder with dosing point, connection of all free inlets, or of all free skimmers and drains.</li>
+</ul>
+<p>The parts list on the right shows every cut length. That is the length to saw: the part inside the sockets is included.</p>
+<h2 id="lay-pipes-automatically">Lay pipes automatically</h2>
+<p>The magic wand in the toolbar lays all pipes of the circuit: skimmers and floor drains, pump, filter, water treatment, inlets. The devices stay where you put them. They need a function first.</p>
+<p><img src="images/variants.en.png" alt="Compare variants" /></p>
+<p>You see several variants with price, glued joints, flow and hints beside your current plan. Existing pipe runs can stay, and ball valves and bypasses are added on request. Anything that could not be connected is named with the variant. <strong>Undo</strong> brings the previous pipes back.</p>
+<h2 id="flow-and-checks">Flow and checks</h2>
+<p>As soon as a pump with a curve is connected to the pool on both sides, the tab <strong>Flow</strong> shows the flow, velocity and loss of pressure of every pipe run, also for the dirty filter shortly before backwashing. This is an estimate with usual loss coefficients. Compare it with a pressure gauge or flow meter once everything is built.</p>
+<p>The list <strong>Problems</strong> names, for example:</p>
+<ul>
+<li>collisions and too little free space for maintenance,</li>
+<li>missing ball valves and unions at devices,</li>
+<li>water that flows through a device in the wrong direction,</li>
+<li>an unusual order of the devices,</li>
+<li>too fast water, or a flow outside the limits of a device.</li>
+</ul>
+<p>A click on a line selects the place in the plan. Errors make the lists incomplete, hints do not.</p>
+<h2 id="cutting-and-shopping">Cutting and shopping</h2>
+<p><img src="images/purchase.en.png" alt="Shopping list" /></p>
+<ul>
+<li><strong>Shopping list:</strong> all parts with quantity, article number, supplier, price and link. Devices and shipping are not included. The program does not order anything.</li>
+<li><strong>Cutting list:</strong> every piece of pipe with its number, length and place. Cut pieces marked &quot;measure on site&quot; last, when the rest of the pipe run is in place.</li>
+<li><strong>Pipe distribution:</strong> which piece comes from which pipe, at the lowest price.</li>
+<li><strong>Deviations:</strong> how far the tolerances of sawing and gluing can add up in a pipe run.</li>
+<li><strong>Water flow</strong> and <strong>Checks:</strong> the results as tables.</li>
+</ul>
+<p>The assumptions about sawing and gluing are on the left. Saw a few test pieces, measure them and enter your values. All lists can be saved as PDF, Excel or CSV.</p>
+<p><strong>Fix the prices in this plan</strong> saves the prices of today in the plan. Newer prices of the parts library then no longer change it. Without the tick, the prices of the parts library always apply.</p>
+<h2 id="drawings">Drawings</h2>
+<p>The page <strong>Drawings</strong> creates A3 sheets as PDF: an overview, dimensioned views and an exploded view with parts list for every pipe run. The pipes carry the same numbers as in the cutting list. On request you also get the 3D model as STEP and SolidCraft files. This needs <a href="https://github.com/tangency-labs/solidcraft">SolidCraft</a>. Everything else works without SolidCraft.</p>
+<h2 id="parts-library">Parts library</h2>
+<p><img src="images/library.en.png" alt="Parts library" /></p>
+<p>Every part has its articles, prices, connections and dimensions with their source: from the shop, measured, doubtful or estimated.</p>
+<h3 id="measured-dimensions">Measured dimensions</h3>
+<p>Select a part, then <strong>Enter measured dimensions</strong>. Enter only what you have measured. The upper group decides the cut lengths. Your values apply to all plans on this computer.</p>
+<h3 id="own-parts-and-other-suppliers">Own parts and other suppliers</h3>
+<p>Only parts of pvc-welt.de are included. If you buy a part elsewhere, add it yourself:</p>
+<ol>
+<li>Select the same kind of part in the library, then <strong>Copy as own part</strong>.</li>
+<li>Enter supplier, article number, price and dimensions. State for every dimension where it comes from.</li>
+<li>Tick <strong>Use this part in all plans instead of …</strong> if the program should use it in place of the included part. Its diameters and connections must be the same.</li>
+</ol>
+<p><img src="images/own-part.en.png" alt="Own part" /></p>
+<p>The shopping list is sorted by supplier. Single ball valves that are already in a plan keep their previous part. If the dimensions of an own part differ, the 3D view shows it simplified, without its bores. <strong>Export parts</strong> and <strong>Import parts</strong> pass own parts on to others. After an import, plans only use a part once you set its tick.</p>
+<h3 id="update-prices">Update prices</h3>
+<p><strong>Update prices</strong> reads the prices from the product pages of the parts. It takes about half a minute. Then you see all changes and choose which ones to use. Unusually large differences are not ticked. If a price is not found, the previous one stays. This is the only function that uses the internet, and it only runs when you start it. It sends nothing about you or your plan.</p>
+<h2 id="planning-with-claude">Planning with Claude</h2>
+<p>The settings show a command that adds AnWa-Pipe to Claude Code. After that Claude can read, change, compare, check and export plans. An example:</p>
+<blockquote>
+<p>&quot;Create a plan for a room of 3 × 2 m with pump, filter and UV lamp at the back wall, and show me the cheapest variant.&quot;</p>
+</blockquote>
+<p>Save your changes first, so that Claude sees them. If the plan is open in the program, the changes appear there at once and can be undone. What Claude reads from a plan is sent to Claude as part of the conversation.</p>
+<h2 id="files-and-settings">Files and settings</h2>
+<p>Plans are files with the extension <code>.anwapipe</code>. Save them wherever you like. Settings, own parts, prices and measured dimensions are in <code>%LOCALAPPDATA%\AnWa-Pipe</code> and stay after updates and after uninstalling. Back up this folder together with your plans. A plan does not contain own parts: add them as an exported file if someone else should open the plan.</p>
+<p>Change the language and the light or dark theme with the cog at the top right.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Message or question</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows warns about an unknown publisher during the installation</td>
+<td>The setup is not signed. Download it only from the release page on GitHub and compare the SHA-256 checksum.</td>
+</tr>
+<tr>
+<td>&quot;No pipe fits into this section&quot;</td>
+<td>There is too little space between the fittings. Move the section or the device.</td>
+</tr>
+<tr>
+<td>All lengths are &quot;not confirmed&quot;</td>
+<td>Confirm the dimensions of the devices and measure the parts that the library marks as estimated or doubtful.</td>
+</tr>
+<tr>
+<td>There is no flow</td>
+<td>The pump needs a curve, and the circuit must be connected from the skimmer or floor drain to the inlet.</td>
+</tr>
+<tr>
+<td>A plan reports an unknown part</td>
+<td>The own part is missing on this computer. Import it.</td>
+</tr>
+<tr>
+<td>A plan cannot be opened</td>
+<td>It was saved with a newer version. Update AnWa-Pipe.</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

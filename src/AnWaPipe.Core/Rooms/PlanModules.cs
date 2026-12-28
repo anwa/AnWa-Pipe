@@ -40,7 +40,7 @@ public static class PlanModules
         {
             Device current = plan.FindDevice(device)!;
             (PipeRoute route, bool atStart) = At(plan, current, port)!.Value;
-            plan = PutFirst(plan, library, route.Id, PlanParts.BallValve, Places(route, atStart))
+            plan = PutFirst(plan, library, route.Id, library.Standard(PlanParts.BallValve).Id, Places(route, atStart))
                 ?? throw new PlanException(L.F($"{route.Name}: no straight piece is long enough for a ball valve."));
         }
 
@@ -104,7 +104,7 @@ public static class PlanModules
             candidate = PlanEditor.Rename(candidate, bypass.Id, L.F($"Bypass {bypassed.Name}"));
             RoomPlan? complete = Put(candidate, before.Id, beforeStart, a.Distance);
             complete = complete is null ? null : Put(complete, after.Id, afterStart, b.Distance);
-            complete = complete is null ? null : PutFirst(complete, library, bypass.Id, PlanParts.BallValve, FromMiddle(bypass), isClosed: true);
+            complete = complete is null ? null : PutFirst(complete, library, bypass.Id, library.Standard(PlanParts.BallValve).Id, FromMiddle(bypass), isClosed: true);
             if (complete is not null)
             {
                 return complete;
@@ -119,7 +119,7 @@ public static class PlanModules
             PipeRoute route = current.FindRoute(id)!;
             var between = Places(route, atStart).Where(p => p.Distance < distance).ToList();
             bool exists = route.Parts.Any(p => PlanCheck.IsValve(p, library) && DistanceOf(route, atStart, p.Section, p.Coordinate) < distance);
-            return exists ? current : PutFirst(current, library, id, PlanParts.BallValve, between);
+            return exists ? current : PutFirst(current, library, id, library.Standard(PlanParts.BallValve).Id, between);
         }
 
         static List<(int Section, double Coordinate, double Distance)> Tees(PipeRoute route, bool atStart)
@@ -145,12 +145,12 @@ public static class PlanModules
         PlanFlow flow = PlanFlow.Create(plan, PlanModel.Create(plan, library), library);
         bool forwards = flow.Runs.FirstOrDefault(r => r.Route == route && Math.Abs(r.Flow) > FlowLink.Standstill)?.Flow is not < 0;
         List<(int Section, double Coordinate, double Distance)> places = Places(run, forwards);
-        RoomPlan? result = PutFirst(plan, library, route, PlanParts.ElectrodeHolder, places);
+        RoomPlan? result = PutFirst(plan, library, route, library.Standard(PlanParts.ElectrodeHolder).Id, places);
         if (result is not null)
         {
             InlinePart holder = result.FindRoute(route)!.Parts[^1];
             double distance = DistanceOf(run, forwards, holder.Section, holder.Coordinate);
-            result = PutFirst(result, library, route, PlanParts.DosingSaddle, places.Where(p => p.Distance > distance).Reverse());
+            result = PutFirst(result, library, route, library.Standard(PlanParts.DosingSaddle).Id, places.Where(p => p.Distance > distance).Reverse());
         }
 
         return result ?? throw new PlanException(L.F($"{run.Name}: no room for an electrode holder with a dosing point behind it."));

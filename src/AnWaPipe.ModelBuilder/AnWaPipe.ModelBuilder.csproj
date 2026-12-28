@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Developer tool: builds the shipped library meshes and a trial drawing with SolidCraft. -->
+  <!-- Developer tool: builds the shipped library meshes and a trial drawing with SolidCraft, and the pages of the manual. Nothing of it is shipped. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>AnWaPipe.ModelBuilder</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AnWaPipe.Core\AnWaPipe.Core.csproj" />

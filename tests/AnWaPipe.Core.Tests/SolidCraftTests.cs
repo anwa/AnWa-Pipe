@@ -73,6 +73,41 @@ public class SolidCraftTests
     }
 
     [Fact]
+    public async Task ExportWritesOwnPartsWithUnusualArticleNumbers()
+    {
+        Assert.SkipUnless(Environment.GetEnvironmentVariable(Integration) == "1", $"{Integration} is not set.");
+        PartData own = TestParts.Elbow.Data with
+        {
+            Id = "W/90 \"Ü\" #1",
+            Name = new LocalText("Bögen 90° & Co.", "Elbow"),
+            Supplier = "S",
+            Url = null,
+            BasedOn = PlanParts.Elbow,
+            IsStandard = true,
+            Articles = [new Article("W/90 \"Ü\" #1", 1)],
+            Dimensions = new Dictionary<string, Dimension>(TestParts.Elbow.Dimensions) { ["stopDistance"] = new(28, DimensionSource.Measured) }
+        };
+        DrawingSet set = Example(TestParts.Library.With([own]));
+        Assert.Contains(set.Exploded.SelectMany(e => e.PartsList), row => row.ArticleNumber == own.Id);
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("AnWa-Pipe-Test-");
+        try
+        {
+            var exporter = new SolidCraftExporter(new SolidCraftCli(SolidCraftCli.DefaultExecutable));
+            ExportResult result = await exporter.ExportAsync(set, Path.Combine(folder.FullName, "own.pdf"), withModels: false, null, TestContext.Current.CancellationToken);
+            using PdfDocument pdf = PdfReader.Open(result.Drawing, PdfDocumentOpenMode.Import);
+            Assert.Equal(set.SheetCount, pdf.PageCount);
+            if (Environment.GetEnvironmentVariable("ANWAPIPE_KEEP") is { } keep)
+            {
+                File.Copy(result.Drawing, Path.Combine(keep, "own.pdf"), overwrite: true);
+            }
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ARefusedCommandIsReportedWithItsReason()
     {
         Assert.SkipUnless(Environment.GetEnvironmentVariable(Integration) == "1", $"{Integration} is not set.");
@@ -83,11 +118,12 @@ public class SolidCraftTests
         Assert.Contains("no.such.command", exception.Message, StringComparison.Ordinal);
     }
 
-    private static DrawingSet Example()
+    private static DrawingSet Example(PartLibrary? parts = null)
     {
         RoomPlan plan = PlanTemplates.Example();
-        var model = PlanModel.Create(plan, TestParts.Library);
-        return DrawingSet.Create(plan, model, PurchasePlan.Create(plan, model, TestParts.Library, new CuttingSettings(), new PurchaseOptions()).Pieces);
+        PartLibrary library = parts ?? TestParts.Library;
+        var model = PlanModel.Create(plan, library);
+        return DrawingSet.Create(plan, model, PurchasePlan.Create(plan, model, library, new CuttingSettings(), new PurchaseOptions()).Pieces);
     }
 
     private sealed class Watch(Action<double> report) : IProgress<double>

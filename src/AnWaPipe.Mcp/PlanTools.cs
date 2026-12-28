@@ -271,11 +271,11 @@ public sealed class PlanTools(PlanStore store)
         });
 
     [McpServerTool(Name = "list_parts", ReadOnly = true)]
-    [Description("The parts library with article numbers and prices. Parts marked with * can be put into a pipe run with add_part.")]
+    [Description("The parts library with article numbers, prices and suppliers, also the own parts of the user. Parts marked with * can be put into a pipe run with add_part.")]
     public string ListParts()
     {
         HashSet<Part> insertable = [.. PlanParts.Insertable(store.Library)];
-        return string.Join('\n', store.Library.Parts.Select(p => string.Create(CultureInfo.InvariantCulture, $"{(insertable.Contains(p) ? "*" : " ")} {p.Id}: {p.Name}, {p.Data.Articles[0].Price:0.00} EUR")));
+        return string.Join('\n', store.Library.Parts.Select(p => string.Create(CultureInfo.InvariantCulture, $"{(insertable.Contains(p) ? "*" : " ")} {p.Id}: {p.Name}, {p.Data.Articles[0].Price:0.00} EUR, {p.Supplier}{(p.IsOwn && store.Library.Standard(p.Data.BasedOn!) == p ? $", used instead of {p.Data.BasedOn}" : string.Empty)}")));
     }
 
     [McpServerTool(Name = "add_part", Destructive = false)]

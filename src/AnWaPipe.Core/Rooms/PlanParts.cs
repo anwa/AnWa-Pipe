@@ -24,8 +24,8 @@ public static class PlanParts
     /// <summary>The parts that fit into a straight 50 mm pipe or around it.</summary>
     public static IReadOnlyList<Part> Insertable(PartLibrary library)
     {
-        double diameter = library[Pipe]["pipeDiameter"];
-        return [.. library.Parts.Where(p => p.Id != Tee && p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
+        double diameter = library.Standard(Pipe)["pipeDiameter"];
+        return [.. library.Parts.Where(p => p.Data.Kind != PartKind.Tee && p.Connections.Any(c => c.Diameter == diameter) && (SplitsPipe(p) || p.Connections[0].Type == ConnectionType.Saddle))];
     }
 
     /// <summary>False for a part that sits around a pipe.</summary>

@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 3;
+    private const int FormatVersion = 4;
 
     private static readonly JsonSerializerOptions s_options = new()
     {
@@ -63,7 +63,7 @@ public static class PlanFile
                 || (d.Head is { } head && (!IsSize(head.Diameter) || !IsSize(head.Height) || head.Height >= d.Size.Z))
                 || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction) || p.SocketDepth is < 0 or > 1000))
             || plan.Devices.Any(d => !IsHydraulics(d.Hydraulics) || !IsSpace(d.Space))
-            || !IsSize(plan.Room.WallThickness)
+            || !IsSize(plan.Room.WallThickness) || plan.Prices is { IsValid: false }
             || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
             || plan.Devices.Any(d => d.Mount is { } mount && (!Enum.IsDefined(mount.Side) || !IsNumber(mount.Along) || !IsNumber(mount.Offset) || (mount.OnPool ? plan.Pool is null : mount.Side == MountSide.Floor)))
             || plan.Devices.DistinctBy(d => d.Id).Count() != plan.Devices.Count
@@ -85,15 +85,20 @@ public static class PlanFile
     }
 
     /// <summary>
-    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 3 the functions of the
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 4 its fixed prices, with 3 the functions of the
     /// devices and closed valves, with 2 the pool, hoses and 45° elbows.
     /// </summary>
     private static int NeededVersion(RoomPlan plan)
     {
+        if (plan.Prices is not null)
+        {
+            return FormatVersion;
+        }
+
         if (plan.Devices.Any(d => d.Hydraulics is not null || d.Space is not null || d.Ports.Any(p => p.Flow != PortFlow.None || p.HasUnion))
             || plan.Routes.Any(r => r.Parts.Any(p => p.IsClosed)))
         {
-            return FormatVersion;
+            return 3;
         }
 
         return plan.Pool is not null || plan.Devices.Any(d => d.Mount is not null) || plan.Routes.Any(r => r.Hose is not null || r.Bevels is not null) ? 2 : 1;

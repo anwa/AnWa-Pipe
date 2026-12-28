@@ -2,6 +2,29 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.0.0 (2026-12-28)
+
+First complete version, also for other users. It completes own parts, price updates and the manual (milestone M9) that were introduced with v0.8.1:
+
+- Parts of other suppliers are added as own parts, and all plans can use them instead of the included ones.
+- Prices are updated from the product pages of the shop when you start it, or fixed in a plan.
+- A manual in German and English comes with the program (F1).
+- Known limits: only 50 mm pipes and hoses, and only parts of pvc-welt.de are included. Price updates were tested with that shop only. Some dimensions of parts and devices are assumptions; the program marks the lengths that depend on them. Measure samples before cutting pipes. The flow is an estimate and the checks do not replace a specialist. The setup is not signed, so Windows shows an unknown publisher.
+- Plans with fixed prices cannot be opened with versions before 0.8.1.
+
+## v0.8.1 (2026-12-28)
+
+Preview of the functions for other users (milestone M9):
+
+- New: Own parts. Copy a library part, enter supplier, article number, price and dimensions, and let all plans use it instead of the included one. The shopping list names the supplier of every part. Own parts can be exported and imported.
+- New: Update prices from the product pages of the shop. The program shows all differences first and marks unusual ones. It only connects to the internet when you start this function.
+- New: Prices can be fixed in a plan, so that newer prices no longer change it.
+- New: Manual in German and English with pictures, opened with F1 or the question mark in the title bar.
+- Changed: Claude sees own parts, their suppliers and the updated prices.
+- Fixed: The options of the shopping list react to assistive technology, not only to the mouse.
+- Known limits: Only parts of pvc-welt.de are included. An own part keeps the type and the connections of the part it was copied from. If its dimensions differ, the 3D view shows it without its bores.
+- Plans with fixed prices cannot be opened with older versions.
+
 ## v0.8.0 (2026-12-28)
 
 First version that lays the pipes by itself. It completes automatic routing, variants and the connection to Claude (milestone M8) that were introduced with v0.7.1:

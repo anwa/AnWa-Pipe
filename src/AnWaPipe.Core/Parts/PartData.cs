@@ -81,17 +81,26 @@ public sealed record LocalText(string De, string En)
 public sealed record Article(string Number, decimal Price, double? LengthMm = null, double? VolumeMl = null, int MinimumOrder = 1, double? UsableLengthMm = null);
 
 /// <summary>One part as it is stored in the data files.</summary>
+/// <param name="Url">Page of the shop; an own part can be without one.</param>
+/// <param name="Supplier">For an own part; the shipped files name the supplier for all their parts.</param>
+/// <param name="PriceDate">Day of the prices of an own part.</param>
+/// <param name="BasedOn">Id of the library part that an own part was copied from. It gives the type and the function.</param>
+/// <param name="IsStandard">True for an own part that plans use wherever they would use the library part.</param>
 public sealed record PartData(
     string Id,
     PartKind Kind,
     PartCategory Category,
     LocalText Name,
-    string Url,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Url,
     PartColor Color,
     IReadOnlyList<Article> Articles,
     IReadOnlyDictionary<string, Dimension>? Dimensions = null,
     string? Thread = null,
-    double? MaxPressureBar = null);
+    double? MaxPressureBar = null,
+    string? Supplier = null,
+    DateOnly? PriceDate = null,
+    string? BasedOn = null,
+    bool IsStandard = false);
 
 /// <summary>Reads a plain number as a dimension of the shop, and an object with "value" and "source" for all others.</summary>
 internal sealed class DimensionConverter : JsonConverter<Dimension>

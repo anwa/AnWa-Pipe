@@ -22,6 +22,8 @@ AnWa-Pipe is a Windows desktop tool for planning the PVC-U pipework of a swimmin
 - Parts are data in `src/AnWaPipe.Core/Data/Parts`; a plain number is a shop value, every other dimension names its source. A new design type needs a template in `PartTemplates`.
 - Cut lengths have exactly one owner in Core. The 3D view, the bill of materials, the cutting plan and the SolidCraft export use its result.
 - The page "Cutting and shopping" and all exports show the tables of `PlanReport`; a new list is added there, not in a single export.
+- Own parts, prices and measured dimensions of the user are in `UserCatalog`. Code that needs a part for a purpose asks `PartLibrary.Standard`, so that an own part can take its place.
+- The application only uses the network for `PriceUpdate`, and only when the user starts it.
 - Product photos, drawings and texts of the shop are not copied into the repository.
 
 ## Version
@@ -41,6 +43,9 @@ dotnet format --verify-no-changes
 - Tick the finished items of the milestone in `docs/CONCEPT.md` in the same commit as the work.
 - Tests that need SolidCraft are skipped by default. Run them with the environment variable `ANWAPIPE_INTEGRATION=1` after every change to `AnWaPipe.Core/SolidCraft`, and look at the drawing.
 - After a change to part dimensions or `PartModel`, write the shipped meshes again: `dotnet run --project src/AnWaPipe.ModelBuilder -- models src/AnWaPipe.Core/Data/Models`. A test compares the meshes with the dimensions.
+
+- After a change to `docs/manual/*.md`, write its pages again: `dotnet run --project src/AnWaPipe.ModelBuilder -- manual docs/manual`. A test compares them and checks that the names in bold exist in the application.
+- A change of the user interface that the manual describes or shows also changes the manual in both languages. Its pictures show no version number.
 
 ## Installer
 

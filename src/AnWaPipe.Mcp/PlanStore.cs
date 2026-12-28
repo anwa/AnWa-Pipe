@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
@@ -15,7 +13,7 @@ namespace AnWaPipe.Mcp;
 /// The plan files that the tools work on. Every call reads the file again and saves its change at once, so the window
 /// of AnWa-Pipe and the server can share an open plan.
 /// </summary>
-/// <param name="settingsFolder">Folder with the preferences and the measured dimensions of the user.</param>
+/// <param name="settingsFolder">Folder with the preferences, own parts, prices and measured dimensions of the user.</param>
 public sealed class PlanStore(string settingsFolder)
 {
     private const int MostSteps = 50;
@@ -33,19 +31,17 @@ public sealed class PlanStore(string settingsFolder)
 
     public FlowSettings Flow => Settings.Flow ?? new FlowSettings();
 
-    /// <summary>Reads the preferences and measured dimensions, which the user can change at any time.</summary>
+    /// <summary>Reads the preferences, own parts, prices and measured dimensions, which the user can change at any time.</summary>
     public void Refresh()
     {
         Settings = new SettingsStore(settingsFolder).Load();
         L.SetLanguage(Settings.Language);
         Thread.CurrentThread.CurrentCulture = L.Culture;
-        try
+        List<PartProblem> problems = [];
+        Library = _shop.With(new CatalogStore(settingsFolder).Load(problems));
+        if (problems.Count > 0)
         {
-            Library = _shop.With(new MeasurementStore(settingsFolder).Load());
-        }
-        catch (Exception exception) when (exception is JsonException or PartDataException)
-        {
-            throw new McpException($"The measured dimensions cannot be read: {exception.Message}");
+            throw new McpException($"The own parts, prices or measured dimensions of the user cannot be read: {string.Join("; ", problems.Select(p => $"{p.File}: {p.Message}"))}");
         }
     }
 

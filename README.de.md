@@ -2,11 +2,11 @@
 
 [English](README.md) | **Deutsch**
 
-AnWa-Pipe ist ein Windows-Programm in Entwicklung zum Planen der PVC-U-Verrohrung eines Swimmingpools. Es soll den Technikraum in 3D planen und daraus genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen erzeugen.
+AnWa-Pipe ist ein Windows-Programm zum Planen der PVC-U-Verrohrung eines Swimmingpools. Es plant den Technikraum in 3D und erzeugt daraus genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
 ## Stand
 
-Planung, Zuschnitt, Einkauf, Zeichnungen, Poolseite, Wasserströmung, Prüfungen und automatische Leitungsführung (Meilenstein M8). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
+Planung, Zuschnitt, Einkauf, Zeichnungen, Poolseite, Wasserströmung, Prüfungen und automatische Leitungsführung (Meilenstein M8), eigene Teile und Preisaktualisierung (Meilenstein M9). Ein Raum mit Türen und Geräten als Platzhaltern wird in 3D und in Ansichten von oben, von vorn und von rechts geplant. Leitungen zwischen Anschlüssen bekommen einen vorgeschlagenen Weg, der sich mit der Maus verschieben lässt. Winkel, T-Stücke und Übergänge auf Gewinde entstehen automatisch, und jedes Rohr zeigt seine Schnittlänge. Eine Ecke kann statt eines 90°-Winkels zwei 45°-Winkel haben. Die Teilebibliothek enthält 26 Teile in 3D mit Artikelnummern, Preisen, Shop-Links und Maßen und kennzeichnet unbestätigte Maße.
 
 Ein rechteckiger oder runder Pool neben dem Raum hat Skimmer, Einläufe und Bodenabläufe in Wänden und Boden. Leitungen aus Flexschlauch halten ihren Biegeradius ein, werden geklebt oder geklemmt und führen durch eine Wanddurchführung in den Raum.
 
@@ -14,7 +14,9 @@ Mit der Kennlinie der Pumpe berechnet das Programm Durchfluss, Geschwindigkeit u
 
 Auf Wunsch verlegt das Programm alle Leitungen des Kreislaufs selbst. Es vergleicht mehrere Varianten nach Preis, Klebestellen und Durchfluss, zeigt sie in 3D und nennt, was es nicht verbinden konnte. Die Geräte bleiben dort, wo du sie hingestellt hast.
 
-Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße der eigenen Teile ersetzen die Werte des Shops.
+Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße ersetzen die Werte des Shops.
+
+Teile anderer Lieferanten legst du als eigene Teile an. Auf Wunsch verwenden alle Pläne sie anstelle der mitgelieferten. Preise lassen sich von den Produktseiten des Shops aktualisieren oder in einem Plan festhalten.
 
 Die Seite für Zeichnungen erzeugt A3-Blätter des Plans als PDF: eine Übersicht, bemaßte Ansichten der Geräte und Rohre und für jede Leitung eine Explosionszeichnung mit Stückliste. Das 3D-Modell lässt sich als STEP- und SolidCraft-Datei speichern.
 
@@ -48,6 +50,7 @@ Der letzte Befehl schreibt den Installer nach `dist\installer`, siehe [Deploymen
 
 ## Dokumente
 
+- [Handbuch](docs/manual/manual.de.md): alle Funktionen Schritt für Schritt, im Programm mit F1
 - [Konzept](docs/CONCEPT.md): Umfang, Ablauf, Toleranzen, Technik und Meilensteine
 - [Teileliste](docs/PARTS_SURVEY.md): Teile mit Artikelnummern, Preisen, Maßen und Links sowie die Auswahl für die erste Bibliothek
 
