@@ -567,6 +567,19 @@ public sealed class PlanModel
             }
         }
 
+        if (_plan.Pool is { HasSupports: true } standing)
+        {
+            foreach (Device device in _plan.Devices.Where(d => d.Mount is null && d.Bounds.Intersects(standing.Footprint) && !d.Bounds.Intersects(standing.FreeSpace)))
+            {
+                _problems.Add(new PlanProblem(false, L.F($"{device.Name} stands where the supports of the pool are."), Device: device.Id));
+            }
+
+            if (_plan.Room.Outside.Intersects(standing.Footprint))
+            {
+                _problems.Add(new PlanProblem(false, L.T("The pool or its supports reach into the room. Move the pool away from it.")));
+            }
+        }
+
         // One covered drain can hold a swimmer fast; which protection is needed depends on the pump and the drain.
         int[] drains = [.. _plan.Devices.Where(d => d.Mount is { OnPool: true, Side: MountSide.Floor }).Select(d => d.Id)];
         int[] connected = [.. drains.Where(d => _plan.Routes.Any(r => r.Start is PortEnd a && a.Device == d || r.End is PortEnd b && b.Device == d))];

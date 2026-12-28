@@ -159,7 +159,7 @@ public sealed class AutoPlanner
             {
                 for (int i = 0; i + 1 < circuit.Chain.Count; i++)
                 {
-                    Join(PortOf(circuit.Chain[i], PortFlow.Out)!, PortOf(circuit.Chain[i + 1], PortFlow.In)!);
+                    JoinThroughWall(PortOf(circuit.Chain[i], PortFlow.Out)!, PortOf(circuit.Chain[i + 1], PortFlow.In)!);
                 }
             },
             () => JoinAll(returns, last)
@@ -277,8 +277,38 @@ public sealed class AutoPlanner
     {
         foreach (PortTarget end in ends.OrderByDescending(e => Distance(e, target)).ToList())
         {
-            Join(end, target);
+            JoinThroughWall(end, target);
         }
+    }
+
+    /// <summary>
+    /// Connects two ports; when one of them is outside the room, for example at a heat pump, through the free wall
+    /// passage with the shortest way.
+    /// </summary>
+    private void JoinThroughWall(PortTarget from, PortTarget to)
+    {
+        if (IsOutside(from) == IsOutside(to) || new Nets(_plan).Same(from, to))
+        {
+            Join(from, to);
+            return;
+        }
+
+        (PortTarget Near, PortTarget Far)[] passages =
+        [
+            .. _plan.Devices.Where(d => d.Function == DeviceFunction.Passage && d.Ports.Count == 2)
+                .Select(d => (new PortTarget(d.Id, 0), new PortTarget(d.Id, 1)))
+                .Select(p => IsOutside(p.Item1) == IsOutside(from) ? p : (p.Item2, p.Item1))
+                .Where(p => IsFree(p.Item1) && IsFree(p.Item2) && IsOutside(p.Item1) == IsOutside(from) && IsOutside(p.Item2) == IsOutside(to))
+                .OrderBy(p => Distance(from, p.Item1) + Distance(p.Item2, to))
+        ];
+        if (passages.Length == 0)
+        {
+            _missing.Add(L.F($"{Name(from)} could not be connected to {Name(to)}: there is no free wall passage between them."));
+            return;
+        }
+
+        Join(from, passages[0].Near);
+        Join(passages[0].Far, to);
     }
 
     /// <summary>Connects two ports or the pipes that already lead to them.</summary>

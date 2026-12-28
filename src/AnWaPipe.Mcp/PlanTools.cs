@@ -104,14 +104,27 @@ public sealed class PlanTools(PlanStore store)
         [Description("Height of the rim above the floor of the room.")] double? rim = null,
         double? length = null,
         double? width = null,
-        double? depth = null) =>
+        double? depth = null,
+        [Description("Size of a frame pool that stands on the ground, in cm as in the shops: 300 x 175 x 80, 400 x 200 x 100, 457 x 274 x 122, 488 x 244 x 107, 549 x 274 x 132, 732 x 366 x 132 or 975 x 488 x 132. It sets all dimensions with the supports and the water level and places the pool beside the room; the other values change it afterwards.")] string? framePool = null,
+        [Description("How far the supports of a frame pool stand out on the left and right side.")] double? supportX = null,
+        [Description("How far the supports stand out at the front and back side.")] double? supportY = null,
+        [Description("Distance from the rim down to the water.")] double? waterBelowRim = null) =>
         Change(file, plan =>
         {
-            Pool pool = plan.Pool ?? PlanTemplates.PoolBeside(plan.Room);
+            Pool pool = framePool is null ? plan.Pool ?? PlanTemplates.PoolBeside(plan.Room) : FrameSize(framePool).Beside(plan.Room);
             return PlanEditor.SetPool(plan, new Pool(
                 shape ?? pool.Shape, new Vec3(x ?? pool.Position.X, y ?? pool.Position.Y, rim ?? pool.Position.Z),
-                Size(length ?? pool.Length), Size(width ?? pool.Width), Size(depth ?? pool.Depth)));
+                Size(length ?? pool.Length), Size(width ?? pool.Width), Size(depth ?? pool.Depth),
+                Distance(supportX ?? pool.SupportX), Distance(supportY ?? pool.SupportY), Distance(waterBelowRim ?? pool.WaterBelowRim)));
         });
+
+    private static double Distance(double value) => value is >= 0 and <= 10_000 ? value : throw new McpException("A distance has to be between 0 and 10000 mm.");
+
+    private static FramePool FrameSize(string name) =>
+        FramePool.All.FirstOrDefault(p => Plain(p.Name) == Plain(name))
+        ?? throw new McpException($"Unknown size. Available are: {string.Join(", ", FramePool.All.Select(p => p.Name))}.");
+
+    private static string Plain(string size) => size.Replace(" ", string.Empty, StringComparison.Ordinal).Replace('×', 'x').ToUpperInvariant();
 
     [McpServerTool(Name = "list_device_templates", ReadOnly = true)]
     [Description("Devices that add_device can place: pumps, filters, UV lamp, electrolysis cell, skimmer, inlet, floor drain, wall passages, and the own devices of the user from the library.")]
@@ -634,7 +647,7 @@ public sealed class PlanTools(PlanStore store)
     {
         // As in the window, the wall passage is the one with two sides; the other one serves rooms without a pool.
         IReadOnlyList<Device> pool = PlanTemplates.PoolDevices();
-        return [.. store.Devices.Select(d => d.ToDevice()), .. PlanTemplates.Devices().Where(d => d.Name != pool[^1].Name), .. pool];
+        return [.. store.Devices.Select(d => d.ToDevice()), .. PlanTemplates.Devices().Where(d => d.Name != pool[^1].Name), .. pool, .. DeviceLibrary.OfMakers()];
     }
 
     private IReadOnlyList<PlanVariant> Variants(RoomPlan plan, bool keep, bool valves, bool bypass, CancellationToken cancellation) =>

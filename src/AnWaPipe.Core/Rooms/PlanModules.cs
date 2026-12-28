@@ -21,7 +21,7 @@ public static class PlanModules
     /// <summary>True when a bypass around the device is possible: water flows through it, both sides have a pipe and no other pipe joins them yet.</summary>
     public static bool CanBypass(RoomPlan plan, Device device)
     {
-        return s_treatments.Contains(device.Function) && Side(plan, device, PortFlow.In) is { } before && Side(plan, device, PortFlow.Out) is { } after
+        return s_treatments.Contains(device.Function) && InRoom(plan, Side(plan, device, PortFlow.In)) is { } before && InRoom(plan, Side(plan, device, PortFlow.Out)) is { } after
             && !plan.Routes.Any(r => (Joins(r.Start, before.Route) && Joins(r.End, after.Route)) || (Joins(r.End, before.Route) && Joins(r.Start, after.Route)));
 
         static bool Joins(RouteEnd end, PipeRoute route) => end is BranchEnd branch && branch.Route == route.Id;
@@ -30,7 +30,7 @@ public static class PlanModules
     /// <summary>The connected ports of a device without a ball valve in their pipe run.</summary>
     public static IReadOnlyList<int> PortsWithoutValve(RoomPlan plan, PartLibrary library, Device device) =>
         device.Function != DeviceFunction.Pump && !s_treatments.Contains(device.Function) ? []
-            : [.. Enumerable.Range(0, device.Ports.Count).Where(i => At(plan, device, i) is { } side && !side.Route.Parts.Any(p => PlanCheck.IsValve(p, library)))];
+            : [.. Enumerable.Range(0, device.Ports.Count).Where(i => InRoom(plan, At(plan, device, i)) is { } side && !side.Route.Parts.Any(p => PlanCheck.IsValve(p, library)))];
 
     /// <summary>Puts a ball valve into every pipe run at the device that has none, as near to the device as possible.</summary>
     /// <exception cref="PlanException">There is no room for a valve.</exception>
@@ -39,12 +39,28 @@ public static class PlanModules
         foreach (int port in PortsWithoutValve(plan, library, plan.FindDevice(device)!))
         {
             Device current = plan.FindDevice(device)!;
-            (PipeRoute route, bool atStart) = At(plan, current, port)!.Value;
+            (PipeRoute route, bool atStart) = InRoom(plan, At(plan, current, port))!.Value;
             plan = PutFirst(plan, library, route.Id, library.Standard(PlanParts.BallValve).Id, Places(route, atStart))
                 ?? throw new PlanException(L.F($"{route.Name}: no straight piece is long enough for a ball valve."));
         }
 
         return plan;
+    }
+
+    /// <summary>
+    /// The pipe run at a device that takes its valves and its bypass. A hose of a device outside the room takes none, so it
+    /// is the pipe run on the other side of the wall passage.
+    /// </summary>
+    private static (PipeRoute Route, bool AtStart)? InRoom(RoomPlan plan, (PipeRoute Route, bool AtStart)? atDevice)
+    {
+        if (atDevice is not { } side)
+        {
+            return null;
+        }
+
+        RouteEnd other = side.AtStart ? side.Route.End : side.Route.Start;
+        return side.Route.Hose is not null && other is PortEnd end && plan.FindDevice(end.Device) is { Function: DeviceFunction.Passage, Ports.Count: 2 } passage
+            && At(plan, passage, 1 - end.Port) is { } inside ? inside : side;
     }
 
     /// <summary>
@@ -65,8 +81,8 @@ public static class PlanModules
             throw new PlanException(L.T("Connect the inlet and the outlet of the device first."));
         }
 
-        (PipeRoute before, bool beforeStart) = Side(plan, bypassed, PortFlow.In)!.Value;
-        (PipeRoute after, bool afterStart) = Side(plan, bypassed, PortFlow.Out)!.Value;
+        (PipeRoute before, bool beforeStart) = InRoom(plan, Side(plan, bypassed, PortFlow.In))!.Value;
+        (PipeRoute after, bool afterStart) = InRoom(plan, Side(plan, bypassed, PortFlow.Out))!.Value;
         if (before.Id == after.Id)
         {
             throw new PlanException(L.T("Connect the inlet and the outlet of the device first."));

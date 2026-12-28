@@ -52,6 +52,7 @@ Alle Längen sind in Millimetern. X läuft von der linken zur rechten Wand, Y vo
 
 - **Türen und Öffnungen:** Der Abstand zählt vom linken Ende der Wand, bei der linken und rechten Wand vom vorderen Ende. Leitungen dürfen nicht durch eine Tür laufen.
 - **Pool:** rechteckig oder rund, mit Innenmaßen. Die Position ist seine vordere linke Ecke, gemessen ab der vorderen linken Ecke des Raums. Liegt der Pool links vom Raum oder davor, ist der Wert negativ. **Rand Z** ist die Höhe des Beckenrands über dem Boden des Raums.
+- **Aufstellpool in cm:** sieben übliche Größen. Das Programm stellt den Pool neben den Raum auf den Boden und trägt Stützen und Wasserstand ein. Der gestrichelte Rand in der Zeichnung ist die Fläche der Stützen. Wo die einzelnen Stützen stehen, weiß das Programm nicht; prüfe vor Ort, ob ein Rohr dazwischen passt.
 - **Einbauteile:** Skimmer, Einlaufdüsen und Bodenabläufe sitzen in Wand oder Boden des Pools und wandern mit, wenn du den Pool änderst.
 
 Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführung.
@@ -64,6 +65,10 @@ Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführun
 - **Art des Anschlusses:** Klebemuffe oder Klebestutzen 50 mm, Innen- oder Außengewinde 1 1/2 oder 2 Zoll. Muffen und Übergänge wählt das Programm selbst. Nur für Außengewinde 2 Zoll fehlt ein Teil; dafür legst du ein eigenes an. **Verschraubung liegt bei** heißt, dass sich das Gerät ohne weiteres Teil lösen lässt.
 - **Funktion**, bei der Pumpe die **Kennlinie** aus dem Datenblatt, bei anderen Geräten den **Kv-Wert** und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.
 - **Freiraum für die Wartung:** der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.
+
+Einige Geräte sind schon mit den Angaben ihrer Hersteller vorhanden: ein AstralPool-Skimmer, **Wärmepumpen** von Silverline, UV-Klärer von Pool Total und AquaForte und das Salzwassersystem QS1200 von Intex. Was davon geschätzt ist, steht in der Bibliothek unter **Quellen**. Miss diese Werte am Gerät, bevor du Rohre zuschneidest.
+
+Eine Wärmepumpe steht im Freien. Setze dafür zwei Wanddurchführungen, eine für jede Richtung.
 
 Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
 
@@ -145,6 +150,8 @@ Die Liste **Probleme** nennt zum Beispiel:
 - fehlende Kugelhähne und Verschraubungen an Geräten,
 - Wasser, das ein Gerät in der falschen Richtung durchströmt,
 - eine unübliche Reihenfolge der Geräte,
+- UV-Klärer, in denen Luft bleibt oder die nah an Dosierung oder Elektrolyse sitzen,
+- Geräte im Bereich der Poolstützen,
 - zu schnelles Wasser oder einen Durchfluss außerhalb der Grenzen eines Geräts.
 
 Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen unvollständig, Hinweise nicht.

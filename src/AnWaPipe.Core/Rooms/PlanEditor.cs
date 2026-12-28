@@ -35,7 +35,7 @@ public static class PlanEditor
     /// <summary>Changes the pool with its built-in parts and their pipe runs. Without a pool they are removed.</summary>
     public static RoomPlan SetPool(RoomPlan plan, Pool? pool) => Reattach(plan with
     {
-        Pool = pool,
+        Pool = pool is null ? null : pool with { WaterBelowRim = Math.Clamp(pool.WaterBelowRim, 0, pool.Depth) },
         Devices = pool is null ? [.. plan.Devices.Where(d => d.Mount is not { OnPool: true })] : plan.Devices
     });
 

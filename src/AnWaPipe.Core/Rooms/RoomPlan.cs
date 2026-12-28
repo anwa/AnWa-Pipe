@@ -465,7 +465,7 @@ public sealed record RoomPlan(
             }
 
             Box3 site = Room.Outside;
-            foreach (Box3 box in Devices.Select(d => d.Bounds).Concat(Routes.SelectMany(r => r.Points).Select(p => Box3.Around(p, p, 40))).Append(Pool.Bounds))
+            foreach (Box3 box in Devices.Select(d => d.Bounds).Concat(Routes.SelectMany(r => r.Points).Select(p => Box3.Around(p, p, 40))).Append(Pool.Footprint))
             {
                 site = Box3.Around(
                     new Vec3(Math.Min(site.Min.X, box.Min.X), Math.Min(site.Min.Y, box.Min.Y), Math.Min(site.Min.Z, box.Min.Z)),

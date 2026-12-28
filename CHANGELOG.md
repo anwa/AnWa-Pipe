@@ -2,6 +2,19 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.3.2 (2026-12-29)
+
+Preview of the pool devices (milestone M14):
+
+- New: Seven sizes of frame pools that stand on the ground, with the area of their supports and their water level. The program shows the volume of the water and how long the pump needs for it.
+- New: AstralPool skimmer 11311, five heat pumps Silverline FI, four UV lamps (Pool Total Duplex and AquaForte Midi Power) and the Intex salt system QS1200. Their dimensions stay unconfirmed, because the manuals leave out some of them; the library names what is stated and what is estimated.
+- New: Hints for a UV lamp whose outlet is lower than its inlet or does not point upwards, for a UV lamp close to dosing or electrolysis, and for devices where the supports of the pool are. A heat pump that gets too much water asks for a bypass.
+- New: Automatic laying connects a device outside the room, for example a heat pump, through free wall passages. Its valves and its bypass are placed inside the room.
+- Changed: The usual order of the devices now includes the heating, the electrodes and the dosing point. The outlet of the UV placeholder points upwards.
+- Fixed: Drawings of large plans were refused because of too many triangles. Their overview is drawn with lines instead of shaded.
+- New for Claude: `set_pool` takes the size of a frame pool, its supports and the water level.
+- Plans with a frame pool cannot be opened with older versions.
+
 ## v1.3.1 (2026-12-29)
 
 Preview of free angles and clips (milestone M13):

@@ -25,7 +25,7 @@ public static class PlanTemplates
     ];
 
     /// <summary>Parts that are built into the pool or lead through a wall of the room. They need a plan with a pool.</summary>
-    public static IReadOnlyList<Device> PoolDevices() => [Skimmer(), Inlet(), Drain(), WallPassage()];
+    public static IReadOnlyList<Device> PoolDevices() => [Skimmer(), MakerDevices.AstralSkimmer(), Inlet(), Drain(), WallPassage()];
 
     /// <summary>A pool on the left of an empty room, with its rim a little above the floor of the room.</summary>
     public static Pool PoolBeside(Room room) => new(PoolShape.Rectangle, new Vec3(-9000, (room.Width / 2) - 2000, 200), 7000, 4000, 1500);
@@ -129,7 +129,7 @@ public static class PlanTemplates
                 new(L.T("Diameter and height of the valve"), DimensionSource.DataSheet, "OKU 300919SET"),
                 new(L.T("Height of the tank, places of the threads, Kv value"), DimensionSource.Estimated)
             ]
-            : [new(L.T("All dimensions"), DimensionSource.Estimated, L.T("placeholder with usual sizes"))];
+            : MakerDevices.Sources(name) ?? [new(L.T("All dimensions"), DimensionSource.Estimated, L.T("placeholder with usual sizes"))];
 
     /// <summary>
     /// Speck BADU Magic II 6, data sheet D91.40.018-P and drawing D91.40.013. The ports are the unions with a 50 mm
@@ -193,12 +193,15 @@ public static class PlanTemplates
         ],
         Hydraulics: new DeviceHydraulics(DeviceFunction.Filter));
 
-    /// <summary>The lamp is pulled out along its axis, so as much space as its length is assumed at one end.</summary>
+    /// <summary>
+    /// The lamp is pulled out along its axis, so as much space as its length is assumed at one end. The outlet of a lying
+    /// lamp points upwards, so that no air stays in it.
+    /// </summary>
     private static Device Uv() => new(
         0, L.T("UV lamp"), DeviceShape.Tube, new Vec3(900, 130, 130), new Vec3(0, 0, 1500), 0,
         [
             new Port(L.T("Inlet"), new Vec3(-350, 0, 0), -Vec3.UnitZ, PortType.Socket, Flow: PortFlow.In),
-            new Port(L.T("Outlet"), new Vec3(350, 0, 0), -Vec3.UnitZ, PortType.Socket, Flow: PortFlow.Out)
+            new Port(L.T("Outlet"), new Vec3(350, 0, 130), Vec3.UnitZ, PortType.Socket, Flow: PortFlow.Out)
         ],
         Hydraulics: new DeviceHydraulics(DeviceFunction.UvLamp),
         Space: new ServiceSpace(Right: 900));

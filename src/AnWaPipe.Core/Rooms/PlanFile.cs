@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 7;
+    private const int FormatVersion = 8;
 
     /// <summary>More bodies make the automatic routing slow and show nothing that the planning needs.</summary>
     internal const int MostBodies = 60;
@@ -64,7 +64,7 @@ public static class PlanFile
             || plan.Room.Openings.Any(o => o is null || !Enum.IsDefined(o.Wall))
             || !plan.Devices.All(IsDevice) || plan.Extras?.All(IsExtra) == false
             || !IsSize(plan.Room.WallThickness) || plan.Prices is { IsValid: false }
-            || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
+            || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !IsMargin(pool.SupportX) || !IsMargin(pool.SupportY) || !(pool.WaterBelowRim >= 0 && pool.WaterBelowRim <= pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
             || plan.Devices.Any(d => d.Mount is { OnPool: true } && plan.Pool is null)
             || plan.Devices.DistinctBy(d => d.Id).Count() != plan.Devices.Count
             || plan.Routes.Any(r => r is null) || plan.Routes.DistinctBy(r => r.Id).Count() != plan.Routes.Count)
@@ -97,6 +97,8 @@ public static class PlanFile
     /// <summary>The window opens links on a click, so a plan of someone else must not start anything but a web page.</summary>
     internal static bool IsLink(string? link) => link is null || (Uri.TryCreate(link, UriKind.Absolute, out Uri? url) && url.Scheme == Uri.UriSchemeHttps);
 
+    private static bool IsMargin(double value) => value is >= 0 and <= 10_000;
+
     private static bool IsBody(DeviceBody? body) =>
         body is not null && Enum.IsDefined(body.Shape) && body.Axis is >= 0 and <= 2
         && Enumerable.Range(0, 3).All(axis => IsNumber(body.Centre[axis]) && IsSize(body.Size[axis]));
@@ -105,7 +107,8 @@ public static class PlanFile
         item is { Quantity: > 0 and <= PlanExtras.MostPieces } && (item.PartId is null) != (item.Device is null) && (item.Device is null || IsDevice(item.Device));
 
     /// <summary>
-    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 7 its slanted pipes, turned
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 8 the supports and the water
+    /// level of its pool, with 7 its slanted pipes, turned
     /// fittings and clips at a wall, with 6 its open ends and the
     /// branches from a newer pipe run, with 5 its parts without a place, 3D models and
     /// articles of devices and further types of connections, with 4 its fixed prices, with 3 the functions of the
@@ -113,10 +116,15 @@ public static class PlanFile
     /// </summary>
     private static int NeededVersion(RoomPlan plan)
     {
+        if (plan.Pool is { } pool && (pool.HasSupports || pool.WaterBelowRim != Pool.UsualWaterBelowRim))
+        {
+            return FormatVersion;
+        }
+
         if (plan.Routes.Any(r => Enumerable.Range(0, r.SectionCount).Any(r.IsSlanted) || r.Parts.Any(p => p.Angle != 0 || p.FixedTo is not null)
             || new[] { r.Start, r.End }.Any(e => (e is BranchEnd b && !IsAxis(b.Direction)) || (e is OpenEnd o && !IsAxis(o.Direction)))))
         {
-            return FormatVersion;
+            return 7;
         }
 
         if (plan.Routes.Any(r => r.HasOpenEnd || new[] { r.Start, r.End }.OfType<BranchEnd>().Any(b => b.Route > r.Id)))

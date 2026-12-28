@@ -278,9 +278,11 @@ public sealed class PlanProperties : StackPanel
         if (Plan.Pool is not { } pool)
         {
             Children.Add(Action(L.T("Add a pool"), () => Change(PlanEditor.SetPool(Plan, PlanTemplates.PoolBeside(Plan.Room)))));
+            Children.Add(FrameSize(null));
             return;
         }
 
+        Children.Add(FrameSize(FramePool.Of(pool)));
         Children.Add(Choice("poolShape", L.T("Shape"), Enum.GetValues<PoolShape>(), shape => shape == PoolShape.Round ? L.T("Round") : L.T("Rectangular"), pool.Shape,
             v => ChangePool(p => v == PoolShape.Round ? p with { Shape = v, Width = p.Length } : p with { Shape = v })));
         if (pool.Shape == PoolShape.Round)
@@ -297,6 +299,11 @@ public sealed class PlanProperties : StackPanel
                 SizeField("poolDepth", L.T("Depth"), pool.Depth, v => ChangePool(p => p with { Depth = v }))));
         }
 
+        Children.Add(Columns(
+            NumberField("poolSupportX", L.T("Supports left, right"), pool.SupportX, v => ChangePool(p => p with { SupportX = v }), 0, 10_000),
+            NumberField("poolSupportY", L.T("Supports front, back"), pool.SupportY, v => ChangePool(p => p with { SupportY = v }), 0, 10_000),
+            NumberField("poolWater", L.T("Water below the rim"), pool.WaterBelowRim, v => ChangePool(p => p with { WaterBelowRim = v }), 0, pool.Depth)));
+        Note(L.F($"Water in the pool: {pool.Volume.ToString("0.0", L.Culture)} m³. The supports of a frame pool stand out by the given width; 0 for a pool without supports."));
         Note(L.T("Front left corner of the pool, measured from the front left corner of the room, and height of the rim above the floor of the room. Negative values are left of, in front of or below the room."));
         Children.Add(Columns([.. Axes().Select(axis => NumberField(
             $"poolPosition{axis}", axis == 2 ? L.T("Rim Z") : AxisName(axis), pool.Position[axis], v => ChangePool(p => p with { Position = p.Position.With(axis, v) })))]));
@@ -1036,6 +1043,18 @@ public sealed class PlanProperties : StackPanel
     private void Change(RoomPlan plan, PlanSelection? selection = null) => _session!.Change(plan, selection);
 
     private void ChangeRoom(Func<Room, Room> change) => Change(PlanEditor.SetRoom(Plan, change(Plan.Room)));
+
+    /// <summary>The sizes of frame pools; choosing one places the pool beside the room.</summary>
+    private ComboBox FrameSize(FramePool? current) => Choice(
+        "framePool", L.T("Frame pool in cm"), Enumerable.Range(-1, FramePool.All.Count + 1), i => i < 0 ? L.T("Own dimensions") : FramePool.All[i].Name.Replace('x', '×'),
+        current is null ? -1 : FramePool.All.ToList().IndexOf(current),
+        i =>
+        {
+            if (i >= 0)
+            {
+                Change(PlanEditor.SetPool(Plan, FramePool.All[i].Beside(Plan.Room)));
+            }
+        });
 
     private void ChangePool(Func<Pool, Pool> change) => Change(PlanEditor.SetPool(Plan, change(Plan.Pool!)));
 

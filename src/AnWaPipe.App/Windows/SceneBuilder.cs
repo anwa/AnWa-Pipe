@@ -146,18 +146,18 @@ internal static class SceneBuilder
 
     private static MeshGeometryModel3D Water(Pool pool)
     {
-        const float Below = 100;
+        var below = (float)pool.WaterBelowRim;
         Vector3 min = ToVector(pool.Bounds.Min);
         Vector3 size = ToVector(pool.Bounds.Max) - min;
         var builder = new MeshBuilder();
         if (pool.Shape == PoolShape.Round)
         {
             var centre = new Vector3(min.X + (size.X / 2), min.Y + (size.Y / 2), min.Z);
-            builder.AddCylinder(centre, centre + new Vector3(0, 0, Math.Max(1, size.Z - Below)), Math.Min(size.X, size.Y), 64);
+            builder.AddCylinder(centre, centre + new Vector3(0, 0, Math.Max(1, size.Z - below)), Math.Min(size.X, size.Y), 64);
         }
         else
         {
-            size.Z = Math.Max(1, size.Z - Below);
+            size.Z = Math.Max(1, size.Z - below);
             builder.AddBox(min + (size / 2), size.X, size.Y, size.Z);
         }
 
@@ -187,7 +187,38 @@ internal static class SceneBuilder
             builder.AddBox(ToVector(centre), pool.Length, pool.Width, pool.Depth);
         }
 
+        if (pool.HasSupports)
+        {
+            AddSupports(builder, pool);
+        }
+
         return new LineGeometryModel3D { Geometry = builder.ToLineGeometry3D(), Color = Color.FromRgb(0x3A, 0x8F, 0xB7), Thickness = 1.6, IsHitTestVisible = false };
+    }
+
+    /// <summary>The edge of the area with the supports, and legs from the rim to it. How many there are and where is not known.</summary>
+    private static void AddSupports(LineBuilder builder, Pool pool)
+    {
+        const double Usual = 1000;
+        Vec3 low = pool.Bounds.Min;
+        Vec3 high = pool.Bounds.Max;
+        Box3 foot = pool.Footprint;
+        Vector3[] corners = [ToVector(foot.Min), ToVector(foot.Min with { X = foot.Max.X }), ToVector(foot.Max with { Z = foot.Min.Z }), ToVector(foot.Min with { Y = foot.Max.Y })];
+        for (int i = 0; i < corners.Length; i++)
+        {
+            builder.AddLine(corners[i], corners[(i + 1) % corners.Length]);
+        }
+
+        for (int axis = 0; axis < 2; axis++)
+        {
+            int across = 1 - axis;
+            int count = Math.Max(1, (int)((high[axis] - low[axis]) / Usual) - 1);
+            for (int i = 1; i <= count; i++)
+            {
+                double along = low[axis] + ((high[axis] - low[axis]) * i / (count + 1));
+                builder.AddLine(ToVector(high.With(axis, along).With(across, low[across])), ToVector(low.With(axis, along).With(across, foot.Min[across])));
+                builder.AddLine(ToVector(high.With(axis, along)), ToVector(low.With(axis, along).With(across, foot.Max[across])));
+            }
+        }
     }
 
     private static LineGeometryModel3D RoomLines(Room room)

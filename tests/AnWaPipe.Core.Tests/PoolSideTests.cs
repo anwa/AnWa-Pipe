@@ -274,7 +274,7 @@ public sealed class PoolSideTests
         }
 
         Assert.Empty(Model(plan).Problems);
-        Assert.Equal(8, plan.Devices.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(10, plan.Devices.Select(d => d.Name).Distinct().Count());
     }
 
     [Fact]

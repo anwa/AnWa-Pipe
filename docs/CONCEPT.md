@@ -366,6 +366,16 @@ Ergebnis: schräge Leitungen und Schellen an der Wand
 - [x] Schellen sitzen an der Wand und ziehen das Rohr auf ihren Abstand mit. Halten Geräte das Rohr, fragt das Programm, welches es verschieben soll.
 - [x] Warnungen bei Konflikten mit Teil, Ursache und fehlenden Millimetern
 
+### M14 – Pool und Geräte aus den Unterlagen
+
+Ergebnis: der eigene Aufstellpool und die Geräte, zu denen Unterlagen vorliegen
+
+- [x] Aufstellpools in sieben Größen mit Stützenfläche, Wasserstand und Wassermenge
+- [x] AstralPool-Skimmer 11311 und Wärmepumpen Silverline FI 70 bis 200 mit den Maßen der Zeichnungen
+- [x] UV-Klärer (Pool Total, AquaForte) und Intex QS1200 mit ihren Durchflussgrenzen. Baulänge und Lage der Anschlüsse nennen die Anleitungen nicht, sie sind geschätzt.
+- [x] Prüfungen aus den Anleitungen: Durchströmung des UV-Klärers von unten nach oben, Abstand zu Dosierung und Elektrolyse, Reihenfolge der Geräte, Freiraum der Wärmepumpe auch außerhalb des Raums
+- [x] Automatische Leitungsführung durch die Wand zu einem Gerät im Freien, Kugelhähne und Bypass im Raum
+
 ## Entscheidungen
 
 Entschieden:
@@ -382,5 +392,5 @@ Entschieden:
 
 Offen:
 
-1. Welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht? Bis dahin dienen Platzhalter.
+1. Welcher UV-Klärer, welche Elektrolyse-Anlage und welche Wärmepumpe werden es? Baulänge und Lage der Anschlüsse müssen am Gerät gemessen werden.
 2. Welche Maße hat der echte Technikraum? Bis dahin dient ein Beispielraum.

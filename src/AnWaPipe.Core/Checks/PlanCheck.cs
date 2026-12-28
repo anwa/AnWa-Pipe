@@ -10,15 +10,23 @@ namespace AnWaPipe.Core.Checks;
 public sealed class PlanCheck
 {
     /// <summary>
-    /// The usual order in the direction of the water. That a cell comes last is stated by the manual of the Intex salt
-    /// system; the other rules are common practice.
+    /// The usual order in the direction of the water. The manual of the Intex salt system states that a cell comes last,
+    /// those of the UV lamps that they come directly after the filter, and that of a pH controller the order heating,
+    /// electrodes, dosing, cell; the other rules are common practice.
     /// </summary>
     private static readonly (Stage First, Stage Second)[] s_order =
     [
         (Stage.Pump, Stage.Filter), (Stage.Filter, Stage.Uv), (Stage.Filter, Stage.Heating), (Stage.Filter, Stage.Cell),
         (Stage.Uv, Stage.Cell), (Stage.Heating, Stage.Cell), (Stage.Filter, Stage.Electrodes), (Stage.Filter, Stage.Dosing),
-        (Stage.Electrodes, Stage.Cell), (Stage.Electrodes, Stage.Dosing)
+        (Stage.Electrodes, Stage.Cell), (Stage.Electrodes, Stage.Dosing), (Stage.Uv, Stage.Heating), (Stage.Uv, Stage.Electrodes),
+        (Stage.Uv, Stage.Dosing), (Stage.Heating, Stage.Electrodes), (Stage.Heating, Stage.Dosing), (Stage.Dosing, Stage.Cell)
     ];
+
+    /// <summary>The manuals want a UV lamp away from dosing and electrolysis without a number; this distance is assumed.</summary>
+    private const double LeastUvDistance = 500;
+
+    /// <summary>The manual of the OKU filter recommends to filter the water twice a day.</summary>
+    private const double TurnsPerDay = 2;
 
     private readonly RoomPlan _plan;
     private readonly PlanModel _model;
@@ -59,6 +67,7 @@ public sealed class PlanCheck
         check.CheckFunctions();
         check.CheckVelocities();
         check.CheckOrder(library);
+        check.CheckUvLamps();
         check.CheckShutOffs(library);
         check.AddNotes();
         return check;
@@ -125,7 +134,8 @@ public sealed class PlanCheck
 
             if (device.Hydraulics.MostFlow is double most && amount > most)
             {
-                Add(device, L.F($"{device.Name} allows at most {Number(most)} m³/h, but {Number(amount)} m³/h flow."));
+                string bypass = device.Function == DeviceFunction.Heating ? " " + L.T("A bypass leads the rest past it.") : string.Empty;
+                Add(device, L.F($"{device.Name} allows at most {Number(most)} m³/h, but {Number(amount)} m³/h flow.") + bypass);
             }
         }
     }
@@ -193,10 +203,52 @@ public sealed class PlanCheck
                 }
             }
         }
-
-        static Stage? StageOfPart(Part part) => part.Data.Kind == PartKind.ElectrodeHolder || part.IsLike(PlanParts.ElectrodeSaddle) ? Stage.Electrodes
-            : part.IsLike(PlanParts.DosingSaddle) ? Stage.Dosing : null;
     }
+
+    /// <summary>
+    /// Air stays in a UV lamp when the water does not flow upwards, and its quartz glass must not be exposed to
+    /// concentrated chemicals.
+    /// </summary>
+    private void CheckUvLamps()
+    {
+        foreach (Device lamp in _plan.Devices.Where(d => d.Function == DeviceFunction.UvLamp))
+        {
+            int inlet = PortWith(lamp, PortFlow.In);
+            int outlet = PortWith(lamp, PortFlow.Out);
+            if (inlet >= 0 && outlet >= 0)
+            {
+                double rise = lamp.PortPoint(outlet).Z - lamp.PortPoint(inlet).Z;
+                if (rise < -1)
+                {
+                    Add(lamp, L.F($"{lamp.Name}: the outlet is lower than the inlet. Water has to flow through a UV lamp from below, so that no air stays in it."));
+                }
+                else if (rise <= 1 && lamp.PortDirection(outlet).Z < 0.5)
+                {
+                    Add(lamp, L.F($"{lamp.Name}: the outlet of a lying UV lamp has to point upwards, so that no air stays in it."));
+                }
+            }
+
+            foreach (Device cell in _plan.Devices.Where(d => d.Function == DeviceFunction.Cell && IsNear(lamp, d.Boxes)))
+            {
+                AddNear(cell.Name);
+            }
+
+            foreach (PlannedFitting part in _model.Fittings.Where(f => f.InlinePart is not null && StageOfPart(f.Fitting.Fitting) == Stage.Dosing
+                && IsNear(lamp, [Box3.Around(f.Fitting.Placement.Origin, f.Fitting.Placement.Origin)])))
+            {
+                AddNear(part.Fitting.Fitting.Name);
+            }
+
+            void AddNear(string other) => Add(lamp, L.F($"{lamp.Name} is close to {other}. The manuals of UV lamps forbid a place near dosing or electrolysis; {LeastUvDistance} mm are assumed as the least distance."));
+        }
+
+        static int PortWith(Device device, PortFlow flow) => Enumerable.Range(0, device.Ports.Count).FirstOrDefault(i => device.Ports[i].Flow == flow, -1);
+
+        static bool IsNear(Device lamp, IReadOnlyList<Box3> boxes) => lamp.Boxes.Any(a => boxes.Any(b => a.Distance(b) < LeastUvDistance));
+    }
+
+    private static Stage? StageOfPart(Part part) => part.Data.Kind == PartKind.ElectrodeHolder || part.IsLike(PlanParts.ElectrodeSaddle) ? Stage.Electrodes
+        : part.IsLike(PlanParts.DosingSaddle) ? Stage.Dosing : null;
 
     private static Stage? StageOf(DeviceFunction function) => function switch
     {
@@ -328,9 +380,16 @@ public sealed class PlanCheck
             }
         }
 
+        AddSupportNote();
         if (Flow.Pumps.Count == 0)
         {
             return;
+        }
+
+        double all = Flow.Pumps.Sum(p => p.Flow);
+        if (_plan.Pool is { Volume: > 0 } pool && all >= FlowLink.Standstill)
+        {
+            _notes.Add(L.F($"The {Number(pool.Volume)} m³ of the pool pass the pump once in {Number(pool.Volume / all)} hours. Twice a day is recommended, that is {Number(TurnsPerDay * pool.Volume / all)} hours."));
         }
 
         string[] unknown = [.. _plan.Devices.Where(d => d.Hydraulics is { Kv: null, Function: not (DeviceFunction.Pump or DeviceFunction.Passage) }
@@ -342,6 +401,21 @@ public sealed class PlanCheck
 
         _notes.Add(L.T("The losses are calculated with usual coefficients for pipes and fittings. Compare the result with the pressure gauge or a flow meter."));
         AddTurningPoints();
+    }
+
+    private void AddSupportNote()
+    {
+        if (_plan.Pool is not { HasSupports: true } pool)
+        {
+            return;
+        }
+
+        string[] names = [.. _model.Pipes.Where(p => p.Pipe.Line.Zip(p.Pipe.Line.Skip(1)).Any(l => Box3.Around(l.First, l.Second, p.Pipe.Diameter / 2).Intersects(pool.Footprint)))
+            .Select(p => _plan.FindRoute(p.Route)!.Name).Distinct()];
+        if (names.Length > 0)
+        {
+            _notes.Add(L.F($"These pipes run between the supports of the pool: {string.Join(", ", names)}. The places of the supports are not known, so check on site that there is a gap."));
+        }
     }
 
     /// <summary>Points where a run changes from rising to falling collect air, the others keep water in winter.</summary>

@@ -240,6 +240,13 @@ internal sealed class Collisions
                 {
                     (blocker, missing) = (Name(body), body.Missing([space]));
                 }
+                else if (_plan.IsOutside(device.Bounds))
+                {
+                    if (space.Overlap(_plan.Room.Outside) is > Tolerance and var overlap)
+                    {
+                        (blocker, missing) = (L.T("the wall of the room"), overlap);
+                    }
+                }
                 else if (device.Mount is null && Surfaces.Beyond(_plan.Room, space, Tolerance) is { } beyond)
                 {
                     (blocker, missing) = (beyond.Surface.Name(), beyond.Missing);

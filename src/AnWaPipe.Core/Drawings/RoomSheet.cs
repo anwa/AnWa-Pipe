@@ -248,6 +248,11 @@ public sealed record RoomSheet(
         if (scope != Scope.Room && plan.Pool is { } pool)
         {
             string text = L.T("Pool") + "\n" + string.Create(L.Culture, $"{pool.Length} × {pool.Width} × {pool.Depth}");
+            if (pool.HasSupports)
+            {
+                text += "\n" + L.F($"with supports {pool.Length + (2 * pool.SupportX)} × {pool.Width + (2 * pool.SupportY)}");
+            }
+
             PaperPoint middle = OnPaper(view.Project((pool.Bounds.Min + pool.Bounds.Max) * 0.5));
             Add(text, Around(text, new PaperRect(middle, middle), []));
         }

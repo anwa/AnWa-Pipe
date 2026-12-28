@@ -52,6 +52,7 @@ All lengths are in millimetres. X runs from the left to the right wall, Y from t
 
 - **Doors and openings:** The distance counts from the left end of the wall, or from the front end for the left and right walls. Pipes must not run through a door.
 - **Pool:** rectangular or round, with its inner dimensions. Its position is the front left corner, measured from the front left corner of the room. The value is negative when the pool is left of the room or in front of it. **Rim Z** is the height of the rim above the floor of the room.
+- **Frame pool in cm:** seven usual sizes. The program places the pool on the ground beside the room and enters its supports and its water level. The dashed edge in the drawing is the area of the supports. The program does not know where the single supports stand; check on site that a pipe fits between them.
 - **Built-in parts:** Skimmers, inlets and floor drains sit in a wall or the floor of the pool and move with it when you change the pool.
 
 Where a pipe run leads from the pool into the room, you place a passage in the wall.
@@ -64,6 +65,10 @@ Where a pipe run leads from the pool into the room, you place a passage in the w
 - **Type of the connection:** glue socket or glue spigot 50 mm, female or male thread 1 1/2 or 2 inch. The program chooses couplings and adapters itself. Only the 2 inch male thread has no part; add an own one for it. **Union included** means that the device can be disconnected without another part.
 - **Function**, for a pump the **curve** from its data sheet, for other devices the **Kv value** and the limits of the flow. The calculation of the flow uses them.
 - **Free space for maintenance:** the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.
+
+Some devices are already there with the data of their makers: a skimmer of AstralPool, **Heat pumps** of Silverline, UV lamps of Pool Total and AquaForte, and the salt system QS1200 of Intex. The library names under **Sources** which values are estimated. Measure these at the device before you cut pipes.
+
+A heat pump stands outside. Place two wall passages for it, one for each direction.
 
 While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.
 
@@ -145,6 +150,8 @@ The list **Problems** names, for example:
 - missing ball valves and unions at devices,
 - water that flows through a device in the wrong direction,
 - an unusual order of the devices,
+- UV lamps in which air stays or that are close to dosing or electrolysis,
+- devices where the supports of the pool are,
 - too fast water, or a flow outside the limits of a device.
 
 A click on a line selects the place in the plan. Errors make the lists incomplete, hints do not.

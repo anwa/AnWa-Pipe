@@ -34,6 +34,18 @@ public readonly record struct Box3(Vec3 Min, Vec3 Max)
         return Math.Max(0, least);
     }
 
+    /// <summary>The shortest way between the surfaces of the boxes; 0 when they touch or share a volume.</summary>
+    public double Distance(Box3 other)
+    {
+        Vec3 gap = Vec3.Zero;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            gap = gap.With(axis, Math.Max(0, Math.Max(other.Min[axis] - Max[axis], Min[axis] - other.Max[axis])));
+        }
+
+        return gap.Length;
+    }
+
     public bool Contains(Box3 other, double tolerance = 0.01)
     {
         for (int axis = 0; axis < 3; axis++)

@@ -350,17 +350,30 @@ public partial class PlanView : UserControl
         IReadOnlyList<DeviceEntry> own = ((App)Application.Current).Catalog.Devices;
         int shipped = DeviceLibrary.For(_session.Plan, []).Count;
         IReadOnlyList<Device> devices = DeviceLibrary.For(_session.Plan, own);
+        int makers = devices.Count - DeviceLibrary.OfMakers().Count;
         for (int i = 0; i < devices.Count; i++)
         {
             Device device = devices[i];
-            if (i > 0 && i == devices.Count - shipped)
+            if (i > 0 && (i == devices.Count - shipped || i == makers))
             {
                 menu.Items.Add(new Separator());
             }
 
             var item = new MenuItem { Header = device.Name.Replace("_", "__", StringComparison.Ordinal) };
             item.Click += (_, _) => Place(device);
-            menu.Items.Add(item);
+            ItemsControl target = menu;
+            if (i >= makers && (device.Function is DeviceFunction.Heating or DeviceFunction.UvLamp))
+            {
+                // Several sizes of the same kind share an entry.
+                string group = device.Function == DeviceFunction.Heating ? L.T("Heat pumps") : L.T("UV lamps of makers");
+                target = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Header, group)) ?? new MenuItem { Header = group };
+                if (!menu.Items.Contains(target))
+                {
+                    menu.Items.Add(target);
+                }
+            }
+
+            target.Items.Add(item);
         }
 
         menu.IsOpen = true;

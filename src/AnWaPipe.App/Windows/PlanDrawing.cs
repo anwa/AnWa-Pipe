@@ -421,6 +421,22 @@ public sealed class PlanDrawing : FrameworkElement
             drawing.DrawRectangle(fill, pen, area);
         }
 
+        if (pool.HasSupports)
+        {
+            var dashed = new Pen(pen.Brush, 1) { DashStyle = DashStyles.Dash };
+            Rect foot = Area(pool.Footprint);
+            if (Direction == PlanDirection.Top)
+            {
+                drawing.DrawRectangle(null, dashed, foot);
+            }
+            else
+            {
+                // The supports lean from the rim to the ground.
+                drawing.DrawLine(dashed, new Point(area.Left, area.Top), new Point(foot.Left, foot.Bottom));
+                drawing.DrawLine(dashed, new Point(area.Right, area.Top), new Point(foot.Right, foot.Bottom));
+            }
+        }
+
         FormattedText name = Text(L.T("Pool"), pen.Brush);
         drawing.DrawText(name, area.Location + new Vector(8, 6));
     }

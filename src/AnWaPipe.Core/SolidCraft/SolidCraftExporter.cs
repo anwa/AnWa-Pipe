@@ -183,7 +183,22 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
         report();
 
         string drawn = Directory.CreateDirectory(Path.Combine(folder, "room")).FullName + @"\AnWa-Pipe.sc";
-        JsonArray sheets = await cli.RunAsync(RoomViews(set, occurrences), placed, ["--save", drawn], cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await DrawRoomsAsync(set, occurrences, placed, drawn, pdf, design, step, true, report, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SolidCraftException exception) when (exception.Message.Contains("LimitExceeded", StringComparison.Ordinal))
+        {
+            // SolidCraft limits the triangles of a shaded picture. A large plan shows its overview with lines instead.
+            await DrawRoomsAsync(set, occurrences, placed, drawn, pdf, design, step, false, () => { }, cancellationToken).ConfigureAwait(false);
+            report();
+        }
+    }
+
+    private async Task DrawRoomsAsync(
+        DrawingSet set, int[] occurrences, string placed, string drawn, string pdf, string design, string? step, bool shaded, Action report, CancellationToken cancellationToken)
+    {
+        JsonArray sheets = await cli.RunAsync(RoomViews(set, occurrences, shaded), placed, ["--save", drawn], cancellationToken).ConfigureAwait(false);
         report();
 
         string[] views = [.. sheets.Where(r => r is JsonObject o && o.ContainsKey("view")).Select(r => Read<string>(r, "view"))];
@@ -202,7 +217,7 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
         report();
     }
 
-    private static List<SolidCraftCommand> RoomViews(DrawingSet set, int[] occurrences)
+    private static List<SolidCraftCommand> RoomViews(DrawingSet set, int[] occurrences, bool shaded)
     {
         List<SolidCraftCommand> commands = [CreateDrawing(SheetName(0))];
         for (int i = 0; i < set.Rooms.Count; i++)
@@ -215,7 +230,7 @@ public sealed class SolidCraftExporter(SolidCraftCli cli)
 
             JsonObject view = View(SheetName(i), sheet.View, sheet.Centre, sheet.Scale);
             view["hide"] = new JsonArray([.. sheet.Hidden.Select(h => (JsonNode)new JsonArray(occurrences[h]))]);
-            if (sheet.View == ViewDirection.Isometric)
+            if (shaded && sheet.View == ViewDirection.Isometric)
             {
                 view["visual_style"] = "shaded_visible";
             }

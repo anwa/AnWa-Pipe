@@ -128,6 +128,20 @@ Benötigt werden Hersteller und Typ oder ein Datenblatt. Solange sie fehlen, kan
 | B | Elektrolysezelle | Einbaulänge, Anschlüsse, Einbaulage, Mindestdurchfluss, Strömungswächter |
 | C | Wärmepumpe oder Solarheizung | Lage, Anschlüsse, Durchflussbereich |
 
+### Geräte und Pool aus den Unterlagen vom 29.12.2026
+
+Alle Geräte bleiben im Programm „nicht bestätigt“, weil den Unterlagen einzelne Maße fehlen.
+
+| Gerät | Angegeben | Geschätzt oder offen |
+|---|---|---|
+| Aufstellpool „Quadra Pools“ | Becken, Höhe, Fläche mit Stützen und Wassertiefe für sieben Größen, zum Beispiel 549 × 274 × 132 cm: mit Stützen 605 × 330 cm, Wasser 114 cm | Anzahl und Lage der Stützen |
+| AstralPool-Skimmer 11311 | Flansch 452 × 235, Öffnung 372 × 155, Tiefe 602 mit 19 Flansch, Höhe 469 bis 506, Gewinde 1 1/2" und 2" | Lage der Gewinde (49 und 50 mm von der Achse des Korbs). Er ist für vorgefertigte Pools gebaut; ob er zu einem Folienpool passt, steht nicht dabei. |
+| Wärmepumpe Silverline FI 70 / 90 / 120 / 150 / 200 | Außenmaße, Höhe der Anschlüsse, 50 mm, Durchfluss 2–4 / 3–4 / 4–6 / 5–7 / 7–9 m³/h, Verlust 1,1 m, Freiraum 50 cm seitlich und hinten und 2,5 m oben, Bypass vorgeschrieben | Abstand der Anschlüsse von der Seite (95 mm); für welchen Durchfluss der Verlust gilt. Die Maßtabelle weicht von der Zeichnung ab; es gelten die Maße der Zeichnung. |
+| UV-Klärer Pool Total Duplex und AquaForte Midi Power, je 40 und 75 W | höchstens 23 m³/h, empfohlen 11 (40 W) und 16 m³/h (75 W), Verschraubungen 63 mm mit Einsatz für 50 mm, 30 cm und 1 m Freiraum an den Enden | Baulänge (1000 mm) und Lage der Anschlüsse (120 mm von den Enden) |
+| Intex QS1200 | 2,65 bis 12,1 m³/h, letztes Gerät vor dem Pool, nur für Aufstellpools | Außenmaße (350 × 250 × 320) und Lage der Anschlüsse. Sie sind für 38-mm-Schläuche von Intex gebaut; das Programm nimmt ein Außengewinde 1 1/2" an. |
+
+Die Anleitungen der UV-Klärer verbieten einen Platz in der Nähe von Dosierung und Elektrolyse, nennen aber kein Maß; das Programm nimmt 50 cm an. Die OKU-Anleitung empfiehlt, das Wasser zweimal am Tag umzuwälzen.
+
 ## Zu prüfende Maße
 
 Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung bestätigt: Bei den Winkeln 90° und 45° ist C die Einstecktiefe (31) und D der Abstand vom Anschlag zum Achsenschnittpunkt (27 und 11,5); bei der Muffe ist L1 die Einstecktiefe, es bleibt ein Anschlagring von 2 mm; beim Kugelhahn ist L1 die Einstecktiefe und B die Breite des Griffs.

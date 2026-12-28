@@ -27,7 +27,7 @@ internal static class PlanText
 
         if (plan.Pool is { } pool)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"Pool: {Lower(pool.Shape)}, front left corner at rim height {P(pool.Position)}, length {N(pool.Length)}, width {N(pool.Width)}, depth {N(pool.Depth)}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"Pool: {Lower(pool.Shape)}, front left corner at rim height {P(pool.Position)}, length {N(pool.Length)}, width {N(pool.Width)}, depth {N(pool.Depth)}, water {N(pool.WaterBelowRim)} below the rim, {pool.Volume:0.#} m³{(pool.HasSupports ? $", supports stand out {N(pool.SupportX)} left and right, {N(pool.SupportY)} front and back" : string.Empty)}");
         }
 
         text.AppendLine("Devices:");
