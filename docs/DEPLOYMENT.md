@@ -24,3 +24,4 @@ The MSI is not signed, so Windows shows an unknown publisher. Settings in `%LOCA
 
 | Version | Commit | Date | SDK | MSI SHA-256 | Result |
 |---|---|---|---|---|---|
+| 0.2.1 | `1a73e3b` | 2026-12-28 | 11.0.101 | `EA36CAED1D1DA65A98A889BCA7CD594085B446086F6E448A1889D884B9A9900E` | Built from the tag in a clean worktree. Build without warnings, 58 tests passed including SolidCraft. MSI properties checked read-only (German, per-machine, 334 files, Start menu shortcut). The program from the extracted MSI starts with version 0.2.1 and shows the library; the drawing button was checked with a build of the same sources before the tag. Not installed by the agent. |
