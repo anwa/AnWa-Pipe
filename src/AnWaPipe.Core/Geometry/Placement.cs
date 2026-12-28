@@ -37,4 +37,10 @@ public sealed record Placement
     public Vec3 Direction(Vec3 local) => (XAxis * local.X) + (YAxis * local.Y) + (ZAxis * local.Z);
 
     public Vec3 Point(Vec3 local) => Origin + Direction(local);
+
+    /// <summary>The local coordinates of a world direction.</summary>
+    public Vec3 LocalDirection(Vec3 world) => new(world.Dot(XAxis), world.Dot(YAxis), world.Dot(ZAxis));
+
+    /// <summary>The local coordinates of a world point.</summary>
+    public Vec3 Local(Vec3 world) => LocalDirection(world - Origin);
 }

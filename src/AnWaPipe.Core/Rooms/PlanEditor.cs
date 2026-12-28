@@ -19,7 +19,24 @@ public static class PlanEditor
     public static RoomPlan Add(RoomPlan plan, Device device)
     {
         int id = plan.Devices.Select(d => d.Id).DefaultIfEmpty().Max() + 1;
-        return plan with { Devices = [.. plan.Devices, device with { Id = id }] };
+        return plan with { Devices = [.. plan.Devices, Mount.Apply(plan, device with { Id = id })] };
+    }
+
+    /// <summary>Changes the room; devices in its walls and their pipe runs follow.</summary>
+    public static RoomPlan SetRoom(RoomPlan plan, Room room) => Reattach(plan with { Room = room });
+
+    /// <summary>Changes the pool with its built-in parts and their pipe runs. Without a pool they are removed.</summary>
+    public static RoomPlan SetPool(RoomPlan plan, Pool? pool) => Reattach(plan with
+    {
+        Pool = pool,
+        Devices = pool is null ? [.. plan.Devices.Where(d => d.Mount is not { OnPool: true })] : plan.Devices
+    });
+
+    /// <summary>Moves a device; one that is built into a wall stays in this wall.</summary>
+    public static RoomPlan MoveDevice(RoomPlan plan, int id, Vec3 position)
+    {
+        Device device = plan.FindDevice(id)!;
+        return Update(plan, device with { Position = position, Mount = device.Mount?.At(plan, device, position) });
     }
 
     /// <summary>Replaces a device. Pipe runs follow its ports; runs on removed ports are removed.</summary>
@@ -39,6 +56,24 @@ public static class PlanEditor
         for (int number = 2; plan.Devices.Any(d => d.Name == device.Name); number++)
         {
             device = device with { Name = $"{name} {number}" };
+        }
+
+        if (device.Mount is { } mount)
+        {
+            // Beside the devices that are already in this wall.
+            bool floor = mount.Side == MountSide.Floor;
+            Box3 wall = mount.OnPool && plan.Pool is { } pool ? pool.Bounds : plan.Room.Bounds;
+            int axis = floor || mount.Side is MountSide.Front or MountSide.Back ? 0 : 1;
+            for (double along = mount.Along; along <= wall.Max[axis] - wall.Min[axis]; along += Step)
+            {
+                Device placed = Mount.Apply(plan, device with { Mount = mount with { Along = along } });
+                if (!plan.Devices.Any(d => d.Bounds.Intersects(Box3.Around(placed.Bounds.Min, placed.Bounds.Max, Gap / 2))))
+                {
+                    return Add(plan, placed);
+                }
+            }
+
+            return Add(plan, device);
         }
 
         var gap = new Vec3(Gap, Gap, 0);
@@ -99,9 +134,9 @@ public static class PlanEditor
     public static bool IsConnected(RoomPlan plan, int device, int port) =>
         plan.Routes.Any(r => r.Start is PortEnd a && a.Device == device && a.Port == port || r.End is PortEnd b && b.Device == device && b.Port == port);
 
-    /// <summary>Connects two targets with a new pipe run along a proposed course.</summary>
+    /// <summary>Connects two targets with a new run of pipe, or of hose, along a proposed course.</summary>
     /// <exception cref="PlanException">The targets cannot be connected.</exception>
-    public static RoomPlan Connect(RoomPlan plan, PlanTarget start, PlanTarget end)
+    public static RoomPlan Connect(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose = null)
     {
         if (start == end)
         {
@@ -124,7 +159,7 @@ public static class PlanEditor
             {
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
-                (IReadOnlyList<Vec3> points, double cost) = RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction);
+                (IReadOnlyList<Vec3> points, double cost) = RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose);
                 if (double.IsFinite(cost) && (best is null || cost < best.Value.Cost))
                 {
                     best = (a, b, points, cost);
@@ -133,7 +168,7 @@ public static class PlanEditor
         }
 
         return best is { } found
-            ? plan with { Routes = [.. plan.Routes, new PipeRoute(id, L.F($"Pipe run {id}"), found.Start, found.End, found.Points, [])] }
+            ? plan with { Routes = [.. plan.Routes, new PipeRoute(id, L.F($"Pipe run {id}"), found.Start, found.End, found.Points, [], Hose: hose)] }
             : throw new PlanException(L.T("No course was found between these connections."));
     }
 
@@ -144,7 +179,7 @@ public static class PlanEditor
     {
         PipeRoute old = plan.FindRoute(route)!;
         return plan.Locate(old.Start) is { } start && plan.Locate(old.End) is { } end
-            ? Reshape(plan, old, RouteFinder.Find(plan, route, start.Point, start.Direction, end.Point, end.Direction).Points)
+            ? Reshape(plan, old, RouteFinder.Find(plan, route, start.Point, start.Direction, end.Point, end.Direction, old.Hose).Points)
             : plan;
     }
 
@@ -227,6 +262,55 @@ public static class PlanEditor
         return Reshape(plan, old, [.. old.Points.Take(section + 1), first, first + aside, second + aside, second, .. old.Points.Skip(section + 1)]);
     }
 
+    /// <summary>Sets the distance of the 45° elbows from a corner; 0 gives a 90° elbow.</summary>
+    public static RoomPlan SetBevel(RoomPlan plan, int route, int corner, double setback)
+    {
+        PipeRoute old = plan.FindRoute(route)!;
+        return Replace(plan, old with { Bevels = Others(old, [corner], setback > 0 ? [new Bevel(corner, setback)] : []) });
+    }
+
+    /// <summary>True for a section between two parallel ones that one diagonal can replace.</summary>
+    public static bool IsOffset(PipeRoute route, int section) =>
+        route.Hose is null && section > 0 && section < route.SectionCount - 1
+        && route.Direction(section - 1) == route.Direction(section + 1);
+
+    /// <summary>Replaces a section between two parallel ones by a diagonal with two 45° elbows.</summary>
+    public static RoomPlan OffsetDiagonally(RoomPlan plan, int route, int section)
+    {
+        PipeRoute old = plan.FindRoute(route)!;
+        double half = old.Length(section) / 2;
+        return Replace(plan, old with { Bevels = Others(old, [section, section + 1], [new Bevel(section, half), new Bevel(section + 1, half)]) });
+    }
+
+    /// <summary>Makes a pipe run of hose, or of pipe again. A hose gets a new course when it cannot bend around the old one.</summary>
+    public static RoomPlan SetHose(RoomPlan plan, int route, HoseRun? hose)
+    {
+        PipeRoute old = plan.FindRoute(route)!;
+        plan = Replace(plan, old with { Hose = hose });
+        return IsTight(plan.FindRoute(route)!) ? ProposeAgain(plan, route) : plan;
+    }
+
+    /// <summary>True for a hose that has corners and too little room for its bends.</summary>
+    private static bool IsTight(PipeRoute route)
+    {
+        if (route.Hose is not { } hose || route.SectionCount == 1)
+        {
+            return false;
+        }
+
+        int last = route.SectionCount - 1;
+        return PipeCourse.Curve(
+            route, hose.BendRadius,
+            0, route.Points[0] + (route.Direction(0) * RouteFinder.HoseEnd(hose.ClampStart)),
+            last, route.Points[^1] - (route.Direction(last) * RouteFinder.HoseEnd(hose.ClampEnd))).Missing > 0;
+    }
+
+    private static Bevel[]? Others(PipeRoute route, int[] without, Bevel[] added)
+    {
+        Bevel[] bevels = [.. (route.Bevels ?? []).Where(b => !without.Contains(b.Corner)), .. added];
+        return bevels.Length == 0 ? null : bevels;
+    }
+
     public static RoomPlan AddPart(RoomPlan plan, int route, InlinePart part)
     {
         PipeRoute old = plan.FindRoute(route)!;
@@ -264,6 +348,38 @@ public static class PlanEditor
         return best;
     }
 
+    /// <summary>The nearest place for a tee or a part; in a hose one where it is straight, if there is any.</summary>
+    private static (int Section, double Coordinate) NearestStraight(IReadOnlyList<Vec3> points, HoseRun? hose, Vec3 point)
+    {
+        if (hose is null)
+        {
+            return Nearest(points, point);
+        }
+
+        // Half the length of a tee or valve on both sides of its centre.
+        const double Half = 80;
+        (int Section, double Coordinate, double Distance)? best = null;
+        for (int i = 0; i + 1 < points.Count; i++)
+        {
+            Vec3 direction = (points[i + 1] - points[i]).Normalized();
+            Vec3 from = points[i] + (direction * (Half + (i == 0 ? RouteFinder.HoseEnd(hose.ClampStart) : hose.BendRadius)));
+            Vec3 to = points[i + 1] - (direction * (Half + (i + 2 == points.Count ? RouteFinder.HoseEnd(hose.ClampEnd) : hose.BendRadius)));
+            if ((to - from).Dot(direction) < 0)
+            {
+                continue;
+            }
+
+            (_, double coordinate) = Nearest([from, to], point);
+            double distance = (from.With(direction.MainAxis(), coordinate) - point).Length;
+            if (best is null || distance < best.Value.Distance)
+            {
+                best = (i, coordinate, distance);
+            }
+        }
+
+        return best is { } found ? (found.Section, found.Coordinate) : Nearest(points, point);
+    }
+
     private static IEnumerable<RouteEnd> Ends(RoomPlan plan, PlanTarget target)
     {
         if (target is PortTarget port)
@@ -289,7 +405,7 @@ public static class PlanEditor
         bool sameSections = points.Count == old.Points.Count
             && Enumerable.Range(0, old.SectionCount).All(s => (points[s + 1] - points[s]).MainAxis() == old.Axis(s));
         (int Section, double Coordinate) Move(int section, double coordinate) =>
-            sameSections ? (section, coordinate) : Nearest(points, old.PointAt(section, coordinate));
+            sameSections ? (section, coordinate) : NearestStraight(points, old.Hose, old.PointAt(section, coordinate));
 
         InlinePart MovePart(InlinePart part)
         {
@@ -308,7 +424,10 @@ public static class PlanEditor
             return branch with { Section = section, Coordinate = coordinate };
         }
 
-        PipeRoute route = old with { Points = points, Parts = [.. old.Parts.Select(MovePart)] };
+        // 45° elbows stay at corners that still exist.
+        Bevel[] bevels = sameSections ? [.. old.Bevels ?? []]
+            : [.. (old.Bevels ?? []).Select(b => b with { Corner = points.ToList().FindIndex(p => (p - old.Points[b.Corner]).Length < 0.01) }).Where(b => b.Corner > 0 && b.Corner < points.Count - 1)];
+        PipeRoute route = old with { Points = points, Parts = [.. old.Parts.Select(MovePart)], Bevels = bevels.Length == 0 ? null : bevels };
         return plan with
         {
             Routes = [.. plan.Routes.Select(r => r.Id == old.Id ? route : r with { Start = MoveEnd(r.Start), End = MoveEnd(r.End) })]
@@ -321,6 +440,7 @@ public static class PlanEditor
     /// </summary>
     private static RoomPlan Reattach(RoomPlan plan)
     {
+        plan = plan with { Devices = [.. plan.Devices.Select(d => Mount.Apply(plan, d))] };
         foreach (int id in plan.Routes.Select(r => r.Id).Order().ToList())
         {
             PipeRoute route = plan.FindRoute(id)!;
@@ -333,6 +453,9 @@ public static class PlanEditor
             Vec3[] points = Follow(route, start.Point, end.Point);
             bool valid = RouteFinder.Leaves(points, start.Direction, end.Direction)
                 && !IsAlong(plan, route.Start) && !IsAlong(plan, route.End);
+
+            // A hose whose end was moved gets a new course when it can no longer bend; a section that the user moved stays.
+            valid = valid && (IsTight(route) || !IsTight(route with { Points = points }));
             if (valid)
             {
                 plan = WithCourse(plan, route, points);
@@ -347,7 +470,7 @@ public static class PlanEditor
                 {
                     (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                     (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
-                    (IReadOnlyList<Vec3> found, double cost) = RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction);
+                    (IReadOnlyList<Vec3> found, double cost) = RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, route.Hose);
                     if (cost < best.Cost)
                     {
                         best = (a, b, found, cost);

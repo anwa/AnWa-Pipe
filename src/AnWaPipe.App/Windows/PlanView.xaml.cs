@@ -81,6 +81,12 @@ public partial class PlanView : UserControl
         PlanTitle.ToolTip = session.History.File;
         UndoButton.IsEnabled = session.History.CanUndo;
         RedoButton.IsEnabled = session.History.CanRedo;
+        RoomOnly.Visibility = plan.Pool is null ? Visibility.Collapsed : Visibility.Visible;
+        if (plan.Pool is null)
+        {
+            RoomOnly.IsChecked = false;
+        }
+
 
         _updating = true;
         Fill(Devices, [.. plan.Devices.Select(d => new Row(d.Name, new PlanSelection(Device: d.Id)))], s => s.Device == session.Selection.Device && s.Device is not null);
@@ -137,7 +143,15 @@ public partial class PlanView : UserControl
     private void OnAddDevice(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = AddDevice };
-        foreach (Device device in PlanTemplates.Devices())
+        IReadOnlyList<Device> devices = PlanTemplates.Devices();
+        if (_session!.Plan.Pool is not null)
+        {
+            // The passage of the room alone has one side only; beside a pool there is one with two.
+            string passage = PlanTemplates.PoolDevices()[^1].Name;
+            devices = [.. PlanTemplates.PoolDevices(), .. devices.Where(d => d.Name != passage)];
+        }
+
+        foreach (Device device in devices)
         {
             var item = new MenuItem { Header = device.Name };
             item.Click += (_, _) =>
@@ -150,6 +164,8 @@ public partial class PlanView : UserControl
 
         menu.IsOpen = true;
     }
+
+    private void OnRoomOnly(object sender, RoutedEventArgs e) => Drawing.RoomOnly = RoomOnly.IsChecked == true;
 
     private void OnViewSelected(object sender, SelectionChangedEventArgs e)
     {
@@ -206,10 +222,25 @@ public partial class PlanView : UserControl
 
     private void OnExample(object sender, RoutedEventArgs e)
     {
-        if (ConfirmDiscard())
+        var menu = new ContextMenu { PlacementTarget = (Button)sender };
+        foreach ((string name, Func<RoomPlan> create) in new (string, Func<RoomPlan>)[]
         {
-            _session!.Open(PlanTemplates.Example(), null);
+            (L.T("Example room"), PlanTemplates.Example),
+            (L.T("Example with pool"), PlanTemplates.ExampleWithPool)
+        })
+        {
+            var item = new MenuItem { Header = name };
+            item.Click += (_, _) =>
+            {
+                if (ConfirmDiscard())
+                {
+                    _session!.Open(create(), null);
+                }
+            };
+            menu.Items.Add(item);
         }
+
+        menu.IsOpen = true;
     }
 
     private void OnOpen(object sender, RoutedEventArgs e)

@@ -11,15 +11,14 @@ public static class Outline
     public static IEnumerable<PaperPoint> Points(IEnumerable<Solid> solids, Placement placement, ViewDirection view) =>
         solids.Where(s => !s.Cut).SelectMany(s => Points(s, placement, view));
 
-    public static IEnumerable<PaperPoint> Points(PlacedPipe pipe, ViewDirection view)
-    {
-        double diameter = pipe.Pipe["pipeDiameter"];
-        return Points([new Round(false, Vec3.Zero, Vec3.UnitX, pipe.Length.Cut, diameter, diameter)], pipe.Placement, view);
-    }
+    public static IEnumerable<PaperPoint> Points(PlacedPipe pipe, ViewDirection view) => Points(pipe.Solids, pipe.Placement, view);
 
-    /// <summary>The pipe as a line of its width, at full size.</summary>
-    public static PaperStroke Stroke(PlacedPipe pipe, ViewDirection view) =>
-        new(view.Project(pipe.Placement.Origin), view.Project(pipe.Placement.Point(Vec3.UnitX * pipe.Length.Cut)), pipe.Pipe["pipeDiameter"] / 2);
+    /// <summary>The pipe as lines of its width, at full size: one for a pipe, several for a bent hose.</summary>
+    public static IEnumerable<PaperStroke> Strokes(PlacedPipe pipe, ViewDirection view)
+    {
+        PaperPoint[] line = [.. pipe.Line.Select(view.Project)];
+        return line.Zip(line.Skip(1), (from, to) => new PaperStroke(from, to, pipe.Diameter / 2));
+    }
 
     /// <summary>The bodies of a fitting as lines of their width, at full size.</summary>
     public static IEnumerable<PaperStroke> Strokes(PlacedFitting fitting, ViewDirection view)
@@ -31,6 +30,7 @@ public static class Outline
                 Round round => (round.Start + (round.Axis * (round.Length / 2)), round.Axis * (round.Length / 2), Math.Max(round.Diameter, round.EndDiameter) / 2),
                 Ball ball => (ball.Centre, Vec3.Zero, ball.Diameter / 2),
                 Block block => Longest(block),
+                Bend bend => (bend.Start, Vec3.Zero, bend.Diameter / 2),
                 _ => throw new ArgumentException($"Unknown body {solid.GetType().Name}.", nameof(fitting))
             };
 
@@ -71,6 +71,14 @@ public static class Outline
                     }
                 }
 
+            case Bend bend:
+                const int Steps = 9;
+                var arc = new CurvePiece(bend.Start, bend.Direction, bend.Angle * (bend.Start - bend.Centre).Length, bend.Centre);
+                return Enumerable.Range(0, Steps + 1).SelectMany(i =>
+                {
+                    PaperRect box = PaperRect.Around(view.Project(placement.Point(arc.At(arc.Length * i / Steps).Point)), bend.Diameter, bend.Diameter);
+                    return new[] { box.Min, box.Max };
+                });
             case Ball ball:
                 PaperRect box = PaperRect.Around(view.Project(placement.Point(ball.Centre)), ball.Diameter, ball.Diameter);
                 return [box.Min, box.Max];

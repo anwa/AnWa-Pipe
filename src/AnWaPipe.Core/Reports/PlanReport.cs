@@ -80,6 +80,11 @@ public static class PlanReport
                 PlannedPipe pipe = model.Pipes[piece.Pipe];
                 PipeRoute route = plan.FindRoute(pipe.Route)!;
                 List<string> notes = [];
+                if (pipe.Pipe.IsHose)
+                {
+                    notes.Add(L.T("flexible hose"));
+                }
+
                 if (piece.IsCutToFit)
                 {
                     notes.Add(L.F($"measure on site, {Math.Floor(piece.Length - piece.Range)} to {Math.Ceiling(piece.Length + piece.Range)} mm"));

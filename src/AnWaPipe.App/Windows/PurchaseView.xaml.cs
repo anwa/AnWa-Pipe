@@ -109,7 +109,7 @@ public partial class PurchaseView : UserControl
         _report = PlanReport.Create(session.Plan, session.Model, purchase);
         PlanName.Text = session.Plan.Name;
         TotalText.Text = PartDetails.Price(purchase.Total);
-        PipeText.Text = L.F($"{purchase.Cutting.Pipes.Count} stock pipes for {purchase.Pieces.Count} pieces");
+        PipeText.Text = L.F($"{purchase.Cutting.Pipes.Count} pipes and rolls for {purchase.Pieces.Count} pieces");
         NoteText.Text = string.Join(Environment.NewLine, _report.Notes);
         NoteBanner.Visibility = _report.Notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 

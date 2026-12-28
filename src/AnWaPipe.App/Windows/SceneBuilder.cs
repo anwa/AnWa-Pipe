@@ -28,6 +28,7 @@ internal static class SceneBuilder
     private static readonly PhongMaterial s_floor = Material(Color.FromRgb(0xC9, 0xCE, 0xD6));
     private static readonly PhongMaterial s_device = Material(Color.FromRgb(0x7F, 0x9C, 0xBF));
     private static readonly PhongMaterial s_free = Material(Color.FromArgb(0x38, 0xD9, 0x82, 0x2B));
+    private static readonly PhongMaterial s_water = Material(Color.FromArgb(0x40, 0x3A, 0x8F, 0xB7));
     private static readonly PhongMaterial s_port = Material(Color.FromRgb(0x2E, 0x9E, 0x5B));
     private static readonly PhongMaterial s_selected = Material(Color.FromRgb(0xF0, 0x9A, 0x1A));
     private static readonly PhongMaterial s_selectedRoute = Material(Color.FromRgb(0xA8, 0x7A, 0x3A));
@@ -52,6 +53,7 @@ internal static class SceneBuilder
         RoomPlan plan = session.Plan;
         PlanSelection selection = session.Selection;
         Vec3 size = plan.Room.Bounds.Max;
+        Box3 site = plan.Site;
         List<Element3D> elements = [Floor(size), RoomLines(plan.Room)];
         foreach (Device device in plan.Devices)
         {
@@ -78,7 +80,14 @@ internal static class SceneBuilder
             elements.Add(Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), tag));
         }
 
-        return new SceneContent(elements, ToPoint(size * 0.5), size.Length / 2);
+        if (plan.Pool is { } pool)
+        {
+            // Last, so that everything behind the water is drawn already.
+            elements.Add(PoolLines(pool));
+            elements.Add(Water(pool));
+        }
+
+        return new SceneContent(elements, ToPoint((site.Min + site.Max) * 0.5), (site.Max - site.Min).Length / 2);
 
         MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanSelection tag)
         {
@@ -99,6 +108,52 @@ internal static class SceneBuilder
         var builder = new MeshBuilder();
         builder.AddBox(new Vector3((float)size.X / 2, (float)size.Y / 2, -10), (float)size.X, (float)size.Y, 20);
         return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_floor };
+    }
+
+    private static MeshGeometryModel3D Water(Pool pool)
+    {
+        const float Below = 100;
+        Vector3 min = ToVector(pool.Bounds.Min);
+        Vector3 size = ToVector(pool.Bounds.Max) - min;
+        var builder = new MeshBuilder();
+        if (pool.Shape == PoolShape.Round)
+        {
+            var centre = new Vector3(min.X + (size.X / 2), min.Y + (size.Y / 2), min.Z);
+            builder.AddCylinder(centre, centre + new Vector3(0, 0, Math.Max(1, size.Z - Below)), Math.Min(size.X, size.Y), 64);
+        }
+        else
+        {
+            size.Z = Math.Max(1, size.Z - Below);
+            builder.AddBox(min + (size / 2), size.X, size.Y, size.Z);
+        }
+
+        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_water, IsTransparent = true, IsHitTestVisible = false };
+    }
+
+    private static LineGeometryModel3D PoolLines(Pool pool)
+    {
+        var builder = new LineBuilder();
+        Vec3 centre = (pool.Bounds.Min + pool.Bounds.Max) * 0.5;
+        if (pool.Shape == PoolShape.Round)
+        {
+            const int Steps = 48;
+            double radius = Math.Min(pool.Length, pool.Width) / 2;
+            foreach (double height in new[] { pool.Bounds.Min.Z, pool.Bounds.Max.Z })
+            {
+                Vector3[] points = [.. Enumerable.Range(0, Steps + 1).Select(i => ToVector(
+                    new Vec3(centre.X + (radius * Math.Cos(2 * Math.PI * i / Steps)), centre.Y + (radius * Math.Sin(2 * Math.PI * i / Steps)), height)))];
+                for (int i = 0; i < Steps; i++)
+                {
+                    builder.AddLine(points[i], points[i + 1]);
+                }
+            }
+        }
+        else
+        {
+            builder.AddBox(ToVector(centre), pool.Length, pool.Width, pool.Depth);
+        }
+
+        return new LineGeometryModel3D { Geometry = builder.ToLineGeometry3D(), Color = Color.FromRgb(0x3A, 0x8F, 0xB7), Thickness = 1.6, IsHitTestVisible = false };
     }
 
     private static LineGeometryModel3D RoomLines(Room room)
@@ -184,9 +239,17 @@ internal static class SceneBuilder
 
     private static MeshGeometry3D PipeMesh(PlacedPipe pipe)
     {
-        double outside = pipe.Pipe["pipeDiameter"];
+        double outside = pipe.Diameter;
         var builder = new MeshBuilder();
-        builder.AddPipe(Vector3.Zero, new Vector3((float)pipe.Length.Cut, 0, 0), (float)(outside - (2 * pipe.Pipe["wallThickness"])), (float)outside, 48);
+        if (pipe.IsHose)
+        {
+            builder.AddTube([.. pipe.Line.Select(p => ToVector(pipe.Placement.Local(p)))], (float)outside, 32, false, true, true);
+        }
+        else
+        {
+            builder.AddPipe(Vector3.Zero, new Vector3((float)pipe.Length.Cut, 0, 0), (float)(outside - (2 * pipe.Pipe["wallThickness"])), (float)outside, 48);
+        }
+
         return builder.ToMeshGeometry3D();
     }
 

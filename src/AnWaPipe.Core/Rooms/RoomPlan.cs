@@ -30,10 +30,15 @@ public sealed record Opening(Wall Wall, double Offset, double Width, double Sill
     };
 }
 
-public sealed record Room(double Length, double Width, double Height, IReadOnlyList<Opening> Openings)
+/// <param name="WallThickness">Thickness of the walls and the floor, for the drawings and the passages.</param>
+public sealed record Room(double Length, double Width, double Height, IReadOnlyList<Opening> Openings, double WallThickness = 240)
 {
     [JsonIgnore]
     public Box3 Bounds => new(Vec3.Zero, new Vec3(Length, Width, Height));
+
+    /// <summary>The room with its walls and floor.</summary>
+    [JsonIgnore]
+    public Box3 Outside => new(new Vec3(-WallThickness, -WallThickness, -WallThickness), new Vec3(Length + WallThickness, Width + WallThickness, Height));
 }
 
 public enum DeviceShape
@@ -77,6 +82,7 @@ public sealed record DeviceHead(double Diameter, double Height);
 /// </summary>
 /// <param name="Turns">Quarter turns around the vertical axis, counter-clockwise seen from above.</param>
 /// <param name="IsPlaceholder">True while the dimensions do not come from a data sheet or a measurement.</param>
+/// <param name="Mount">The wall that the device is built into; it decides the position and the turns.</param>
 public sealed record Device(
     int Id,
     string Name,
@@ -86,7 +92,8 @@ public sealed record Device(
     int Turns,
     IReadOnlyList<Port> Ports,
     bool IsPlaceholder = true,
-    DeviceHead? Head = null)
+    DeviceHead? Head = null,
+    Mount? Mount = null)
 {
     [JsonIgnore]
     public Placement Placement => new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
@@ -159,11 +166,35 @@ public sealed record BranchEnd(int Route, int Section, double Coordinate, Vec3 D
 /// <param name="Reversed">True when the part looks against the direction of the pipe run.</param>
 public sealed record InlinePart(string PartId, int Section, double Coordinate, int Turns = 0, bool Reversed = false);
 
+/// <summary>Two 45° elbows with a diagonal pipe between them, in place of a 90° elbow.</summary>
+/// <param name="Corner">Index of the corner in the points of the pipe run.</param>
+/// <param name="Setback">Distance of both elbows from the corner.</param>
+public sealed record Bevel(int Corner, double Setback);
+
+/// <summary>A pipe run made of flexible hose, which bends around the corners.</summary>
+/// <param name="ClampStart">True to clamp the hose at the start, false to glue it.</param>
+/// <param name="ClampEnd">The same for the end.</param>
+public sealed record HoseRun(double BendRadius = HoseRun.UsualRadius, bool ClampStart = false, bool ClampEnd = false)
+{
+    /// <summary>More than the 215 mm that the shop allows for the 50 mm hose.</summary>
+    public const double UsualRadius = 250;
+}
+
 /// <summary>
 /// A pipe run between two ends. Its points are the ends and the corners on the pipe axis; every section between two
 /// points is parallel to an axis of the room. The fittings follow from the points and are not stored.
 /// </summary>
-public sealed record PipeRoute(int Id, string Name, RouteEnd Start, RouteEnd End, IReadOnlyList<Vec3> Points, IReadOnlyList<InlinePart> Parts)
+/// <param name="Bevels">The corners with 45° elbows; all others get a 90° elbow.</param>
+/// <param name="Hose">Not null when the run is made of hose, which has no elbows.</param>
+public sealed record PipeRoute(
+    int Id,
+    string Name,
+    RouteEnd Start,
+    RouteEnd End,
+    IReadOnlyList<Vec3> Points,
+    IReadOnlyList<InlinePart> Parts,
+    IReadOnlyList<Bevel>? Bevels = null,
+    HoseRun? Hose = null)
 {
     [JsonIgnore]
     public int SectionCount => Points.Count - 1;
@@ -178,13 +209,45 @@ public sealed record PipeRoute(int Id, string Name, RouteEnd Start, RouteEnd End
 
     public double Length(int section) => (Points[section + 1] - Points[section]).Length;
 
+    /// <summary>The way that the run really takes, with diagonals and bends as short lines, and the section of each line.</summary>
+    public IEnumerable<(Vec3 From, Vec3 To, int Section)> Course() => PipeCourse.Lines(this);
+
+    /// <summary>Distance of the 45° elbows from a corner, or 0 for a 90° elbow.</summary>
+    public double Setback(int corner) => Bevels?.FirstOrDefault(b => b.Corner == corner)?.Setback ?? 0;
+
     /// <summary>The point of a section with a world coordinate along its axis.</summary>
     public Vec3 PointAt(int section, double coordinate) => Points[section].With(Axis(section), coordinate);
 }
 
 /// <summary>A technical room with devices and pipe runs. Plans are immutable; <see cref="PlanEditor"/> creates changed ones.</summary>
-public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes)
+public sealed record RoomPlan(string Name, Room Room, IReadOnlyList<Device> Devices, IReadOnlyList<PipeRoute> Routes, Pool? Pool = null)
 {
+    /// <summary>Everything that the plan shows: only the room, or the room with its walls, the pool and all between them.</summary>
+    [JsonIgnore]
+    public Box3 Site
+    {
+        get
+        {
+            if (Pool is null)
+            {
+                return Room.Bounds;
+            }
+
+            Box3 site = Room.Outside;
+            foreach (Box3 box in Devices.Select(d => d.Bounds).Concat(Routes.SelectMany(r => r.Points).Select(p => Box3.Around(p, p, 40))).Append(Pool.Bounds))
+            {
+                site = Box3.Around(
+                    new Vec3(Math.Min(site.Min.X, box.Min.X), Math.Min(site.Min.Y, box.Min.Y), Math.Min(site.Min.Z, box.Min.Z)),
+                    new Vec3(Math.Max(site.Max.X, box.Max.X), Math.Max(site.Max.Y, box.Max.Y), Math.Max(site.Max.Z, box.Max.Z)));
+            }
+
+            return site;
+        }
+    }
+
+    /// <summary>True for something outside the walls of the room.</summary>
+    public bool IsOutside(Box3 box) => Pool is not null && !Room.Outside.Intersects(box);
+
     public Device? FindDevice(int id) => Devices.FirstOrDefault(d => d.Id == id);
 
     public PipeRoute? FindRoute(int id) => Routes.FirstOrDefault(r => r.Id == id);

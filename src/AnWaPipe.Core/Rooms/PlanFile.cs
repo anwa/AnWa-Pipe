@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 1;
+    private const int FormatVersion = 2;
 
     private static readonly JsonSerializerOptions s_options = new()
     {
@@ -31,7 +31,7 @@ public static class PlanFile
     /// <exception cref="PlanException">The file is not a valid plan.</exception>
     public static RoomPlan Load(string path) => Read(File.ReadAllText(path));
 
-    public static string Write(RoomPlan plan) => JsonSerializer.Serialize(new Document(FormatVersion, plan), s_options);
+    public static string Write(RoomPlan plan) => JsonSerializer.Serialize(new Document(NeedsNewFormat(plan) ? FormatVersion : 1, plan), s_options);
 
     public static RoomPlan Read(string json)
     {
@@ -62,6 +62,9 @@ public static class PlanFile
             || plan.Devices.Any(d => d?.Name is null || d.Ports is null || !IsSize(d.Size.X) || !IsSize(d.Size.Y) || !IsSize(d.Size.Z)
                 || (d.Head is { } head && (!IsSize(head.Diameter) || !IsSize(head.Height) || head.Height >= d.Size.Z))
                 || d.Ports.Any(p => p?.Name is null || !IsAxis(p.Direction) || p.SocketDepth is < 0 or > 1000))
+            || !IsSize(plan.Room.WallThickness)
+            || (plan.Pool is { } pool && (!Enum.IsDefined(pool.Shape) || !IsSize(pool.Length) || !IsSize(pool.Width) || !IsSize(pool.Depth) || !Enumerable.Range(0, 3).All(axis => IsNumber(pool.Position[axis]))))
+            || plan.Devices.Any(d => d.Mount is { } mount && (!Enum.IsDefined(mount.Side) || !IsNumber(mount.Along) || !IsNumber(mount.Offset) || (mount.OnPool ? plan.Pool is null : mount.Side == MountSide.Floor)))
             || plan.Devices.DistinctBy(d => d.Id).Count() != plan.Devices.Count
             || plan.Routes.Any(r => r is null) || plan.Routes.DistinctBy(r => r.Id).Count() != plan.Routes.Count)
         {
@@ -69,6 +72,8 @@ public static class PlanFile
         }
 
         return plan.Routes.All(r => r.Name is not null && r.Points?.Count >= 2 && r.Parts is not null && r.Parts.All(p => p?.PartId is not null)
+            && (r.Bevels is null || r.Bevels.All(b => b is not null && b.Corner > 0 && b.Corner < r.SectionCount && IsSize(b.Setback)))
+            && (r.Hose is null || IsSize(r.Hose.BendRadius))
             && IsEnd(r, r.Start) && IsEnd(r, r.End));
 
         // A run only branches off from an older one, so there are no circles.
@@ -77,6 +82,12 @@ public static class PlanFile
             && (end is not BranchEnd branch || (branch.Route < route.Id && IsAxis(branch.Direction)
                 && plan.FindRoute(branch.Route)!.Axis(branch.Section) != branch.Direction.MainAxis()));
     }
+
+    /// <summary>Older versions of AnWa-Pipe would lose the pool, hoses and 45° elbows, so they refuse such a plan.</summary>
+    private static bool NeedsNewFormat(RoomPlan plan) =>
+        plan.Pool is not null || plan.Devices.Any(d => d.Mount is not null) || plan.Routes.Any(r => r.Hose is not null || r.Bevels is not null);
+
+    private static bool IsNumber(double value) => Math.Abs(value) <= 100_000;
 
     private static bool IsSize(double value) => value is > 0 and <= 100_000;
 

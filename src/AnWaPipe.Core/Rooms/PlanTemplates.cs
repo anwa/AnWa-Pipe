@@ -24,6 +24,60 @@ public static class PlanTemplates
         new Device(0, L.T("Free space"), DeviceShape.FreeSpace, new Vec3(800, 800, 2000), Vec3.Zero, 0, [])
     ];
 
+    /// <summary>Parts that are built into the pool or lead through a wall of the room. They need a plan with a pool.</summary>
+    public static IReadOnlyList<Device> PoolDevices() => [Skimmer(), Inlet(), Drain(), WallPassage()];
+
+    /// <summary>A pool on the left of an empty room, with its rim a little above the floor of the room.</summary>
+    public static Pool PoolBeside(Room room) => new(PoolShape.Rectangle, new Vec3(-9000, (room.Width / 2) - 2000, 200), 7000, 4000, 1500);
+
+    /// <summary>
+    /// The example room with the pool beside it: hoses lead from the skimmer, two floor drains and two inlets to the
+    /// passages in the left wall.
+    /// </summary>
+    public static RoomPlan ExampleWithPool()
+    {
+        var room = new Room(3000, 2600, 2200, [new Opening(Wall.Front, 2000, 800, 0, 2000)]);
+        RoomPlan plan = Empty() with { Name = L.T("Example with pool"), Room = room, Pool = PoolBeside(room) };
+        int skimmer = Add(Skimmer() with { Mount = new Mount(true, MountSide.Right, 3000, 170) });
+        int near = Add(Drain() with { Name = L.T("Floor drain 1"), Mount = new Mount(true, MountSide.Floor, 4500, 2200), Turns = 3 });
+        int far = Add(Drain() with { Name = L.T("Floor drain 2"), Mount = new Mount(true, MountSide.Floor, 2500, 800), Turns = 3 });
+        int inlet = Add(Inlet() with { Name = L.T("Inlet 1"), Mount = new Mount(true, MountSide.Front, 2500, 400) });
+        int second = Add(Inlet() with { Name = L.T("Inlet 2"), Mount = new Mount(true, MountSide.Front, 5500, 400) });
+        int fromSkimmer = Add(WallPassage() with { Name = L.T("Passage skimmer"), Mount = new Mount(false, MountSide.Left, 2300, 400) });
+        int fromDrains = Add(WallPassage() with { Name = L.T("Passage floor drains"), Mount = new Mount(false, MountSide.Left, 1500, 400) });
+        int toInlets = Add(WallPassage() with { Name = L.T("Passage inlets"), Mount = new Mount(false, MountSide.Left, 300, 300) });
+        int pump = Add(BaduMagic() with { Position = new Vec3(1300, 2000, 0) });
+        int filter = Add(BaliFilter() with { Position = new Vec3(2300, 2100, 0) });
+
+        // Clamps are used where the thread of a built-in part takes them directly, glue everywhere else.
+        var hose = new HoseRun();
+        Connect(new PortTarget(skimmer, 0), new PortTarget(fromSkimmer, 1), hose with { ClampStart = true });
+        Connect(new PortTarget(near, 0), new PortTarget(fromDrains, 1), hose);
+        Connect(new PortTarget(far, 0), OnLongest(plan.Routes[^1]), hose);
+        Connect(new PortTarget(inlet, 0), new PortTarget(toInlets, 1), hose);
+        PipeRoute inlets = plan.Routes[^1];
+        Connect(new PortTarget(second, 0), new PipeTarget(inlets.Id, Longest(inlets), plan.FindDevice(second)!.Position.X), hose);
+
+        Connect(new PortTarget(fromSkimmer, 0), new PortTarget(pump, 0));
+        Connect(new PortTarget(fromDrains, 0), OnLongest(plan.Routes[^1]));
+        Connect(new PortTarget(pump, 1), new PortTarget(filter, 0));
+        Connect(new PortTarget(filter, 1), new PortTarget(toInlets, 0));
+        PipeRoute back = plan.Routes[^1];
+        return Enumerable.Range(1, back.SectionCount - 1).Aggregate(plan, (changed, corner) => PlanEditor.SetBevel(changed, back.Id, corner, 100));
+
+        void Connect(PlanTarget from, PlanTarget to, HoseRun? with = null) => plan = PlanEditor.Connect(plan, from, to, with);
+
+        static int Longest(PipeRoute route) => Enumerable.Range(0, route.SectionCount).MaxBy(route.Length);
+
+        static PipeTarget OnLongest(PipeRoute route) => new(route.Id, Longest(route), Middle(route, Longest(route)));
+
+        int Add(Device device)
+        {
+            plan = PlanEditor.Add(plan, device);
+            return plan.Devices[^1].Id;
+        }
+    }
+
     /// <summary>A room with one circuit: skimmer and floor drain, pump, filter, UV lamp, electrolysis cell, inlet.</summary>
     public static RoomPlan Example()
     {
@@ -57,9 +111,9 @@ public static class PlanTemplates
             plan = PlanEditor.Add(plan, device);
             return plan.Devices[^1].Id;
         }
-
-        static double Middle(PipeRoute route, int section) => ((route.Points[section] + route.Points[section + 1]) * 0.5)[route.Axis(section)];
     }
+
+    private static double Middle(PipeRoute route, int section) => ((route.Points[section] + route.Points[section + 1]) * 0.5)[route.Axis(section)];
 
     /// <summary>
     /// Speck BADU Magic II 6, data sheet D91.40.018-P and drawing D91.40.013. The ports are the unions with a 50 mm
@@ -123,6 +177,33 @@ public static class PlanTemplates
             new Port(L.T("Inlet"), new Vec3(-150, 0, 55), -Vec3.UnitX, PortType.Socket),
             new Port(L.T("Outlet"), new Vec3(150, 0, 55), Vec3.UnitX, PortType.Socket)
         ]);
+
+    /// <summary>A skimmer with its connection at the bottom. Its Y axis points out of the pool.</summary>
+    private static Device Skimmer() => new(
+        0, L.T("Skimmer"), DeviceShape.Box, new Vec3(250, 400, 340), Vec3.Zero, 0,
+        [new Port(L.T("Suction"), new Vec3(0, 60, 0), -Vec3.UnitZ, PortType.Thread112)],
+        Mount: new Mount(true, MountSide.Right, 500, 170));
+
+    /// <summary>An inlet nozzle with the passage through the pool wall.</summary>
+    private static Device Inlet() => new(
+        0, L.T("Inlet"), DeviceShape.Box, new Vec3(100, 250, 100), Vec3.Zero, 0,
+        [new Port(L.T("Inlet"), new Vec3(0, 125, 50), Vec3.UnitY, PortType.Socket)],
+        Mount: new Mount(true, MountSide.Front, 500, 400));
+
+    /// <summary>A drain pot under the floor of the pool with its connection at the side.</summary>
+    private static Device Drain() => new(
+        0, L.T("Floor drain"), DeviceShape.Box, new Vec3(220, 220, 150), Vec3.Zero, 0,
+        [new Port(L.T("Suction"), new Vec3(0, 110, 75), Vec3.UnitY, PortType.Thread2)],
+        Mount: new Mount(true, MountSide.Floor, 500, 500));
+
+    /// <summary>A pipe through a wall of the room with a socket on both faces; its length follows the wall.</summary>
+    private static Device WallPassage() => new(
+        0, L.T("Wall passage"), DeviceShape.Box, new Vec3(100, 240, 100), Vec3.Zero, 0,
+        [
+            new Port(L.T("Inside"), new Vec3(0, -120, 50), -Vec3.UnitY, PortType.Socket),
+            new Port(L.T("Outside"), new Vec3(0, 120, 50), Vec3.UnitY, PortType.Socket)
+        ],
+        Mount: new Mount(false, MountSide.Left, 300, 500));
 
     /// <summary>The place where a pipe leaves the room, for example towards the skimmer.</summary>
     private static Device Passage() => new(

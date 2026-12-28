@@ -29,6 +29,7 @@ public sealed class PurchasePlan
 {
     private const string Cement = "AZ0HTC.KLE";
     private const string Cleaner = "AZ0HTC.REI";
+    private const string HoseCement = "AZ0HTC.GEL";
 
     /// <summary>Assumed use for one 50 mm joint in millilitres.</summary>
     private const double CementPerJoint = 12;
@@ -56,29 +57,50 @@ public sealed class PurchasePlan
     public static PurchasePlan Create(RoomPlan plan, PlanModel model, PartLibrary library, CuttingSettings settings, PurchaseOptions options)
     {
         IReadOnlyList<ToleranceChain> chains = ToleranceChain.Create(model, plan, settings);
-        Dictionary<int, double> ranges = chains.Where(c => c.FitPipe is not null).ToDictionary(c => c.FitPipe!.Value, c => c.FitRange);
-        Part pipe = library[PlanParts.Pipe];
-        double longest = pipe.Data.Articles.Max(a => a.UsableLengthMm ?? a.LengthMm ?? 0);
-        double[] lengths = [.. model.Pipes.Select(p => p.Pipe.Length.Cut)];
-        double[] reserved = [.. lengths.Select((length, i) => Math.Max(length, Math.Min(longest, length + ranges.GetValueOrDefault(i))))];
-
-        var cutting = CuttingPlan.Create(reserved, pipe.Data.Articles, settings.Kerf);
-        int[] stock = new int[lengths.Length];
-        for (int i = 0; i < cutting.Pipes.Count; i++)
+        Dictionary<int, double> ranges = chains.Where(c => c.FitPipe is not null).GroupBy(c => c.FitPipe!.Value).ToDictionary(g => g.Key, g => g.Max(c => c.FitRange));
+        for (int i = 0; i < model.Pipes.Count; i++)
         {
-            foreach (int piece in cutting.Pipes[i].Pieces)
+            if (model.Pipes[i].Pipe.IsHose)
             {
-                stock[piece] = i + 1;
+                ranges[i] = PlanModel.HoseReserve;
             }
         }
 
+        double[] lengths = [.. model.Pipes.Select(p => p.Pipe.Length.Cut)];
+        double[] reserved = new double[lengths.Length];
+        int[] stock = new int[lengths.Length];
+        var cutting = new CuttingPlan([], 0, true);
+        foreach (string id in new[] { PlanParts.Pipe, PlanParts.Hose })
+        {
+            // The numbers of the hose rolls follow those of the pipes.
+            Part part = library[id];
+            int[] own = [.. Enumerable.Range(0, lengths.Length).Where(i => model.Pipes[i].Pipe.Pipe == part)];
+            double longest = part.Data.Articles.Max(a => a.UsableLengthMm ?? a.LengthMm ?? 0);
+            foreach (int i in own)
+            {
+                reserved[i] = Math.Max(lengths[i], Math.Min(longest, lengths[i] + ranges.GetValueOrDefault(i)));
+            }
+
+            var single = CuttingPlan.Create([.. own.Select(i => reserved[i])], part.Data.Articles, settings.Kerf);
+            StockPipe[] pipes = [.. single.Pipes.Select(p => p with { Pieces = [.. p.Pieces.Select(piece => own[piece])] })];
+            for (int i = 0; i < pipes.Length; i++)
+            {
+                foreach (int piece in pipes[i].Pieces)
+                {
+                    stock[piece] = cutting.Pipes.Count + i + 1;
+                }
+            }
+
+            cutting = new CuttingPlan([.. cutting.Pipes, .. pipes], cutting.Cost + single.Cost, cutting.IsProven && single.IsProven);
+        }
+
         CutPiece[] pieces = [.. lengths.Select((length, i) => new CutPiece(i + 1, i, length, ranges.GetValueOrDefault(i), reserved[i], stock[i]))];
-        return new PurchasePlan(chains, pieces, cutting, Buy(model, library, cutting, pipe, options));
+        return new PurchasePlan(chains, pieces, cutting, Buy(model, library, cutting, options));
     }
 
-    private static List<PurchaseRow> Buy(PlanModel model, PartLibrary library, CuttingPlan cutting, Part pipe, PurchaseOptions options)
+    private static List<PurchaseRow> Buy(PlanModel model, PartLibrary library, CuttingPlan cutting, PurchaseOptions options)
     {
-        List<PurchaseRow> rows = [.. cutting.Pipes.GroupBy(p => p.Article).Select(group => new PurchaseRow(pipe, group.Key, group.Count()))];
+        List<PurchaseRow> rows = [.. cutting.Pipes.GroupBy(p => p.Article).Select(group => new PurchaseRow(library.Parts.First(p => p.Data.Articles.Contains(group.Key)), group.Key, group.Count()))];
         foreach (IGrouping<Part, Part> group in model.Fittings.Select(f => f.Fitting.Fitting).GroupBy(p => p).OrderBy(g => g.Key.Data.Category).ThenBy(g => g.Key.Id, StringComparer.Ordinal))
         {
             Article article = group.Key.Data.Articles[0];
@@ -86,15 +108,26 @@ public sealed class PurchasePlan
             rows.Add(new PurchaseRow(group.Key, article, Math.Max(article.MinimumOrder, group.Count() + spare)));
         }
 
-        // Every pipe is glued at both ends.
-        int joints = model.Pipes.Count * 2;
-        if (options.Glue && joints > 0)
+        // Every pipe is glued at both ends, a hose only where it is not clamped.
+        int joints = model.Pipes.Count(p => !p.Pipe.IsHose) * 2;
+        int hoseJoints = model.Pipes.Where(p => p.Pipe.IsHose).SelectMany(p => new[] { p.Pipe.StartFitting, p.Pipe.EndFitting })
+            .Count(f => f < 0 || model.Fittings[f].Fitting.Fitting.Data.Kind is not (PartKind.ClampSpigot or PartKind.ClampThread));
+        if (options.Glue)
         {
-            rows.Add(Cheapest(library[Cement], joints * CementPerJoint));
-            rows.Add(Cheapest(library[Cleaner], joints * CleanerPerJoint));
+            Add(Cement, joints * CementPerJoint);
+            Add(HoseCement, hoseJoints * CementPerJoint);
+            Add(Cleaner, (joints + hoseJoints) * CleanerPerJoint);
         }
 
         return rows;
+
+        void Add(string id, double volume)
+        {
+            if (volume > 0)
+            {
+                rows.Add(Cheapest(library[id], volume));
+            }
+        }
     }
 
     private static PurchaseRow Cheapest(Part part, double volume) =>

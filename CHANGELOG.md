@@ -2,6 +2,19 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v0.5.1 (2026-12-28)
+
+Preview of the pool side (milestone M6):
+
+- New: A plan can have a rectangular or round pool beside the room. Skimmer, inlets and floor drains sit in its walls and its floor and move with it; wall passages connect both sides of a room wall. A second example shows a complete plant.
+- New: Pipe runs can be flexible hose with a bend radius. Corners become bends, small offsets an S-bend. The ends are glued or clamped, and the clamps and short pipes they need are added automatically.
+- New: A corner can have two 45° elbows instead of one 90° elbow, and a small offset can become one diagonal pipe.
+- New: Hose pieces are in the cutting list with a reserve of 100 mm and are distributed over the rolls of the shop. The shopping list contains clamps and the gel cement for glued hose.
+- New: With a pool, the drawings have four more sheets: the room with the pool and three dimensioned views of the pool side.
+- New: A hint appears if only one floor drain is connected, and if a pipe runs through a wall or the pool.
+- Changed: The thickness of the room walls can be set. It is 240 mm by default; the drawings used 60 mm before.
+- Plans with a pool, hose or 45° elbows cannot be opened with older versions.
+
 ## v0.5.0 (2026-12-28)
 
 First version with drawings of your own plans. It completes the drawings (milestone M5) that were introduced with v0.4.1:

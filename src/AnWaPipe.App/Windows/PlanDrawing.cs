@@ -33,6 +33,8 @@ public sealed class PlanDrawing : FrameworkElement
     private PlanSession? _session;
     private RoomPlan? _preview;
     private Drag? _drag;
+    private bool _roomOnly;
+
     private PlanDirection _direction;
 
     public PlanDrawing()
@@ -51,6 +53,19 @@ public sealed class PlanDrawing : FrameworkElement
         }
     }
 
+    /// <summary>True to show the room alone, larger than together with the pool.</summary>
+    public bool RoomOnly
+    {
+        get => _roomOnly;
+        set
+        {
+            _roomOnly = value;
+            InvalidateVisual();
+        }
+    }
+
+    private Box3 Shown => RoomOnly ? _session!.Plan.Room.Outside : _session!.Plan.Site;
+
     private int U => Direction == PlanDirection.Side ? 1 : 0;
 
     private int V => Direction == PlanDirection.Top ? 1 : 2;
@@ -59,7 +74,8 @@ public sealed class PlanDrawing : FrameworkElement
     {
         get
         {
-            Vec3 size = _session!.Plan.Room.Bounds.Max;
+            Box3 site = Shown;
+            Vec3 size = site.Max - site.Min;
             return Math.Max(0.001, Math.Min((ActualWidth - (2 * Margins)) / size[U], (ActualHeight - (2 * Margins)) / size[V]));
         }
     }
@@ -79,7 +95,7 @@ public sealed class PlanDrawing : FrameworkElement
         }
 
         RoomPlan plan = _preview ?? _session.Plan;
-        DrawRoom(drawing, plan.Room);
+        DrawRoom(drawing, plan);
         foreach (Device device in ByDepth(plan.Devices))
         {
             DrawDevice(drawing, device);
@@ -184,7 +200,12 @@ public sealed class PlanDrawing : FrameworkElement
             Device device = plan.FindDevice(id)!;
             Vec3 position = device.Position.With(U, Rounded(device.Position[U] + du)).With(V, Rounded(device.Position[V] + dv));
 
-            // Devices stay in the room and stop at its walls.
+            if (device.Mount is not null || plan.Pool is not null)
+            {
+                return position == device.Position ? plan : PlanEditor.MoveDevice(plan, id, position);
+            }
+
+            // Without a pool, devices stay in the room and stop at its walls.
             Vec3 toMin = device.Bounds.Min - device.Position;
             Vec3 toMax = device.Bounds.Max - device.Position;
             foreach (int axis in new[] { U, V })
@@ -285,19 +306,27 @@ public sealed class PlanDrawing : FrameworkElement
         _ => devices.OrderBy(d => d.Bounds.Max.X)
     };
 
-    private void DrawRoom(DrawingContext drawing, Room room)
+    private void DrawRoom(DrawingContext drawing, RoomPlan plan)
     {
+        Room room = plan.Room;
+        Box3 site = Shown;
         Brush text = Resource("AnWaSoft.Brush.TextMuted");
         var grid = new Pen(Resource("AnWaSoft.Brush.RowAlternate"), 1);
         Vec3 size = room.Bounds.Max;
-        for (double u = 500; u < size[U]; u += 500)
+        for (double u = Math.Ceiling(site.Min[U] / 500) * 500; u < site.Max[U]; u += 500)
         {
-            drawing.DrawLine(grid, ToScreen(u, 0), ToScreen(u, size[V]));
+            drawing.DrawLine(grid, ToScreen(u, site.Min[V]), ToScreen(u, site.Max[V]));
         }
 
-        for (double v = 500; v < size[V]; v += 500)
+        for (double v = Math.Ceiling(site.Min[V] / 500) * 500; v < site.Max[V]; v += 500)
         {
-            drawing.DrawLine(grid, ToScreen(0, v), ToScreen(size[U], v));
+            drawing.DrawLine(grid, ToScreen(site.Min[U], v), ToScreen(site.Max[U], v));
+        }
+
+        if (plan.Pool is { } pool)
+        {
+            DrawPool(drawing, pool);
+            drawing.DrawRectangle(null, new Pen(text, 1), Area(room.Outside with { Min = room.Outside.Min.With(2, 0) }));
         }
 
         drawing.DrawRectangle(null, new Pen(text, 3), new Rect(ToScreen(0, 0), ToScreen(size[U], size[V])));
@@ -326,6 +355,25 @@ public sealed class PlanDrawing : FrameworkElement
         drawing.PushTransform(new RotateTransform(-90, side.X, side.Y));
         drawing.DrawText(height, new Point(side.X - (height.Width / 2), side.Y));
         drawing.Pop();
+    }
+
+    private void DrawPool(DrawingContext drawing, Pool pool)
+    {
+        var fill = new SolidColorBrush(Color.FromArgb(0x38, 0x3A, 0x8F, 0xB7));
+        var pen = new Pen(new SolidColorBrush(Color.FromRgb(0x3A, 0x8F, 0xB7)), 2);
+        Rect area = Area(pool.Bounds);
+        if (pool.Shape == PoolShape.Round && Direction == PlanDirection.Top)
+        {
+            double radius = Math.Min(area.Width, area.Height) / 2;
+            drawing.DrawEllipse(fill, pen, area.Location + ((area.BottomRight - area.TopLeft) / 2), radius, radius);
+        }
+        else
+        {
+            drawing.DrawRectangle(fill, pen, area);
+        }
+
+        FormattedText name = Text(L.T("Pool"), pen.Brush);
+        drawing.DrawText(name, area.Location + new Vector(8, 6));
     }
 
     private void DrawDevice(DrawingContext drawing, Device device)
@@ -394,17 +442,17 @@ public sealed class PlanDrawing : FrameworkElement
     {
         PlanSelection selection = _session!.Selection;
         double thickness = Math.Max(4, 50 * Scale);
-        for (int section = 0; section < route.SectionCount; section++)
+        foreach ((Vec3 from, Vec3 to, int section) in route.Course())
         {
-            Point a = ToScreen(route.Points[section]);
-            Point b = ToScreen(route.Points[section + 1]);
+            Point a = ToScreen(from);
+            Point b = ToScreen(to);
             bool wrong = _preview is null && _session.Model.Problems.Any(p => p.IsError && p.Route == route.Id && (p.Section is null || p.Section == section));
             bool selected = selection.Route == route.Id && selection.Section == section;
             Brush brush = wrong ? Resource("AnWaSoft.Brush.Status.Error")
                 : selected ? Resource("AnWaSoft.Brush.Accent")
                 : selection.Route == route.Id ? new SolidColorBrush(Color.FromRgb(0xA8, 0x7A, 0x3A))
                 : Resource("AnWaSoft.Brush.TextMuted");
-            if ((b - a).Length < 1)
+            if ((b - a).Length < 1 && (to - from).MainAxis() is int axis && axis != U && axis != V)
             {
                 drawing.DrawEllipse(brush, new Pen(Brushes.White, 1), a, thickness * 0.75, thickness * 0.75);
             }
@@ -442,9 +490,10 @@ public sealed class PlanDrawing : FrameworkElement
 
     private Point ToScreen(double u, double v)
     {
-        Vec3 size = _session!.Plan.Room.Bounds.Max;
+        Box3 site = Shown;
+        Vec3 size = site.Max - site.Min;
         double scale = Scale;
-        return new Point(((ActualWidth - (size[U] * scale)) / 2) + (u * scale), ((ActualHeight + (size[V] * scale)) / 2) - (v * scale));
+        return new Point(((ActualWidth - (size[U] * scale)) / 2) + ((u - site.Min[U]) * scale), ((ActualHeight + (size[V] * scale)) / 2) - ((v - site.Min[V]) * scale));
     }
 
     /// <summary>A place in the drawing; its depth is not a number.</summary>

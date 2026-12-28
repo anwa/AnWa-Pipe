@@ -5,7 +5,8 @@ namespace AnWaPipe.Core.Purchasing;
 
 /// <summary>
 /// The pipes of a run that lie along one axis of the room. Both ends of a run are fixed, at a device or at a tee of
-/// another run, so the deviations of these pipes and their fittings add up between them.
+/// another run, so the deviations of these pipes and their fittings add up between them. A diagonal pipe belongs to
+/// both of its axes; a run of hose gives way and has no chain.
 /// </summary>
 /// <param name="Axis">0 for X, 1 for Y, 2 for Z.</param>
 /// <param name="Pipes">Indices in the pipes of the plan.</param>
@@ -22,15 +23,14 @@ public sealed record ToleranceChain(int Route, int Axis, IReadOnlyList<int> Pipe
     public static IReadOnlyList<ToleranceChain> Create(PlanModel model, RoomPlan plan, CuttingSettings settings)
     {
         var chains = new List<ToleranceChain>();
-        foreach (PipeRoute route in plan.Routes)
+        foreach (PipeRoute route in plan.Routes.Where(r => r.Hose is null))
         {
             ToleranceChain[] own =
             [
-                .. Enumerable.Range(0, model.Pipes.Count)
-                    .Where(i => model.Pipes[i].Route == route.Id)
-                    .GroupBy(i => route.Axis(model.Pipes[i].Section))
-                    .OrderBy(group => group.Key)
-                    .Select(group => Create(model, settings, route.Id, group.Key, [.. group]))
+                .. Enumerable.Range(0, 3)
+                    .Select(axis => (Axis: axis, Pipes: Enumerable.Range(0, model.Pipes.Count).Where(i => model.Pipes[i].Route == route.Id && Share(model, i, axis) > 1e-6).ToArray()))
+                    .Where(group => group.Pipes.Length > 0)
+                    .Select(group => Create(model, settings, route.Id, group.Axis, group.Pipes))
             ];
             double largest = own.Length == 0 ? 0 : own.Max(c => c.Worst);
             bool chosen = false;
@@ -45,28 +45,33 @@ public sealed record ToleranceChain(int Route, int Axis, IReadOnlyList<int> Pipe
         return chains;
     }
 
+    /// <summary>How much of a change of the length of a pipe acts along an axis.</summary>
+    private static double Share(PlanModel model, int pipe, int axis) => Math.Abs(model.Pipes[pipe].Pipe.Placement.XAxis[axis]);
+
     private static ToleranceChain Create(PlanModel model, CuttingSettings settings, int route, int axis, IReadOnlyList<int> pipes)
     {
         List<double> deviations = [];
-        foreach (PlannedPipe pipe in pipes.Select(i => model.Pipes[i]))
+        foreach (int i in pipes)
         {
-            deviations.Add(settings.SawTolerance);
-            AddEnd(pipe.Pipe.StartFitting, pipe.StartIsConfirmed);
-            AddEnd(pipe.Pipe.EndFitting, pipe.EndIsConfirmed);
+            PlannedPipe pipe = model.Pipes[i];
+            double share = Share(model, i, axis);
+            deviations.Add(settings.SawTolerance * share);
+            AddEnd(pipe.Pipe.StartFitting, pipe.StartIsConfirmed, share);
+            AddEnd(pipe.Pipe.EndFitting, pipe.EndIsConfirmed, share);
         }
 
-        // The longest pipe is the easiest one to measure, and to shorten once more.
-        int fit = pipes.MaxBy(i => model.Pipes[i].Pipe.Length.Cut);
+        // The longest pipe along the axis is the easiest one to measure, and to shorten once more.
+        int fit = pipes.OrderByDescending(i => Math.Round(Share(model, i, axis), 6)).ThenByDescending(i => model.Pipes[i].Pipe.Length.Cut).First();
         double worst = deviations.Sum();
-        return new ToleranceChain(route, axis, pipes, Math.Sqrt(deviations.Sum(d => d * d)), worst, fit, worst - settings.SawTolerance);
+        return new ToleranceChain(route, axis, pipes, Math.Sqrt(deviations.Sum(d => d * d)), worst, fit, (worst / Share(model, fit, axis)) - settings.SawTolerance);
 
-        void AddEnd(int fitting, bool isConfirmed)
+        void AddEnd(int fitting, bool isConfirmed, double share)
         {
-            deviations.Add(settings.GlueGap);
-            deviations.Add(isConfirmed ? settings.PartTolerance : CuttingSettings.UnconfirmedTolerance);
+            deviations.Add(settings.GlueGap * share);
+            deviations.Add((isConfirmed ? settings.PartTolerance : CuttingSettings.UnconfirmedTolerance) * share);
             if (fitting >= 0 && model.Fittings[fitting].Fitting.Fitting.Data.Kind == PartKind.MaleAdapter)
             {
-                deviations.Add(settings.ThreadGap);
+                deviations.Add(settings.ThreadGap * share);
             }
         }
     }

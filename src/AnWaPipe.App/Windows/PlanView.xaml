@@ -27,7 +27,7 @@
       <DockPanel>
         <StackPanel Orientation="Horizontal">
           <Button Style="{StaticResource Tool}" Click="OnNew" ToolTip="{w:Text 'New plan'}"><materialDesign:PackIcon Kind="FilePlusOutline" Width="22" Height="22" /></Button>
-          <Button Style="{StaticResource Tool}" Click="OnExample" ToolTip="{w:Text 'Open the example room'}"><materialDesign:PackIcon Kind="HomeOutline" Width="22" Height="22" /></Button>
+          <Button Style="{StaticResource Tool}" Click="OnExample" ToolTip="{w:Text 'Open an example'}"><materialDesign:PackIcon Kind="HomeOutline" Width="22" Height="22" /></Button>
           <Button Style="{StaticResource Tool}" Click="OnOpen" ToolTip="{w:Text 'Open (Ctrl+O)'}"><materialDesign:PackIcon Kind="FolderOpenOutline" Width="22" Height="22" /></Button>
           <Button Style="{StaticResource Tool}" Click="OnSave" ToolTip="{w:Text 'Save (Ctrl+S)'}"><materialDesign:PackIcon Kind="ContentSaveOutline" Width="22" Height="22" /></Button>
           <Button Style="{StaticResource Tool}" Click="OnSaveAs" ToolTip="{w:Text 'Save as'}"><materialDesign:PackIcon Kind="ContentSaveEditOutline" Width="22" Height="22" /></Button>
@@ -55,7 +55,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" MaxHeight="220" />
         </Grid.RowDefinitions>
-        <Button Click="OnSelectRoom" Style="{StaticResource MaterialDesignOutlinedButton}" Content="{w:Text 'Room dimensions'}" />
+        <Button Click="OnSelectRoom" Style="{StaticResource MaterialDesignOutlinedButton}" Content="{w:Text 'Room and pool'}" />
         <DockPanel Grid.Row="1" Margin="0,12,0,4">
           <Button x:Name="AddDevice" DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="OnAddDevice" ToolTip="{w:Text 'Add a device'}"><materialDesign:PackIcon Kind="Plus" Width="22" Height="22" /></Button>
           <TextBlock Text="{w:Text 'Devices'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" VerticalAlignment="Center" />
@@ -93,6 +93,7 @@
         <w:PartScene x:Name="Scene" Grid.Row="1" />
         <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource AnWaSoft.Brush.RowAlternate}" />
         <w:PlanDrawing x:Name="Drawing" Grid.Row="3" AutomationProperties.Name="{w:Text 'Drawing'}" />
+        <CheckBox x:Name="RoomOnly" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Content="{w:Text 'Room only'}" Checked="OnRoomOnly" Unchecked="OnRoomOnly" />
         <ListBox x:Name="Views" Grid.Row="4" Style="{StaticResource MaterialDesignChoiceChipListBox}" HorizontalAlignment="Center" SelectionChanged="OnViewSelected" SelectedIndex="0" AutomationProperties.Name="{w:Text 'View'}">
           <ListBoxItem Content="{w:Text 'Floor plan'}" />
           <ListBoxItem Content="{w:Text 'From the front'}" />
