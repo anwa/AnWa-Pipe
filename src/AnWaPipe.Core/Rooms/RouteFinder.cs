@@ -17,7 +17,7 @@ internal static class RouteFinder
     private static readonly Vec3 s_clearance = new(Clearance, Clearance, Clearance);
     private const double CornerCost = 300;
     private const double CrossingCost = 5_000;
-    private const double ShortCost = 100_000;
+    internal const double ShortCost = 100_000;
     private const double BlockedCost = 1_000_000;
 
     private static readonly double[] s_leads = [130, 200, 300];
@@ -29,6 +29,34 @@ internal static class RouteFinder
 
     /// <summary>The best course from one end to the other. The directions point away from the ends.</summary>
     public static (IReadOnlyList<Vec3> Points, double Cost) Find(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose = null)
+    {
+        IReadOnlyList<Vec3> best = [start, end];
+        double cost = double.PositiveInfinity;
+        foreach ((IReadOnlyList<Vec3> points, double candidate) in Candidates(plan, route, start, startDirection, end, endDirection, hose))
+        {
+            if (candidate < cost - 1e-6)
+            {
+                (best, cost) = (points, candidate);
+            }
+        }
+
+        return (best, cost);
+    }
+
+    /// <summary>The best course of every shape that can be built, the cheapest first. A shape is the order of its directions.</summary>
+    /// <param name="others">Courses from another search that compete with the simple ones.</param>
+    public static IReadOnlyList<(IReadOnlyList<Vec3> Points, double Cost)> FindAll(
+        RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose, IEnumerable<IReadOnlyList<Vec3>> others) =>
+    [
+        .. Candidates(plan, route, start, startDirection, end, endDirection, hose, others)
+            .Where(c => c.Cost < ShortCost)
+            .GroupBy(c => string.Concat(Enumerable.Range(1, c.Points.Count - 1).Select(i => (c.Points[i] - c.Points[i - 1]) is var d ? $"{(d[d.MainAxis()] > 0 ? '+' : '-')}{d.MainAxis()}" : null)))
+            .Select(shape => shape.MinBy(c => c.Cost))
+            .OrderBy(c => c.Cost)
+    ];
+
+    private static IEnumerable<(IReadOnlyList<Vec3> Points, double Cost)> Candidates(
+        RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose, IEnumerable<IReadOnlyList<Vec3>>? others = null)
     {
         List<Box3> obstacles = [.. plan.Devices.SelectMany(d => d.Boxes)];
         Box3? inside = new Box3(plan.Room.Bounds.Min + s_clearance, plan.Room.Bounds.Max - s_clearance);
@@ -48,24 +76,14 @@ internal static class RouteFinder
         var limits = new Limits(inside, hose is null ? ShortestSection : 2 * hose.BendRadius, Lead(hose?.ClampStart), Lead(hose?.ClampEnd));
         List<Box3> pipes = [.. plan.Routes.Where(r => r.Id != route)
             .SelectMany(r => Enumerable.Range(0, r.SectionCount).Select(s => Box3.Around(r.Points[s], r.Points[s + 1], Clearance)))];
-        IReadOnlyList<Vec3> best = [start, end];
-        double cost = double.PositiveInfinity;
-        foreach (Vec3[] course in Courses(plan, obstacles, limits, start, startDirection, end, endDirection))
+        foreach (IReadOnlyList<Vec3> course in Courses(plan, obstacles, limits, start, startDirection, end, endDirection).Concat(others ?? []))
         {
             IReadOnlyList<Vec3> points = Simplify(course);
-            if (!Leaves(points, startDirection, endDirection))
+            if (Leaves(points, startDirection, endDirection))
             {
-                continue;
-            }
-
-            double candidate = Cost(limits, obstacles, pipes, points);
-            if (candidate < cost - 1e-6)
-            {
-                (best, cost) = (points, candidate);
+                yield return (points, Cost(limits, obstacles, pipes, points));
             }
         }
-
-        return (best, cost);
 
         double Lead(bool? clamped) => hose is null ? 0 : hose.BendRadius + HoseEnd(clamped == true);
     }

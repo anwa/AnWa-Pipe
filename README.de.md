@@ -12,7 +12,7 @@ Ein rechteckiger oder runder Pool neben dem Raum hat Skimmer, Einläufe und Bode
 
 Mit der Kennlinie der Pumpe berechnet das Programm Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung. Hinweise nennen Kollisionen, zu wenig Freiraum für die Wartung, fehlende Ventile und Verschraubungen, eine unübliche Reihenfolge der Geräte und zu schnelles Wasser. Kugelhähne, ein Bypass, ein Elektrodenhalter mit Dosierstelle und der Anschluss aller Einläufe lassen sich mit einem Klick einsetzen.
 
-Auf Wunsch verlegt das Programm alle Leitungen des Kreislaufs selbst. Es vergleicht mehrere Varianten nach Preis, Klebestellen und Durchfluss, zeigt sie in 3D und nennt, was es nicht verbinden konnte. Die Geräte bleiben dort, wo du sie hingestellt hast.
+Auf Wunsch verlegt das Programm alle Leitungen des Kreislaufs selbst. Es vergleicht mehrere Varianten nach Preis, Klebestellen und Durchfluss, zeigt sie in 3D und nennt, was es nicht verbinden konnte. Kein Gerät wird ohne deine Zustimmung verschoben; kleine Versätze, die zusätzliche Winkel kosten, nennt das Programm. Eine neue Leitung beginnt als Vorschau mit mehreren Wegen, und Anschlüsse rasten an Fanglinien ein (Meilenstein M10).
 
 Die Seite für Zuschnitt und Einkauf nennt jedes Stück mit Länge und Einbauort, verteilt die Stücke zum niedrigsten Preis auf die lieferbaren Rohrlängen, markiert Stücke, die vor Ort gemessen werden, und erstellt eine Einkaufsliste mit Preisen als PDF, Excel oder CSV. Gemessene Maße ersetzen die Werte des Shops.
 

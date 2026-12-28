@@ -34,6 +34,9 @@ internal static class SceneBuilder
     private static readonly PhongMaterial s_selected = Material(Color.FromRgb(0xF0, 0x9A, 0x1A));
     private static readonly PhongMaterial s_selectedRoute = Material(Color.FromRgb(0xA8, 0x7A, 0x3A));
 
+    private static readonly PhongMaterial s_wrong = Material(Color.FromRgb(0xC6, 0x3B, 0x32));
+    private static readonly Dictionary<PhongMaterial, PhongMaterial> s_glass = [];
+
     private static readonly Dictionary<string, (MeshGeometry3D Mesh, Vec3 Min, Vec3 Max)> s_meshes = [];
 
     public static SceneContent Create(Part part)
@@ -49,8 +52,11 @@ internal static class SceneBuilder
     }
 
     /// <summary>The room with its devices, pipes and fittings. The elements carry what a click on them selects.</summary>
-    public static SceneContent Create(PlanSession session)
+    /// <param name="xray">True to look through devices and fittings at the ends of the pipes.</param>
+    public static SceneContent Create(PlanSession session, bool xray = false)
     {
+        HashSet<PlanPiece> chosen = [.. session.Pieces];
+        HashSet<(int? Route, int? Section)> wrong = [.. session.Model.Problems.Where(p => p.IsError && p.Route is not null).Select(p => (p.Route, p.Section))];
         RoomPlan plan = session.Plan;
         PlanSelection selection = session.Selection;
         Vec3 size = plan.Room.Bounds.Max;
@@ -59,7 +65,7 @@ internal static class SceneBuilder
         foreach (Device device in plan.Devices)
         {
             bool selected = selection.Device == device.Id;
-            elements.Add(DeviceElement(device, selected));
+            elements.Add(DeviceElement(device, selected, xray));
             for (int port = 0; port < device.Ports.Count; port++)
             {
                 if (!PlanEditor.IsConnected(plan, device.Id, port))
@@ -72,13 +78,20 @@ internal static class SceneBuilder
 
         foreach (PlannedPipe pipe in session.Model.Pipes)
         {
-            elements.Add(Tagged(Element(PipeMesh(pipe.Pipe), pipe.Pipe.Pipe, pipe.Pipe.Placement), new PlanSelection(Route: pipe.Route, Section: pipe.Section)));
+            elements.Add(Tagged(Element(PipeMesh(pipe.Pipe), pipe.Pipe.Pipe, pipe.Pipe.Placement), new PlanSelection(Route: pipe.Route, Section: pipe.Section), chosen.Count > 0 ? chosen.Contains(PlanPieces.Of(pipe)) : null));
         }
 
         foreach (PlannedFitting fitting in session.Model.Fittings)
         {
             var tag = new PlanSelection(Route: fitting.Route, Section: fitting.Section, Part: fitting.InlinePart);
-            elements.Add(Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), tag));
+            MeshGeometryModel3D element = Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), tag, chosen.Count > 0 ? chosen.Contains(PlanPieces.Of(fitting)) : null);
+            if (wrong.Contains((fitting.Route, fitting.Section)) || (fitting.InlinePart is null && wrong.Contains((fitting.Route, fitting.Section + 1))))
+            {
+                // Both fittings beside a section that is too short; they are no finished pipe run.
+                element.Material = s_wrong;
+            }
+
+            elements.Add(xray ? SeeThrough(element) : element);
         }
 
         if (selection.Device is int shown && plan.FindDevice(shown) is { Space: not null } served)
@@ -95,10 +108,15 @@ internal static class SceneBuilder
 
         return new SceneContent(elements, ToPoint((site.Min + site.Max) * 0.5), (site.Max - site.Min).Length / 2);
 
-        MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanSelection tag)
+        MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanSelection tag, bool? isChosen)
         {
             element.Tag = tag;
-            if (selection.Route == tag.Route)
+            if (isChosen is bool highlighted)
+            {
+                element.Material = highlighted ? s_selected : element.Material;
+                element.IsTransparent &= !highlighted;
+            }
+            else if (selection.Route == tag.Route)
             {
                 bool exact = selection.Section == tag.Section && (selection.Part is null || selection.Part == tag.Part);
                 element.Material = exact ? s_selected : s_selectedRoute;
@@ -191,7 +209,22 @@ internal static class SceneBuilder
         return new LineGeometryModel3D { Geometry = builder.ToLineGeometry3D(), Color = Color.FromRgb(0x9A, 0xA1, 0xAD), Thickness = 1.2, IsHitTestVisible = false };
     }
 
-    private static MeshGeometryModel3D DeviceElement(Device device, bool selected)
+    /// <summary>The same element in glass; every material is changed once.</summary>
+    private static MeshGeometryModel3D SeeThrough(MeshGeometryModel3D element)
+    {
+        var material = (PhongMaterial)element.Material!;
+        if (!s_glass.TryGetValue(material, out PhongMaterial? glass))
+        {
+            var color = material.DiffuseColor.ToColor();
+            s_glass[material] = glass = Material(Color.FromArgb(Math.Min(color.A, (byte)0x60), color.R, color.G, color.B));
+        }
+
+        element.Material = glass;
+        element.IsTransparent = true;
+        return element;
+    }
+
+    private static MeshGeometryModel3D DeviceElement(Device device, bool selected, bool xray)
     {
         var builder = new MeshBuilder();
         Vec3 size = device.Size;
@@ -215,7 +248,7 @@ internal static class SceneBuilder
         }
 
         bool free = device.Shape == DeviceShape.FreeSpace;
-        return new MeshGeometryModel3D
+        var element = new MeshGeometryModel3D
         {
             Geometry = builder.ToMeshGeometry3D(),
             Material = free ? s_free : selected ? s_selected : s_device,
@@ -223,6 +256,7 @@ internal static class SceneBuilder
             Transform = Transform(device.Placement),
             Tag = new PlanSelection(Device: device.Id)
         };
+        return xray ? SeeThrough(element) : element;
     }
 
     private static MeshGeometryModel3D PortElement(Device device, int port, PortTarget target, bool active)

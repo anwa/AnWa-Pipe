@@ -28,7 +28,7 @@
       </Grid.ColumnDefinitions>
       <DockPanel Margin="24,16,16,12">
         <StackPanel DockPanel.Dock="Top">
-          <TextBlock Text="{w:Text 'The devices stay where they are. Skimmers, floor drains, pump, filter, treatment and inlets are connected in this order.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" />
+          <TextBlock Text="{w:Text 'No device moves without your choice. Skimmers, floor drains, pump, filter, treatment and inlets are connected in this order.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" />
           <CheckBox x:Name="Keep" Content="{w:Text 'Keep existing pipe runs and add only what is missing'}" Margin="0,12,0,0" Checked="OnOption" Unchecked="OnOption" />
           <CheckBox x:Name="ShutOffs" Content="{w:Text 'Ball valves at pump, filter and treatment'}" IsChecked="True" Margin="0,8,0,0" Checked="OnOption" Unchecked="OnOption" />
           <CheckBox x:Name="Bypass" Content="{w:Text 'Bypass around UV lamp, heating and electrolysis'}" Margin="0,8,0,0" Checked="OnOption" Unchecked="OnOption" />
@@ -37,6 +37,7 @@
             <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
           </Border>
         </StackPanel>
+        <StackPanel x:Name="Offsets" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
         <ListBox x:Name="Variants" Margin="0,12,0,0" SelectionChanged="OnSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{w:Text 'Variants'}">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">

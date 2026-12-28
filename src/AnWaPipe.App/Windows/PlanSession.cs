@@ -4,6 +4,7 @@ using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Rooms;
 
 namespace AnWaPipe.Windows;
@@ -11,6 +12,15 @@ namespace AnWaPipe.Windows;
 /// <summary>What is selected in the plan; nothing selected stands for the room.</summary>
 /// <param name="Part">Index in the parts of the pipe run.</param>
 public sealed record PlanSelection(int? Device = null, int? Route = null, int? Section = null, int? Part = null);
+
+/// <summary>A new pipe run that is shown with several courses until the user accepts one.</summary>
+/// <param name="Plans">The plan with each of the courses; the new run is always the last one.</param>
+public sealed record ConnectionProposal(PlanTarget From, PlanTarget To, IReadOnlyList<RoomPlan> Plans, int Index)
+{
+    public RoomPlan Plan => Plans[Index];
+
+    public PipeRoute Route => Plan.Routes[^1];
+}
 
 /// <summary>The open plan with its calculated parts and the selection. All views of the plan show the same session.</summary>
 public sealed class PlanSession
@@ -28,7 +38,14 @@ public sealed class PlanSession
 
     public PlanHistory History { get; private set; } = new(PlanTemplates.Example());
 
-    public RoomPlan Plan => History.Current;
+    /// <summary>The plan that all views show: the open one, or the preview of a new pipe run in it.</summary>
+    public RoomPlan Plan => Proposal?.Plan ?? History.Current;
+
+    /// <summary>The pipe run that waits for the decision of the user.</summary>
+    public ConnectionProposal? Proposal { get; private set; }
+
+    /// <summary>Single pieces that are chosen in the parts list; all views highlight them.</summary>
+    public IReadOnlyList<PlanPiece> Pieces { get; private set; } = [];
 
     public PlanModel Model { get; private set; }
 
@@ -51,6 +68,8 @@ public sealed class PlanSession
     public void Open(RoomPlan plan, string? file)
     {
         History = new PlanHistory(plan, file);
+        Proposal = null;
+        Pieces = [];
         Selection = new PlanSelection();
         ConnectFrom = null;
         Calculate();
@@ -89,19 +108,32 @@ public sealed class PlanSession
 
     public void Change(RoomPlan plan, PlanSelection? selection = null)
     {
+        Proposal = null;
         History.Change(plan);
-        Selection = selection ?? Selection;
+        if (selection is not null)
+        {
+            Selection = selection;
+            Pieces = [];
+        }
+
         Refresh();
     }
 
     public void Undo()
     {
+        if (Proposal is not null)
+        {
+            CancelProposal();
+            return;
+        }
+
         History.Undo();
         Refresh();
     }
 
     public void Redo()
     {
+        Proposal = null;
         History.Redo();
         Refresh();
     }
@@ -109,6 +141,7 @@ public sealed class PlanSession
     /// <summary>Takes over a plan that another program has written to the open file, as one step that can be undone.</summary>
     public void Reload(RoomPlan plan)
     {
+        Proposal = null;
         History.Change(plan);
         History.Saved(History.File!);
         Refresh();
@@ -122,17 +155,73 @@ public sealed class PlanSession
 
     public void Select(PlanSelection selection)
     {
-        if (selection != Selection)
+        if (Proposal is { } proposal)
+        {
+            // The new pipe run stays selected until it is accepted or discarded.
+            Selection = selection.Route == proposal.Route.Id ? selection : Selection;
+            Changed?.Invoke();
+        }
+        else if (selection != Selection || Pieces.Count > 0)
         {
             Selection = selection;
+            Pieces = [];
             Changed?.Invoke();
         }
     }
 
+    /// <summary>Chooses pieces of the parts list. A single one is also selected in its pipe run.</summary>
+    public void SelectPieces(IReadOnlyList<PlanPiece> pieces)
+    {
+        Proposal = null;
+        Pieces = pieces;
+        Selection = pieces is [var piece] ? new PlanSelection(Route: piece.Route, Section: piece.Section, Part: piece.InlinePart) : new PlanSelection();
+        Refresh();
+    }
+
     public void StartConnection(PlanTarget from)
     {
+        CancelProposal();
         ConnectFrom = from;
         Changed?.Invoke();
+    }
+
+    public void ShowProposal(int index)
+    {
+        if (Proposal is { } proposal && index != proposal.Index)
+        {
+            Proposal = proposal with { Index = index };
+            Selection = new PlanSelection(Route: Proposal.Route.Id, Section: 0);
+            Refresh();
+        }
+    }
+
+    public void AcceptProposal()
+    {
+        if (Proposal is { } proposal)
+        {
+            Change(proposal.Plan, Selection);
+        }
+    }
+
+    public void CancelProposal()
+    {
+        if (Proposal is not null)
+        {
+            Proposal = null;
+            Selection = new PlanSelection();
+            Refresh();
+        }
+    }
+
+    /// <summary>Moves a device while a new pipe run is shown. The movement is a step of its own, and the courses are proposed again.</summary>
+    public void Adjust(Device moved)
+    {
+        if (Proposal is { } proposal)
+        {
+            Proposal = null;
+            History.Change(PlanEditor.Update(History.Current, moved));
+            Connect(proposal.From, proposal.To);
+        }
     }
 
     public void CancelConnection()
@@ -192,13 +281,24 @@ public sealed class PlanSession
     {
         try
         {
+            if (to is PipeTarget pipe && (Plan.FindRoute(pipe.Route) is not { } host || pipe.Section >= host.SectionCount))
+            {
+                throw new PlanException(L.T("The pipe for the branch has changed. Choose the place again."));
+            }
+
             // Beside the pool hoses are usual, in the room pipes.
-            RoomPlan plan = PlanEditor.Connect(Plan, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null);
-            ConnectFrom = null;
-            Change(plan, new PlanSelection(Route: plan.Routes[^1].Id, Section: 0));
+            Proposal = new ConnectionProposal(from, to, PlanEditor.Proposals(Plan, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null), 0);
+            Selection = new PlanSelection(Route: Proposal.Route.Id, Section: 0);
+            Pieces = [];
+            Refresh();
         }
         catch (PlanException exception)
         {
+            if (ConnectFrom is null)
+            {
+                Refresh();
+            }
+
             Refused?.Invoke(exception.Message);
         }
     }
@@ -235,6 +335,12 @@ public sealed class PlanSession
 
         ConnectFrom = null;
         Calculate();
+        if (Pieces.Count > 0)
+        {
+            HashSet<PlanPiece> existing = [.. Model.Pipes.Select(PlanPieces.Of), .. Model.Fittings.Select(PlanPieces.Of)];
+            Pieces = [.. Pieces.Where(existing.Contains)];
+        }
+
         Changed?.Invoke();
     }
 

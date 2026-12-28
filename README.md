@@ -12,7 +12,7 @@ A rectangular or round pool beside the room has a skimmer, inlets and floor drai
 
 With the curve of the pump, the tool calculates the flow, the velocity and the loss of head in every pipe run. Hints name collisions, too little free space for maintenance, missing valves and unions, an unusual order of the devices and too fast water. Ball valves, a bypass, an electrode holder with dosing point and the connection of all inlets are added with one click.
 
-On request, the tool lays all pipes of the circuit by itself. It compares several variants by price, glued joints and flow, with a 3D preview, and names what it could not connect. The devices stay where you put them.
+On request, the tool lays all pipes of the circuit by itself. It compares several variants by price, glued joints and flow, with a 3D preview, and names what it could not connect. No device moves without your choice; the program names small offsets that cost extra elbows. A new pipe run starts as a preview with several courses, and connections snap to guide lines (milestone M10).
 
 The page for cutting and shopping lists every piece with its length and place, distributes the pieces over the available pipe lengths at the lowest price, marks pieces to measure on site, and creates a priced shopping list as PDF, Excel or CSV. Measured dimensions replace the values of the shop.
 

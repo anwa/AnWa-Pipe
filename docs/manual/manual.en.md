@@ -35,14 +35,15 @@ How to make your own plan:
 6. Measure the parts with unconfirmed dimensions and enter the values in the parts library.
 7. Save the cutting list, the shopping list and the drawings.
 
-The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected.
+The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected. **X-ray view** makes devices and fittings transparent and shows the pipes inside them.
 
 | Key | Effect |
 |---|---|
 | Ctrl+O, Ctrl+S | Open, save |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| Del | Delete the selection |
-| Esc | Cancel a connection that you have started |
+| Del | Delete the selection, or remove the chosen parts of the parts list |
+| Enter | Accept the preview of a pipe run |
+| Esc | Cancel a connection that you have started, or a preview |
 | F1 | This manual |
 
 ## Room and pool
@@ -64,11 +65,18 @@ Where a pipe run leads from the pool into the room, you place a passage in the w
 - **Function**, for a pump the **curve** from its data sheet, for other devices the **Kv value** and the limits of the flow. The calculation of the flow uses them.
 - **Free space for maintenance:** the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.
 
+While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.
+
 Under **Ready-made modules**, one click adds ball valves at all connections of the device or a bypass with three ball valves.
 
 ## Pipe runs
 
-Click a green connection and then a second one. The program proposes a course and inserts elbows, adapters and couplings. If you click a pipe second, you get a branch with a tee.
+Click a green connection and then a second one. You see a preview, and up to six courses with corners and length are listed on the right. **Other course** shows the next one, **Accept** adds the pipe run. The program inserts elbows, adapters and couplings by itself. If you click a pipe second, you get a branch with a tee.
+
+![Preview of a pipe run](images/course.en.png)
+
+- **Align:** Under **Align the two connections** you find the distance in every direction. Click the device that you want to move.
+- **Remove a small offset** appears when the connections are nearly aligned. The program states how many elbows the whole plan saves and which other pipe runs change.
 
 - **Move:** Drag a section in the drawing.
 - **Obstacle:** Select the section, then **Lead the pipe around something**.
@@ -77,15 +85,25 @@ Click a green connection and then a second one. The program proposes a course an
 - **Insert a part:** Ball valve, union, check valve, electrode holder, saddle and other parts go into a straight section.
 - **Modules for the whole pipe run:** electrode holder with dosing point, connection of all free inlets, or of all free skimmers and drains.
 
+### Parts list
+
 The parts list on the right shows every cut length. That is the length to saw: the part inside the sockets is included.
+
+- **Select:** Choose several parts with Ctrl or Shift. They are highlighted in the 3D view and in the drawing. The arrow in front of equal parts shows them one by one.
+- **Delete:** Del removes parts that you have inserted, for example a ball valve. The pipes before and after it become one pipe. Elbows, tees and adapters follow from the course of the pipe run and cannot be removed one by one.
+- **Consumable** marks glue and cleaner, because they are not installed.
 
 ## Lay pipes automatically
 
-The magic wand in the toolbar lays all pipes of the circuit: skimmers and floor drains, pump, filter, water treatment, inlets. The devices stay where you put them. They need a function first.
+The magic wand in the toolbar lays all pipes of the circuit: skimmers and floor drains, pump, filter, water treatment, inlets. The devices need a function first.
 
 ![Compare variants](images/variants.en.png)
 
-You see several variants with price, glued joints, flow and hints beside your current plan. Existing pipe runs can stay, and ball valves and bypasses are added on request. Anything that could not be connected is named with the variant. **Undo** brings the previous pipes back.
+You see several variants with price, glued joints, flow and hints beside your current plan. Existing pipe runs can stay, and ball valves and bypasses are added on request. Anything that could not be connected is named with the variant.
+
+No device moves without your choice. If a small offset needs extra elbows, the program names the device and the distance. A click moves it and calculates the variants again.
+
+**Undo** brings the previous pipes back.
 
 ## Flow and checks
 

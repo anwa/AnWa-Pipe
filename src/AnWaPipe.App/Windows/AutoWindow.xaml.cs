@@ -21,9 +21,14 @@ public partial class AutoWindow : ChromeWindow
     private CancellationTokenSource? _running;
     private bool _shown;
 
+    /// <summary>The plan with the devices that the user has moved in this window.</summary>
+    private RoomPlan _base;
+    private readonly List<string> _moved = [];
+
     public AutoWindow(PlanSession session, bool dark)
     {
         _session = session;
+        _base = session.Plan;
         InitializeComponent();
         Scene.Start(_effects);
         Scene.ApplyTheme(dark);
@@ -44,6 +49,7 @@ public partial class AutoWindow : ChromeWindow
         using var running = new CancellationTokenSource();
         _running = running;
         Variants.ItemsSource = null;
+        Offsets.Children.Clear();
         Accept.IsEnabled = false;
         Problem.Visibility = Visibility.Collapsed;
         Progress.Value = 0;
@@ -56,7 +62,8 @@ public partial class AutoWindow : ChromeWindow
             }
         });
 
-        RoomPlan plan = _session.Plan;
+        RoomPlan plan = _base;
+        RoomPlan previous = _session.Plan;
         AppSettings settings = ((App)Application.Current).Settings;
         CuttingSettings cutting = settings.Cutting ?? new CuttingSettings();
         PurchaseOptions purchase = settings.Purchase ?? new PurchaseOptions();
@@ -67,9 +74,9 @@ public partial class AutoWindow : ChromeWindow
             List<PlanVariant> variants = await Task.Run(() =>
             {
                 List<PlanVariant> all = [.. PlanVariants.Create(plan, _session.Library, options, cutting, purchase, flow, progress, running.Token)];
-                if (plan.Routes.Count > 0)
+                if (previous.Routes.Count > 0)
                 {
-                    all.Add(new PlanVariant(plan, PlanFigures.Create(plan, _session.Library, cutting, purchase, flow), [], []));
+                    all.Add(new PlanVariant(previous, PlanFigures.Create(previous, _session.Library, cutting, purchase, flow), [], []));
                 }
 
                 return all;
@@ -114,7 +121,47 @@ public partial class AutoWindow : ChromeWindow
         {
             Accept.IsEnabled = !ReferenceEquals(row.Variant.Plan, _session.Plan);
             ShowPlan(row.Variant.Plan);
+            ShowOffsets(row.Variant.Plan);
         }
+    }
+
+    /// <summary>Asks whether a device may move to remove a small offset; then all variants are calculated again.</summary>
+    private void ShowOffsets(RoomPlan plan)
+    {
+        const int Most = 3;
+        Offsets.Children.Clear();
+        if (_moved.Count > 0)
+        {
+            Offsets.Children.Add(Muted(L.F($"Moved in this window: {string.Join(", ", _moved)}")));
+        }
+
+        // The previous plan is only shown for comparison.
+        IReadOnlyList<AlignmentOffer> offers = ReferenceEquals(plan, _session.Plan) ? [] : Alignment.BestOffers(plan, _session.Library, Most);
+        if (offers.Count == 0)
+        {
+            return;
+        }
+
+        Offsets.Children.Add(Muted(L.T("Small offsets need extra elbows. May a device move?")));
+        foreach (AlignmentOffer offer in offers)
+        {
+            string text = PlanProperties.Describe(offer, plan);
+            var button = new Button
+            {
+                Content = $"{text} · {L.F($"elbows {-offer.Saved}")}",
+                Style = (Style)FindResource("MaterialDesignOutlinedButton"),
+                Margin = new Thickness(0, 6, 0, 0)
+            };
+            button.Click += (_, _) =>
+            {
+                _base = PlanEditor.MoveDevice(_base, offer.Device, offer.Plan.FindDevice(offer.Device)!.Position);
+                _moved.Add(text);
+                Calculate();
+            };
+            Offsets.Children.Add(button);
+        }
+
+        TextBlock Muted(string text) => new() { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     }
 
     private void ShowPlan(RoomPlan plan)

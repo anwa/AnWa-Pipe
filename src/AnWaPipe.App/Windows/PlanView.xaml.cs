@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 
 using AnWaPipe.Core.Planning;
+using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Rooms;
 
 using AnWaSoft.Design.Wpf.Controls;
@@ -24,10 +25,25 @@ public partial class PlanView : UserControl
     private bool _dark;
     private readonly FileWatch _watch;
 
+    /// <summary>The rows of the parts list that show their single pieces, and the chosen ones.</summary>
+    private readonly HashSet<string> _expanded = [];
+    private HashSet<string> _chosen = [];
+    private const string Consumable = "consumable|";
+
     public PlanView()
     {
         InitializeComponent();
         _watch = new FileWatch(OnFileChanged);
+        Properties.DeletePieces = DeletePieces;
+
+        // The other pages show the plan without a pipe run that is not accepted yet.
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible)
+            {
+                _session?.CancelProposal();
+            }
+        };
     }
 
     public PartScene View => Scene;
@@ -111,17 +127,21 @@ public partial class PlanView : UserControl
         ProblemTitle.Text = problems.Count == 0 ? L.T("No problems found") : L.T("Problems");
         _updating = false;
 
-        HintText.Text = session.ConnectFrom is null
+        HintText.Text = session.Proposal is { } proposal
+            ? L.F($"Preview of the new pipe run, course {proposal.Index + 1} of {proposal.Plans.Count}. All courses and the alignment of the devices are on the right.")
+            : session.ConnectFrom is null
             ? L.T("Click a green connection to lay a pipe. Drag devices, pipes and valves in the drawing. Turn the 3D view with the right mouse button.")
             : L.T("Now click the second connection, or a pipe for a branch.");
-        CancelConnection.Visibility = session.ConnectFrom is null ? Visibility.Collapsed : Visibility.Visible;
+        CancelConnection.Visibility = session.ConnectFrom is null && session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
+        AcceptConnection.Visibility = session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
+        NextCourse.Visibility = session.Proposal is { Plans.Count: > 1 } ? Visibility.Visible : Visibility.Collapsed;
 
-        Parts.ItemsSource = PartsList.Create(session.Model.Pipes.Select(p => p.Pipe), session.Model.Fittings.Select(f => f.Fitting));
+        FillParts();
         Unconfirmed.Visibility = session.Model.Pipes.Any(p => !p.IsConfirmed) ? Visibility.Visible : Visibility.Collapsed;
         Drawing.Show(session);
         try
         {
-            Scene.Show(SceneBuilder.Create(session), _keepView);
+            Scene.Show(SceneBuilder.Create(session, XRay.IsChecked == true), _keepView);
             _keepView = true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -150,10 +170,125 @@ public partial class PlanView : UserControl
         }
     }
 
+    private void FillParts()
+    {
+        PlanSession session = _session!;
+        List<PartRow> rows = [];
+        foreach (PieceGroup group in PlanPieces.Create(session.Model))
+        {
+            string key = $"{group.Article}|{group.Description}";
+            bool several = group.Pieces.Count > 1;
+            bool open = several && _expanded.Contains(key);
+            rows.Add(new PartRow(key, L.F($"{group.Pieces.Count} ×"), group.Description, several ? group.Article : $"{group.Article} · {PlaceOf(group.Pieces[0])}", group.Pieces, several, open));
+            if (open)
+            {
+                rows.AddRange(group.Pieces.Select(p => new PartRow($"{key}|{p.IsPipe}{p.Place}", string.Empty, PlaceOf(p), $"X {p.Place.X:0}  Y {p.Place.Y:0}  Z {p.Place.Z:0}", [p], false, false)));
+            }
+        }
+
+        if ((((App)Application.Current).Settings.Purchase ?? new PurchaseOptions()).Glue)
+        {
+            rows.AddRange(PurchasePlan.Consumables(session.Plan, session.Model, session.Library)
+                .Select(r => new PartRow($"{Consumable}{r.Article.Number}", L.F($"{r.Quantity} ×"), r.Part.Name, $"{r.Article.Number} · {L.T("Consumable")}", [], false, false)));
+        }
+
+        if (session.Pieces.Count == 0)
+        {
+            // A consumable has no pieces and keeps its mark.
+            _chosen.RemoveWhere(key => !key.StartsWith(Consumable, StringComparison.Ordinal));
+        }
+
+        bool updating = _updating;
+        _updating = true;
+        if (Parts.ItemsSource is not List<PartRow> old || !old.Select(r => (r.Key, r.IsOpen, r.Quantity, r.Detail)).SequenceEqual(rows.Select(r => (r.Key, r.IsOpen, r.Quantity, r.Detail))))
+        {
+            Parts.ItemsSource = rows;
+        }
+
+        foreach (PartRow row in Parts.Items)
+        {
+            if (_chosen.Contains(row.Key) != Parts.SelectedItems.Contains(row))
+            {
+                if (_chosen.Contains(row.Key))
+                {
+                    Parts.SelectedItems.Add(row);
+                }
+                else
+                {
+                    Parts.SelectedItems.Remove(row);
+                }
+            }
+        }
+
+        _updating = updating;
+
+        string PlaceOf(PlanPiece piece) => L.F($"{session.Plan.FindRoute(piece.Route)?.Name}, section {piece.Section + 1}");
+    }
+
+    private void OnPartsSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_updating)
+        {
+            PartRow[] rows = [.. Parts.SelectedItems.Cast<PartRow>()];
+            _chosen = [.. rows.Select(r => r.Key)];
+            _session!.SelectPieces([.. rows.SelectMany(r => r.Pieces).Distinct()]);
+        }
+    }
+
+    private void OnExpand(object sender, RoutedEventArgs e) => Expand((PartRow)((Button)sender).DataContext, null);
+
+    /// <param name="open">Null to change the state.</param>
+    private void Expand(PartRow row, bool? open)
+    {
+        if (row.CanExpand && row.IsOpen != (open ?? !row.IsOpen))
+        {
+            if (!_expanded.Remove(row.Key))
+            {
+                _expanded.Add(row.Key);
+            }
+
+            FillParts();
+        }
+    }
+
+    /// <summary>The arrow keys open and close a row, like in a tree.</summary>
+    private void OnPartsKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Left or Key.Right && Parts.SelectedItem is PartRow { CanExpand: true } row)
+        {
+            Expand(row, e.Key == Key.Right);
+            (Parts.ItemContainerGenerator.ContainerFromItem(Parts.SelectedItem) as ListBoxItem)?.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private void DeletePieces()
+    {
+        IReadOnlyList<PlanPiece> pieces = _session!.Pieces;
+        int removable = pieces.Count(p => p.CanRemove);
+        if (removable == 0)
+        {
+            OnRefused(L.T("Pipes, elbows, tees and adapters follow from the course of a pipe run and cannot be removed one by one. Change the course or delete the pipe run."));
+        }
+        else if (pieces.Count == 1 || MessageDialog.Confirm(
+            Window.GetWindow(this),
+            removable == pieces.Count ? L.F($"{removable} parts will be removed and their pipes joined.") : L.F($"{removable} of {pieces.Count} parts can be removed. The others follow from the course of their pipe run and stay."),
+            L.T("Remove the chosen parts?"),
+            L.T("Remove"),
+            L.T("Cancel"),
+            StatusKind.Warning))
+        {
+            _session.Change(PlanPieces.Remove(_session.Plan, pieces), new PlanSelection());
+        }
+    }
+
+    private void OnXRay(object sender, RoutedEventArgs e) => Refresh();
+
     private void OnSelectRoom(object sender, RoutedEventArgs e) => _session!.Select(new PlanSelection());
 
     private void OnAddDevice(object sender, RoutedEventArgs e)
     {
+        _session!.CancelProposal();
         var menu = new ContextMenu { PlacementTarget = AddDevice };
         IReadOnlyList<Device> devices = PlanTemplates.Devices();
         if (_session!.Plan.Pool is not null)
@@ -193,8 +328,17 @@ public partial class PlanView : UserControl
         bool control = Keyboard.Modifiers == ModifierKeys.Control;
         switch (e.Key)
         {
+            case Key.Escape when _session!.Proposal is not null:
+                _session.CancelProposal();
+                break;
+            case Key.Enter when _session!.Proposal is not null && e.OriginalSource is not (TextBox or Button):
+                _session.AcceptProposal();
+                break;
             case Key.Escape when _session!.ConnectFrom is not null:
                 _session.CancelConnection();
+                break;
+            case Key.Delete when !typing && _session!.Pieces.Count > 0:
+                DeletePieces();
                 break;
             case Key.Delete when !typing:
                 Properties.DeleteSelected();
@@ -225,6 +369,7 @@ public partial class PlanView : UserControl
     private void OnAutomatic(object sender, RoutedEventArgs e)
     {
         Properties.Commit();
+        _session!.CancelProposal();
         var window = new AutoWindow(_session!, _dark) { Owner = Window.GetWindow(this) };
         if (window.ShowDialog() == true)
         {
@@ -266,7 +411,21 @@ public partial class PlanView : UserControl
         }
     }
 
-    private void OnCancelConnection(object sender, RoutedEventArgs e) => _session!.CancelConnection();
+    private void OnCancelConnection(object sender, RoutedEventArgs e)
+    {
+        _session!.CancelProposal();
+        _session.CancelConnection();
+    }
+
+    private void OnAcceptConnection(object sender, RoutedEventArgs e) => _session!.AcceptProposal();
+
+    private void OnNextCourse(object sender, RoutedEventArgs e)
+    {
+        if (_session!.Proposal is { } proposal)
+        {
+            _session.ShowProposal((proposal.Index + 1) % proposal.Plans.Count);
+        }
+    }
 
     private void OnNew(object sender, RoutedEventArgs e)
     {
@@ -343,7 +502,7 @@ public partial class PlanView : UserControl
 
         try
         {
-            PlanFile.Save(_session!.Plan, file);
+            PlanFile.Save(_session!.History.Current, file);
             _session.Saved(file);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -364,6 +523,18 @@ public partial class PlanView : UserControl
     }
 
     private sealed record Row(string Text, PlanSelection Selection) : IRow;
+
+    /// <summary>A row of the parts list: equal pieces, a single piece below them, or a consumable without pieces.</summary>
+    private sealed record PartRow(string Key, string Quantity, string Text, string Detail, IReadOnlyList<PlanPiece> Pieces, bool CanExpand, bool IsOpen)
+    {
+        public string Name => $"{Quantity} {Text}".Trim();
+
+        public Visibility ExpandVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;
+
+        public PackIconKind ExpandIcon => IsOpen ? PackIconKind.ChevronDown : PackIconKind.ChevronRight;
+
+        public string ExpandTip => IsOpen ? L.T("Hide the single parts") : L.T("Show the single parts");
+    }
 
     private sealed record ProblemRow(string Text, PlanSelection Selection, PackIconKind Icon, Brush Brush) : IRow;
 }

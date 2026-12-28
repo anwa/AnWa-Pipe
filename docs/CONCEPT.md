@@ -326,15 +326,15 @@ Auch ein signiertes Setup löst anfangs eine Warnung aus, bis genug Installation
 
 Ergebnis: Geräte exakt ausrichten, Leitungen vor dem Verlegen sehen und die Stückliste bearbeiten
 
-- [ ] Zu enge Leitungen: Nach dem Verschieben eines Geräts stecken keine Winkel mehr ineinander
-- [ ] Fanglinien, an denen Anschlüsse beim Verschieben einrasten
-- [ ] Zwei Anschlüsse fluchten; das Programm fragt, welches Gerät es verschiebt
-- [ ] Vorschau einer neuen Leitung mit mehreren Wegen, die der Anwender bestätigt
-- [ ] Stückliste: Mehrfachauswahl, Hervorheben in 3D und Zeichnung, gleiche Teile zum Aufklappen
-- [ ] Eingesetzte Teile aus der Stückliste löschen; fluchtende Rohre werden verbunden
-- [ ] Verbrauchsmaterial wie Kleber in der Stückliste kennzeichnen
-- [ ] Röntgenblick
-- [ ] Automatische Leitungsführung: kleine Versätze nennen und fragen, ob ein Gerät verschoben werden darf
+- [x] Zu enge Leitungen: Nach dem Verschieben eines Geräts stecken keine Winkel mehr ineinander. Passt der alte Weg nicht mehr, wird ein neuer gesucht; findet sich keiner, meldet das Programm die Stelle und färbt sie rot.
+- [x] Fanglinien, an denen Anschlüsse beim Verschieben einrasten. Sie gelten für Anschlüsse und Rohre und haben Vorrang vor dem 10-mm-Raster.
+- [x] Zwei Anschlüsse fluchten; das Programm fragt, welches Gerät es verschiebt. Gezeigt wird je Achse der Abstand; angeboten wird ein kleiner Versatz bis 250 mm, der Winkel spart.
+- [x] Vorschau einer neuen Leitung mit mehreren Wegen, die der Anwender bestätigt. Bis zu sechs Wege; Geräte lassen sich während der Vorschau verschieben.
+- [x] Stückliste: Mehrfachauswahl, Hervorheben in 3D und Zeichnung, gleiche Teile zum Aufklappen
+- [x] Eingesetzte Teile aus der Stückliste löschen; fluchtende Rohre werden verbunden. Winkel, T-Stücke und Übergänge folgen bis M12 aus dem Weg und lassen sich nicht einzeln löschen.
+- [x] Verbrauchsmaterial wie Kleber in der Stückliste kennzeichnen
+- [x] Röntgenblick
+- [x] Automatische Leitungsführung: kleine Versätze nennen und fragen, ob ein Gerät verschoben werden darf. Auch Claude kann die Versätze abfragen (`find_offsets`).
 
 ### M11 – Bibliothek
 

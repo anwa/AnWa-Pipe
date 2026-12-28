@@ -7,6 +7,7 @@ using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Rooms;
 
 namespace AnWaPipe.Windows;
@@ -32,9 +33,16 @@ public sealed class PlanDrawing : FrameworkElement
     private const double Margins = 34;
     private const double Snap = 10;
 
+    /// <summary>Distance on the screen in which a connection snaps to a guide.</summary>
+    private const double SnapPixels = 8;
+
+    /// <summary>The same in the room, for a drawing of a large pool.</summary>
+    private const double LongestSnap = 40;
+
     private PlanSession? _session;
     private RoomPlan? _preview;
     private Drag? _drag;
+    private IReadOnlyList<Guide> _guides = [];
     private bool _roomOnly;
 
     private PlanDirection _direction;
@@ -113,6 +121,51 @@ public sealed class PlanDrawing : FrameworkElement
             DrawPorts(drawing, plan, device);
             DrawName(drawing, device);
         }
+
+        DrawPieces(drawing);
+        DrawGuides(drawing);
+    }
+
+    /// <summary>The pieces that are chosen in the parts list.</summary>
+    private void DrawPieces(DrawingContext drawing)
+    {
+        if (_preview is not null || _session!.Pieces.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<PlanPiece> chosen = [.. _session.Pieces];
+        Brush accent = Resource("AnWaSoft.Brush.Accent");
+        double thickness = Math.Max(4, 50 * Scale);
+        foreach (PlacedPipe pipe in _session.Model.Pipes.Where(p => chosen.Contains(PlanPieces.Of(p))).Select(p => p.Pipe))
+        {
+            Point[] points = [.. pipe.Line.Select(ToScreen)];
+            var pen = new Pen(accent, thickness);
+            for (int i = 1; i < points.Length; i++)
+            {
+                drawing.DrawLine(pen, points[i - 1], points[i]);
+            }
+        }
+
+        foreach (PlannedFitting fitting in _session.Model.Fittings.Where(f => chosen.Contains(PlanPieces.Of(f))))
+        {
+            double radius = Math.Max(7, thickness * 0.8);
+            drawing.DrawEllipse(accent, new Pen(Brushes.White, 1.5), ToScreen(fitting.Fitting.Placement.Origin), radius, radius);
+        }
+    }
+
+    /// <summary>A dashed line for every connection that has snapped in, across the whole drawing.</summary>
+    private void DrawGuides(DrawingContext drawing)
+    {
+        var pen = new Pen(Resource("AnWaSoft.Brush.Accent"), 1.5) { DashStyle = DashStyles.Dash };
+        foreach (Guide guide in _guides)
+        {
+            Point at = ToScreen(guide.To);
+            (Point from, Point to) = guide.Axis == U ? (new Point(at.X, 0), new Point(at.X, ActualHeight)) : (new Point(0, at.Y), new Point(ActualWidth, at.Y));
+            drawing.DrawLine(pen, from, to);
+            drawing.DrawEllipse(null, new Pen(pen.Brush, 2), at, 7, 7);
+            drawing.DrawEllipse(null, new Pen(pen.Brush, 2), ToScreen(guide.From), 7, 7);
+        }
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -133,7 +186,7 @@ public sealed class PlanDrawing : FrameworkElement
 
         bool connecting = _session.ConnectFrom is not null;
         _session.Pick(picked, ToRoom(point));
-        if (!connecting && picked is PlanSelection selection)
+        if (!connecting && picked is PlanSelection selection && (_session.Proposal is null || selection.Device is not null || selection.Route == _session.Proposal.Route.Id))
         {
             _drag = new Drag(point, _session.Plan, selection);
             CaptureMouse();
@@ -178,9 +231,15 @@ public sealed class PlanDrawing : FrameworkElement
     {
         base.OnMouseLeftButtonUp(e);
         RoomPlan? moved = _preview;
+        int? device = _drag?.Selection.Device;
         ReleaseMouseCapture();
-        if (moved is not null)
+        if (moved is not null && _session!.Proposal is not null && device is int id)
         {
+            _session.Adjust(moved.FindDevice(id)!);
+        }
+        else if (moved is not null)
+        {
+            // Moving a section of a new pipe run accepts it.
             _session!.Change(moved);
         }
     }
@@ -190,6 +249,7 @@ public sealed class PlanDrawing : FrameworkElement
         base.OnLostMouseCapture(e);
         _drag = null;
         _preview = null;
+        _guides = [];
         InvalidateVisual();
     }
 
@@ -199,24 +259,9 @@ public sealed class PlanDrawing : FrameworkElement
         static double Rounded(double value) => Math.Round(value / Snap) * Snap;
         if (drag.Selection.Device is int id)
         {
-            Device device = plan.FindDevice(id)!;
-            Vec3 position = device.Position.With(U, Rounded(device.Position[U] + du)).With(V, Rounded(device.Position[V] + dv));
-
-            if (device.Mount is not null || plan.Pool is not null)
-            {
-                return position == device.Position ? plan : PlanEditor.MoveDevice(plan, id, position);
-            }
-
-            // Without a pool, devices stay in the room and stop at its walls.
-            Vec3 toMin = device.Bounds.Min - device.Position;
-            Vec3 toMax = device.Bounds.Max - device.Position;
-            foreach (int axis in new[] { U, V })
-            {
-                double most = plan.Room.Bounds.Max[axis] - toMax[axis];
-                position = position.With(axis, Math.Max(-toMin[axis], Math.Min(most, position[axis])));
-            }
-
-            return position == device.Position ? plan : PlanEditor.Update(plan, device with { Position = position });
+            Vec3 position = plan.FindDevice(id)!.Position;
+            (plan, _guides) = Alignment.Move(plan, id, position.With(U, position[U] + du).With(V, position[V] + dv), [U, V], Math.Min(SnapPixels / Scale, LongestSnap), Snap);
+            return plan;
         }
 
         if (drag.Selection is not { Route: int run, Section: int section })

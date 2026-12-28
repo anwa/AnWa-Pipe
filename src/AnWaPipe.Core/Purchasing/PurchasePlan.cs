@@ -114,14 +114,24 @@ public sealed class PurchasePlan
             rows.Add(Row(group.Key, article, Math.Max(article.MinimumOrder, group.Count() + spare)));
         }
 
-        (int joints, int hoseJoints) = CountJoints(model);
         if (options.Glue)
         {
-            Add(Cement, joints * CementPerJoint);
-            Add(HoseCement, hoseJoints * CementPerJoint);
-            Add(Cleaner, (joints + hoseJoints) * CleanerPerJoint);
+            rows.AddRange(Consumables(plan, model, library));
         }
 
+        return rows;
+
+        PurchaseRow Row(Part part, Article article, int quantity) => PurchasePlan.Row(plan, part, article, quantity);
+    }
+
+    /// <summary>Cement and cleaner for all glued joints; they are needed for the work and stay in no place of the plan.</summary>
+    public static IReadOnlyList<PurchaseRow> Consumables(RoomPlan plan, PlanModel model, PartLibrary library)
+    {
+        List<PurchaseRow> rows = [];
+        (int joints, int hoseJoints) = CountJoints(model);
+        Add(Cement, joints * CementPerJoint);
+        Add(HoseCement, hoseJoints * CementPerJoint);
+        Add(Cleaner, (joints + hoseJoints) * CleanerPerJoint);
         return rows;
 
         void Add(string id, double volume)
@@ -130,13 +140,13 @@ public sealed class PurchasePlan
             {
                 Part part = library.Standard(id);
                 rows.Add(Articles(plan, part).Where(a => a.VolumeMl is not null)
-                    .Select(a => Row(part, a, Math.Max(a.MinimumOrder, (int)Math.Ceiling(volume / a.VolumeMl!.Value)))).MinBy(r => r.Total)!);
+                    .Select(a => Row(plan, part, a, Math.Max(a.MinimumOrder, (int)Math.Ceiling(volume / a.VolumeMl!.Value)))).MinBy(r => r.Total)!);
             }
         }
-
-        PurchaseRow Row(Part part, Article article, int quantity) =>
-            new(part, article, quantity, plan.Prices?.Articles.TryGetValue(article.Number, out KnownPrice? known) == true ? known.Date : part.PriceDate);
     }
+
+    private static PurchaseRow Row(RoomPlan plan, Part part, Article article, int quantity) =>
+        new(part, article, quantity, plan.Prices?.Articles.TryGetValue(article.Number, out KnownPrice? known) == true ? known.Date : part.PriceDate);
 
     /// <summary>The articles of a part with the prices that the plan has fixed.</summary>
     private static IReadOnlyList<Article> Articles(RoomPlan plan, Part part) =>

@@ -50,7 +50,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li>Miss die Teile mit unbestätigten Maßen und trage die Werte in der Teilebibliothek ein.</li>
 <li>Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.</li>
 </ol>
-<p>Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist.</p>
+<p>Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. <strong>Röntgenblick</strong> macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.</p>
 <table>
 <thead>
 <tr>
@@ -69,11 +69,15 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </tr>
 <tr>
 <td>Entf</td>
-<td>Auswahl löschen</td>
+<td>Auswahl löschen, in der Stückliste die gewählten Teile entfernen</td>
+</tr>
+<tr>
+<td>Eingabe</td>
+<td>Vorschau einer Leitung übernehmen</td>
 </tr>
 <tr>
 <td>Esc</td>
-<td>Begonnene Verbindung abbrechen</td>
+<td>Begonnene Verbindung oder Vorschau abbrechen</td>
 </tr>
 <tr>
 <td>F1</td>
@@ -97,22 +101,42 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><strong>Funktion</strong>, bei der Pumpe die <strong>Kennlinie</strong> aus dem Datenblatt, bei anderen Geräten den <strong>Kv-Wert</strong> und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.</li>
 <li><strong>Freiraum für die Wartung:</strong> der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.</li>
 </ul>
+<p>Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.</p>
 <p>Unter <strong>Fertige Module</strong> setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.</p>
 <h2 id="leitungen">Leitungen</h2>
-<p>Klicke auf einen grünen Anschluss und danach auf einen zweiten. Das Programm schlägt einen Weg vor und setzt Winkel, Übergänge und Muffen ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.</p>
+<p>Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine Vorschau, und rechts stehen bis zu sechs Wege mit Ecken und Länge. <strong>Anderer Weg</strong> zeigt den nächsten, <strong>Übernehmen</strong> legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.</p>
+<p><img src="images/course.de.png" alt="Vorschau einer Leitung" /></p>
 <ul>
-<li><strong>Verschieben:</strong> Ziehe einen Abschnitt in der Zeichnung.</li>
-<li><strong>Hindernis:</strong> Wähle den Abschnitt und dann <strong>Das Rohr um ein Hindernis führen</strong>.</li>
-<li><strong>45°-Winkel:</strong> Eine Ecke lässt sich mit zwei 45°-Winkeln bauen, ein Versatz schräg führen. Beides senkt den Druckverlust.</li>
-<li><strong>Flexschlauch:</strong> Eine Leitung besteht ganz aus Rohr oder ganz aus Schlauch. Der Biegeradius wird geprüft, die Enden werden geklemmt oder geklebt.</li>
-<li><strong>Teil einsetzen:</strong> Kugelhahn, Verschraubung, Rückschlagventil, Elektrodenhalter, Anbohrschelle und andere Teile kommen in einen geraden Abschnitt.</li>
-<li><strong>Module für die ganze Leitung:</strong> Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.</li>
+<li><p><strong>Fluchten:</strong> Unter <strong>Beide Anschlüsse fluchten</strong> steht für jede Richtung der Abstand. Klicke auf das Gerät, das du verschieben willst.</p>
+</li>
+<li><p><strong>Kleinen Versatz beseitigen</strong> erscheint, wenn die Anschlüsse fast fluchten. Das Programm nennt, wie viele Winkel im ganzen Plan wegfallen und welche Leitungen sich mit ändern.</p>
+</li>
+<li><p><strong>Verschieben:</strong> Ziehe einen Abschnitt in der Zeichnung.</p>
+</li>
+<li><p><strong>Hindernis:</strong> Wähle den Abschnitt und dann <strong>Das Rohr um ein Hindernis führen</strong>.</p>
+</li>
+<li><p><strong>45°-Winkel:</strong> Eine Ecke lässt sich mit zwei 45°-Winkeln bauen, ein Versatz schräg führen. Beides senkt den Druckverlust.</p>
+</li>
+<li><p><strong>Flexschlauch:</strong> Eine Leitung besteht ganz aus Rohr oder ganz aus Schlauch. Der Biegeradius wird geprüft, die Enden werden geklemmt oder geklebt.</p>
+</li>
+<li><p><strong>Teil einsetzen:</strong> Kugelhahn, Verschraubung, Rückschlagventil, Elektrodenhalter, Anbohrschelle und andere Teile kommen in einen geraden Abschnitt.</p>
+</li>
+<li><p><strong>Module für die ganze Leitung:</strong> Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.</p>
+</li>
 </ul>
+<h3 id="stückliste">Stückliste</h3>
 <p>Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.</p>
+<ul>
+<li><strong>Auswählen:</strong> Mehrere Teile wählst du mit Strg oder Umschalt. Sie werden in der 3D-Ansicht und in der Zeichnung hervorgehoben. Der Pfeil vor gleichen Teilen zeigt sie einzeln.</li>
+<li><strong>Löschen:</strong> Entf entfernt Teile, die du eingesetzt hast, zum Beispiel einen Kugelhahn. Die Rohre davor und dahinter werden zu einem Rohr. Winkel, T-Stücke und Übergänge ergeben sich aus dem Weg der Leitung und lassen sich nicht einzeln entfernen.</li>
+<li><strong>Verbrauchsmaterial</strong> wie Kleber und Reiniger ist gekennzeichnet, weil es nicht eingebaut wird.</li>
+</ul>
 <h2 id="leitungen-automatisch-verlegen">Leitungen automatisch verlegen</h2>
-<p>Der Zauberstab in der Werkzeugleiste verlegt alle Leitungen des Kreislaufs: Skimmer und Bodenabläufe, Pumpe, Filter, Wasseraufbereitung, Einläufe. Die Geräte bleiben dort, wo du sie hingestellt hast. Vorher brauchen sie eine Funktion.</p>
+<p>Der Zauberstab in der Werkzeugleiste verlegt alle Leitungen des Kreislaufs: Skimmer und Bodenabläufe, Pumpe, Filter, Wasseraufbereitung, Einläufe. Vorher brauchen die Geräte eine Funktion.</p>
 <p><img src="images/variants.de.png" alt="Varianten vergleichen" /></p>
-<p>Du siehst mehrere Varianten mit Preis, Klebestellen, Durchfluss und Hinweisen neben deinem bisherigen Plan. Vorhandene Leitungen lassen sich behalten, Kugelhähne und Bypässe auf Wunsch einsetzen. Was nicht verbunden werden konnte, steht bei der Variante. <strong>Rückgängig</strong> stellt die bisherigen Leitungen wieder her.</p>
+<p>Du siehst mehrere Varianten mit Preis, Klebestellen, Durchfluss und Hinweisen neben deinem bisherigen Plan. Vorhandene Leitungen lassen sich behalten, Kugelhähne und Bypässe auf Wunsch einsetzen. Was nicht verbunden werden konnte, steht bei der Variante.</p>
+<p>Kein Gerät bewegt sich ohne deine Zustimmung. Braucht ein kleiner Versatz zusätzliche Winkel, nennt das Programm das Gerät und die Strecke. Ein Klick darauf verschiebt es und berechnet die Varianten neu.</p>
+<p><strong>Rückgängig</strong> stellt die bisherigen Leitungen wieder her.</p>
 <h2 id="strömung-und-prüfungen">Strömung und Prüfungen</h2>
 <p>Sobald eine Pumpe mit Kennlinie auf beiden Seiten mit dem Pool verbunden ist, zeigt der Reiter <strong>Strömung</strong> Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung, auch für den verschmutzten Filter kurz vor dem Rückspülen. Es ist eine Schätzung mit üblichen Verlustbeiwerten. Vergleiche sie nach dem Bau mit Manometer oder Durchflussmesser.</p>
 <p>Die Liste <strong>Probleme</strong> nennt zum Beispiel:</p>
