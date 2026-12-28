@@ -53,7 +53,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(28, tools.Count);
+        Assert.Equal(33, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);
@@ -132,6 +132,35 @@ public sealed class McpTests : IAsyncLifetime
         Device moved = PlanFile.Load(Plan).FindDevice(pump.Id)!;
         Assert.Equal(("Pumpe neu", pump.Position.X + 10), (moved.Name, moved.Position.X));
         Assert.Contains(" | ", await Call("read_lists", new() { ["file"] = Plan, ["table"] = 0 }), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BuildsAPipeRunPartByPart()
+    {
+        await Call("create_plan", new() { ["file"] = Plan, ["template"] = "ExampleRoom" });
+        RoomPlan plan = PlanFile.Load(Plan);
+        int id = plan.Routes[0].Id;
+        var start = (PortEnd)plan.Routes[0].Start;
+        await Call("remove_pipe_run", new() { ["file"] = Plan, ["route"] = id });
+        string at = $"device {start.Device} port {start.Port}";
+        IReadOnlyList<PartOffer> first = PlanBuilder.Offers(PlanFile.Load(Plan), TestParts.Library, new PortTarget(start.Device, start.Port));
+
+        string text = await Call("attach_part", new() { ["file"] = Plan, ["connection"] = at, ["part"] = first[0].Part.Id });
+        int run = PlanFile.Load(Plan).Routes[^1].Id;
+        Assert.Contains($"\"run {run} end\"", text, StringComparison.Ordinal);
+        if (first[0].Part.Id != PlanParts.Pipe)
+        {
+            await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"run {run} end", ["part"] = PlanParts.Pipe });
+        }
+
+        await Call("attach_part", new() { ["file"] = Plan, ["connection"] = $"run {run} end", ["part"] = PlanParts.BallValve });
+        await Call("update_part", new() { ["file"] = Plan, ["route"] = run, ["part"] = 0, ["newPart"] = PlanParts.Coupling });
+        await Call("set_pipe_length", new() { ["file"] = Plan, ["route"] = run, ["piece"] = 0, ["length"] = 300 });
+        Assert.Contains("L = 300 mm", await Call("list_pieces", new() { ["file"] = Plan, ["route"] = run }), StringComparison.Ordinal);
+        Assert.Equal(PlanParts.Coupling, Assert.Single(PlanFile.Load(Plan).FindRoute(run)!.Parts).PartId);
+
+        await Call("remove_pieces", new() { ["file"] = Plan, ["route"] = run, ["pieces"] = new[] { 0 } });
+        Assert.DoesNotContain(PlanModel.Create(PlanFile.Load(Plan), TestParts.Library).Pipes, p => p.Route == run);
     }
 
     [Fact]

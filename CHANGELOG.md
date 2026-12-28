@@ -2,6 +2,17 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.2.1 (2026-12-28)
+
+Preview of building by hand (milestone M12):
+
+- New: A click on a green connection lists the parts that fit to it. Pipe runs are built part by part, with open ends and open branches that are reported as problems until they are connected or closed.
+- New: A new pipe is 50 cm long. Its length can be changed while the run has an open end, and adjusts itself when two connections in one line are joined.
+- New: A click on a pipe or fitting selects this one part. It can be moved, exchanged for a part with the same connections, or removed.
+- Changed: Every part can be deleted, also elbows, tees, adapters and pipes. Pipes in one line are joined, others get an open end. Only couplings between two stock pipes still follow from the length.
+- New for Claude: The tools `attach_part`, `list_pieces`, `remove_pieces`, `update_part` and `set_pipe_length`; `connect` also joins open ends.
+- Plans with open ends cannot be opened with older versions.
+
 ## v1.2.0 (2026-12-28)
 
 A library with devices and parts that you can extend from data sheets. It completes milestone M11 that was introduced with v1.1.1:

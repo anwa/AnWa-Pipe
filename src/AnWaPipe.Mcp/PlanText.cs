@@ -5,6 +5,7 @@ using AnWaPipe.Core.Automation;
 using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
 using AnWaPipe.Core.Geometry;
+using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Reports;
 using AnWaPipe.Core.Rooms;
@@ -57,6 +58,16 @@ internal static class PlanText
             {
                 InlinePart part = route.Parts[i];
                 text.AppendLine(CultureInfo.InvariantCulture, $"    part {i}: {part.PartId} in section {part.Section} at {"XYZ"[route.Axis(part.Section)]} {N(part.Coordinate)}{(part.IsClosed ? ", closed" : string.Empty)}");
+            }
+        }
+
+        FreeConnection[] free = [.. PlanBuilder.FreeConnections(plan, store.Library)];
+        if (free.Length > 0)
+        {
+            text.AppendLine("Free connections, for attach_part and connect:");
+            foreach (FreeConnection connection in free)
+            {
+                text.AppendLine(CultureInfo.InvariantCulture, $"  \"{Address(connection.Target)}\" at {P(connection.Point)}, next part goes {Direction(connection.Direction)}");
             }
         }
 
@@ -123,14 +134,26 @@ internal static class PlanText
         return text.ToString();
     }
 
+    /// <summary>How the tools name a free connection.</summary>
+    public static string Address(PlanTarget target) => target switch
+    {
+        PortTarget port => string.Create(CultureInfo.InvariantCulture, $"device {port.Device} port {port.Port}"),
+        OpenTarget open => string.Create(CultureInfo.InvariantCulture, $"run {open.Route} {(open.AtStart ? "start" : "end")}"),
+        TeeTarget tee => string.Create(CultureInfo.InvariantCulture, $"run {tee.Route} part {tee.Part}"),
+        _ => string.Empty
+    };
+
+    public static string Piece(int number, PlanPiece piece) => string.Create(CultureInfo.InvariantCulture, $"{number}: {piece.Article} {piece.Description}, section {piece.Section}{(piece.InlinePart is int part ? $", part {part}" : string.Empty)}, at {P(piece.Place)}");
+
     private static string End(RoomPlan plan, RouteEnd end) => end switch
     {
         PortEnd port => $"device {port.Device} port {port.Port} (\"{plan.FindDevice(port.Device)!.Name}\")",
         BranchEnd branch => $"a tee in pipe run {branch.Route} section {branch.Section} at {N(branch.Coordinate)}",
+        OpenEnd open => open.Kind == OpenEndKind.Cap ? "a cap" : "an open end",
         _ => string.Empty
     };
 
-    private static string Direction(Vec3 direction) => $"{(direction[direction.MainAxis()] > 0 ? "+" : "-")}{"XYZ"[direction.MainAxis()]}";
+    internal static string Direction(Vec3 direction) => $"{(direction[direction.MainAxis()] > 0 ? "+" : "-")}{"XYZ"[direction.MainAxis()]}";
 
     private static string P(Vec3 point) => $"({N(point.X)}, {N(point.Y)}, {N(point.Z)})";
 

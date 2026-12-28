@@ -30,8 +30,8 @@ public partial class ManualTests
     {
         string[] known = [.. language == L.German ? L.GermanTexts.Values : L.GermanTexts.Keys];
         // Descriptions that are not names in the application.
-        string[] others = ["Vor dem ersten Schnitt", "Einbauteile", "Maße und Position", "Art des Anschlusses", "Kennlinie", "Kv-Wert", "Verschieben", "Fluchten", "Auswählen", "Löschen", "Hindernis", "45°-Winkel", "Flexschlauch", "Module für die ganze Leitung",
-            "Before the first cut", "Built-in parts", "Dimensions and position", "Type of the connection", "curve", "Kv value", "Move", "Align", "Select", "Delete", "Obstacle", "45° elbows", "Flexible hose", "Modules for the whole pipe run"];
+        string[] others = ["Vor dem ersten Schnitt", "Einbauteile", "Maße und Position", "Art des Anschlusses", "Kennlinie", "Kv-Wert", "Verschieben", "Fluchten", "Auswählen", "Löschen", "Hindernis", "45°-Winkel", "Flexschlauch", "Module für die ganze Leitung", "Rohrlänge", "Ein Teil ändern", "Ein Teil löschen",
+            "Before the first cut", "Built-in parts", "Dimensions and position", "Type of the connection", "curve", "Kv value", "Move", "Align", "Select", "Delete", "Obstacle", "45° elbows", "Flexible hose", "Modules for the whole pipe run", "Length of a pipe", "Change a part", "Delete a part"];
         IEnumerable<string> names = Bold().Matches(File.ReadAllText(Path.Combine(s_folder, $"manual.{language}.md"))).Select(m => m.Groups[1].Value.TrimEnd(':'))
             .Where(name => !name.Contains('…', StringComparison.Ordinal));
         Assert.All(names.Except(others), name => Assert.Contains(known, k => k.StartsWith(name, StringComparison.OrdinalIgnoreCase)));

@@ -153,8 +153,8 @@ public sealed class AlignmentTests
         PlanPiece[] all = [.. groups.SelectMany(g => g.Pieces)];
         Assert.Equal(all.Length, all.Distinct().Count());
 
-        PlanPiece valve = Assert.Single(all, p => p.CanRemove);
-        var joined = PlanModel.Create(PlanPieces.Remove(plan, all), TestParts.Library);
+        PlanPiece valve = Assert.Single(all, p => p.InlinePart is not null);
+        var joined = PlanModel.Create(PlanBuilder.Remove(plan, TestParts.Library, [valve]), TestParts.Library);
         Assert.Equal(model.Pipes.Count - 1, joined.Pipes.Count);
         Assert.DoesNotContain(joined.Fittings, f => f.Fitting.Fitting.Id == valve.Article);
     }
@@ -168,8 +168,8 @@ public sealed class AlignmentTests
             plan = PlanEditor.AddPart(plan, 3, new InlinePart(PlanParts.BallValve, 2, x));
         }
 
-        PlanPiece[] valves = [.. PlanPieces.Create(PlanModel.Create(plan, TestParts.Library)).SelectMany(g => g.Pieces).Where(p => p.CanRemove)];
-        RoomPlan rest = PlanPieces.Remove(plan, valves.Where(v => v.InlinePart != 1));
+        PlanPiece[] valves = [.. PlanPieces.Create(PlanModel.Create(plan, TestParts.Library)).SelectMany(g => g.Pieces).Where(p => p.InlinePart is not null)];
+        RoomPlan rest = PlanBuilder.Remove(plan, TestParts.Library, valves.Where(v => v.InlinePart != 1));
 
         Assert.Equal([1500.0], rest.Routes[0].Parts.Select(p => p.Coordinate));
     }

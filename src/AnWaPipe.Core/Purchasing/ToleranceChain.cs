@@ -6,7 +6,7 @@ namespace AnWaPipe.Core.Purchasing;
 /// <summary>
 /// The pipes of a run that lie along one axis of the room. Both ends of a run are fixed, at a device or at a tee of
 /// another run, so the deviations of these pipes and their fittings add up between them. A diagonal pipe belongs to
-/// both of its axes; a run of hose gives way and has no chain.
+/// both of its axes; a run of hose gives way and a run with an open end is not held, so they have no chain.
 /// </summary>
 /// <param name="Axis">0 for X, 1 for Y, 2 for Z.</param>
 /// <param name="Pipes">Indices in the pipes of the plan.</param>
@@ -23,7 +23,7 @@ public sealed record ToleranceChain(int Route, int Axis, IReadOnlyList<int> Pipe
     public static IReadOnlyList<ToleranceChain> Create(PlanModel model, RoomPlan plan, CuttingSettings settings)
     {
         var chains = new List<ToleranceChain>();
-        foreach (PipeRoute route in plan.Routes.Where(r => r.Hose is null))
+        foreach (PipeRoute route in plan.Routes.Where(r => r.Hose is null && !r.HasOpenEnd))
         {
             ToleranceChain[] own =
             [

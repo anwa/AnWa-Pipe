@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: 28.12.2026. Die Meilensteine M1 bis M11 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 28.12.2026. Die Meilensteine M1 bis M11 sind abgeschlossen. M12 ist umgesetzt und wartet auf die Freigabe. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
@@ -350,12 +350,12 @@ Ergebnis: Geräte und Teile an einem Ort, erweiterbar mit Claude
 
 Ergebnis: Leitungen Teil für Teil von Hand bauen
 
-- [ ] Planformat mit einzelnen Teilen und ihren Verbindungen; vorhandene Pläne werden beim Öffnen umgewandelt
-- [ ] Die automatische Leitungsführung erzeugt dieselben Teile
-- [ ] Anschluss wählen; nur passende Teile werden angeboten
-- [ ] Ein neues Rohr ist 50 cm lang; mit einem Fitting oder einem fluchtenden Ziel verbunden passt sich die Länge an
-- [ ] Teile tauschen und entlang der Rohrachse verschieben, solange es Spielraum gibt
-- [ ] Jedes Teil löschen; fluchtende Rohre werden verbunden, offene Enden als Problem gemeldet
+- [x] Planformat mit einzelnen Teilen, offenen Enden und offenen Abgängen; vorhandene Pläne öffnen sich unverändert und brauchen keine Umwandlung
+- [x] Die automatische Leitungsführung erzeugt dieselben Teile
+- [x] Anschluss wählen; nur passende Teile werden angeboten
+- [x] Ein neues Rohr ist 50 cm lang; mit einem Fitting oder einem fluchtenden Ziel verbunden passt sich die Länge an
+- [x] Teile tauschen und entlang der Rohrachse verschieben, solange es Spielraum gibt
+- [x] Jedes Teil löschen; fluchtende Rohre werden verbunden, offene Enden als Problem gemeldet
 
 ### M13 – Frei drehen und Schellen
 
@@ -377,6 +377,8 @@ Entschieden:
 - 28.12.2026: Das GitHub-Repository wird öffentlich. Releases beginnen mit dem Abschluss von M3. Die Lizenz ist MIT.
 - 28.12.2026: Pumpe ist die Speck BADU Magic II 6, Filter der OKU Bali 400 mit 6-Wege-Ventil. Die übrigen Geräte bleiben Platzhalter.
 - 28.12.2026: Bauen von Hand kommt in M10 bis M13. Das Programm verschiebt kein Gerät von selbst, sondern fragt, welches es verschieben soll. Noch nicht eingebaute Teile zählen in Einkaufsliste und Preis mit.
+
+- 28.12.2026: Eine Leitung bleibt im Plan eine geordnete Kette aus Abschnitten und Teilen, auch wenn sie von Hand gebaut ist. So nutzen Handarbeit und Automatik dieselben Daten. Muffen zwischen zwei Stangen ergeben sich weiterhin aus der Länge.
 
 Offen:
 

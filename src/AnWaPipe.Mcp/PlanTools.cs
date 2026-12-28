@@ -7,6 +7,7 @@ using AnWaPipe.Core.Drawings;
 using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
+using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Reports;
 using AnWaPipe.Core.Rooms;
@@ -203,22 +204,30 @@ public sealed class PlanTools(PlanStore store)
         Change(file, plan => PlanEditor.RemoveDevice(plan, Find(plan, device).Id));
 
     [McpServerTool(Name = "connect", Destructive = false)]
-    [Description("Lays one pipe run between two free ports, or from a port to a tee in an existing pipe run. Give toDevice and toPort, or toRoute with section and coordinate. For the whole circuit use apply_variant.")]
+    [Description("Lays one pipe run between two free ports, or from a port to a tee in an existing pipe run. Give toDevice and toPort, or toRoute with section and coordinate. fromConnection and toConnection take a free connection as read_plan names it, for example \"run 3 end\"; a pipe with an open end gets the length that fits. For the whole circuit use apply_variant.")]
     public string Connect(
         [Description(FileText)] string file,
-        int fromDevice,
-        int fromPort,
+        int? fromDevice = null,
+        int? fromPort = null,
         int? toDevice = null,
         int? toPort = null,
         [Description("Pipe run that gets the tee.")] int? toRoute = null,
         int? section = null,
         [Description("World coordinate in mm of the tee along the axis of the section.")] double? coordinate = null,
-        [Description("True for flexible hose, which is usual outside the room.")] bool hose = false) =>
+        [Description("True for flexible hose, which is usual outside the room.")] bool hose = false,
+        string? fromConnection = null,
+        string? toConnection = null) =>
         Change(file, plan =>
         {
-            CheckPort(plan, fromDevice, fromPort);
+            PlanTarget from = fromConnection is not null ? Free(plan, fromConnection)
+                : fromDevice is int first && fromPort is int firstPort ? Free(plan, $"device {first} port {firstPort}")
+                : throw new McpException("Give fromDevice and fromPort, or fromConnection.");
             PlanTarget target;
-            if (toDevice is int device && toPort is int port)
+            if (toConnection is not null)
+            {
+                target = Free(plan, toConnection);
+            }
+            else if (toDevice is int device && toPort is int port)
             {
                 CheckPort(plan, device, port);
                 target = new PortTarget(device, port);
@@ -230,11 +239,15 @@ public sealed class PlanTools(PlanStore store)
             }
             else
             {
-                throw new McpException("Give toDevice and toPort, or toRoute, section and coordinate.");
+                throw new McpException("Give toDevice and toPort, or toRoute, section and coordinate, or toConnection.");
             }
 
-            var from = new PortTarget(fromDevice, fromPort);
             HoseRun? run = hose ? new HoseRun() : null;
+            if (from is not PortTarget || target is OpenTarget or TeeTarget)
+            {
+                return PlanBuilder.Proposals(plan, store.Library, from, target, run)[0].Plan;
+            }
+
             try
             {
                 return PlanEditor.Connect(plan, from, target, run, new RouteStyle());
@@ -299,8 +312,86 @@ public sealed class PlanTools(PlanStore store)
         {
             CheckSection(plan, route, 0);
             return part >= 0 && part < plan.FindRoute(route)!.Parts.Count
-                ? PlanEditor.RemovePart(plan, route, part)
+                ? PlanBuilder.Remove(plan, store.Library, Pieces(plan, route).Where(p => p.InlinePart == part))
                 : throw new McpException($"Pipe run {route} has no part {part}.");
+        });
+
+    [McpServerTool(Name = "attach_part", Destructive = false)]
+    [Description("Builds a pipe run by hand: puts one part to a free connection. Only a part that fits is accepted; the message then names the ones that do. A pipe gets 500 mm cut length unless another one is given. read_plan names the free connections.")]
+    public string AttachPart(
+        [Description(FileText)] string file,
+        [Description("Free connection as read_plan names it, for example \"device 1 port 0\", \"run 3 end\" or \"run 3 part 0\".")] string connection,
+        [Description("Id from list_parts.")] string part,
+        [Description("Where an elbow or the branch of a tee leads: +X, -X, +Y, -Y, +Z or -Z.")] string? direction = null,
+        [Description("True to put the pipe into the branch of a tee; direction is then the one of its run.")] bool atBranch = false,
+        [Description("Cut length of a pipe in mm.")] double length = PlanBuilder.UsualLength) =>
+        Change(file, plan =>
+        {
+            PlanTarget target = Free(plan, connection);
+            IReadOnlyList<PartOffer> offers = PlanBuilder.Offers(plan, store.Library, target);
+            string? way = direction?.ToUpperInvariant();
+            PartOffer offer = offers.FirstOrDefault(o => o.Part.Id == part && o.AtBranch == atBranch && (o.Direction is { } d ? PlanText.Direction(d) == way : way is null))
+                ?? throw new McpException($"This does not fit. Possible: {string.Join("; ", offers.GroupBy(o => (o.Part, o.AtBranch)).Select(Describe))}.");
+            return PlanBuilder.Attach(plan, store.Library, target, offer, length).Plan;
+        });
+
+    [McpServerTool(Name = "list_pieces", ReadOnly = true)]
+    [Description("All single pipes and fittings of a pipe run with their numbers, cut lengths and places, also the ones that follow from its course.")]
+    public string ListPieces([Description(FileText)] string file, int route)
+    {
+        RoomPlan plan = PlanStore.Load(file);
+        CheckSection(plan, route, 0);
+        return string.Join('\n', Pieces(plan, route).Select((p, i) => PlanText.Piece(i, p)));
+    }
+
+    [McpServerTool(Name = "remove_pieces")]
+    [Description("Removes single pipes or fittings. Pipes in one line on both sides of a fitting become one pipe; other pipes get an open end.")]
+    public string RemovePieces([Description(FileText)] string file, int route, [Description("Numbers from list_pieces.")] int[] pieces) =>
+        Change(file, plan =>
+        {
+            CheckSection(plan, route, 0);
+            var model = PlanModel.Create(plan, store.Library);
+            PlanPiece[] chosen = [.. pieces.Select(i => Piece(plan, route, i))];
+            return chosen.All(p => PlanBuilder.CanRemove(model, p))
+                ? PlanBuilder.Remove(plan, store.Library, chosen)
+                : throw new McpException("A coupling between two stock pipes follows from their length and cannot be removed.");
+        });
+
+    [McpServerTool(Name = "update_part", Destructive = false)]
+    [Description("Exchanges a part in a pipe for another one with the same connections, moves it along the pipe as far as there is room, turns or closes it. Values that are left out stay.")]
+    public string UpdatePart(
+        [Description(FileText)] string file,
+        int route,
+        [Description("Number of the part in the pipe run, from read_plan.")] int part,
+        [Description("Id from list_parts.")] string? newPart = null,
+        [Description("World coordinate in mm of its centre along the axis of the section.")] double? coordinate = null,
+        [Description("Quarter turns around the pipe.")] int? turns = null,
+        [Description("True when the part looks against the direction of the pipe run.")] bool? reversed = null,
+        bool? closed = null) =>
+        Change(file, plan =>
+        {
+            CheckSection(plan, route, 0);
+            if (part < 0 || part >= plan.FindRoute(route)!.Parts.Count)
+            {
+                throw new McpException($"Pipe run {route} has no part {part}.");
+            }
+
+            plan = newPart is null ? plan : PlanBuilder.Swap(plan, store.Library, route, part, newPart);
+            InlinePart old = plan.FindRoute(route)!.Parts[part];
+            plan = PlanEditor.UpdatePart(plan, route, part, old with { Turns = turns ?? old.Turns, Reversed = reversed ?? old.Reversed, IsClosed = closed ?? old.IsClosed });
+            return coordinate is double place ? PlanBuilder.MovePart(plan, store.Library, route, part, place) : plan;
+        });
+
+    [McpServerTool(Name = "set_pipe_length", Destructive = false)]
+    [Description("Changes the cut length of a pipe in a run with an open end. Everything up to the open end moves along. In other runs the length follows from the connections.")]
+    public string SetPipeLength([Description(FileText)] string file, int route, [Description("Number from list_pieces.")] int piece, [Description("Cut length in mm.")] double length) =>
+        Change(file, plan =>
+        {
+            CheckSection(plan, route, 0);
+            PlanPiece chosen = Piece(plan, route, piece);
+            PlannedPipe pipe = PlanModel.Create(plan, store.Library).Pipes.FirstOrDefault(p => PlanPieces.Of(p) == chosen)
+                ?? throw new McpException($"Piece {piece} is no pipe.");
+            return PlanBuilder.SetLength(plan, pipe, length);
         });
 
     [McpServerTool(Name = "add_to_project", Destructive = false)]
@@ -516,6 +607,31 @@ public sealed class PlanTools(PlanStore store)
     }
 
     private string Change(string file, Func<RoomPlan, RoomPlan> change) => PlanText.Plan(store.Change(file, change), store);
+
+    private PlanPiece[] Pieces(RoomPlan plan, int route)
+    {
+        var model = PlanModel.Create(plan, store.Library);
+        return [.. model.Pipes.Where(p => p.Route == route).Select(PlanPieces.Of), .. model.Fittings.Where(f => f.Route == route).Select(PlanPieces.Of)];
+    }
+
+    private PlanPiece Piece(RoomPlan plan, int route, int number)
+    {
+        PlanPiece[] pieces = Pieces(plan, route);
+        return number >= 0 && number < pieces.Length ? pieces[number] : throw new McpException($"Pipe run {route} has no piece {number}. Call list_pieces.");
+    }
+
+    private PlanTarget Free(RoomPlan plan, string connection)
+    {
+        PlanTarget[] free = [.. PlanBuilder.FreeConnections(plan, store.Library).Select(f => f.Target)];
+        return free.FirstOrDefault(t => PlanText.Address(t).Equals(connection.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new McpException($"\"{connection}\" is no free connection. Free are: {string.Join(", ", free.Select(PlanText.Address))}.");
+    }
+
+    private static string Describe(IGrouping<(Part Part, bool AtBranch), PartOffer> offers)
+    {
+        string[] ways = [.. offers.Select(o => o.Direction).OfType<Vec3>().Select(PlanText.Direction)];
+        return $"{offers.Key.Part.Id} ({offers.Key.Part.Name}{(offers.Key.AtBranch ? ", atBranch" : string.Empty)}{(ways.Length > 0 ? $", direction {string.Join(" ", ways)}" : string.Empty)})";
+    }
 
     private static Device Placed(Device device, double? x, double? y, double? z, MountSide? side, double? along, double? offset) => device.Mount is { } mount
         ? device with { Mount = mount with { Side = side ?? mount.Side, Along = along ?? mount.Along, Offset = offset ?? mount.Offset } }

@@ -131,8 +131,9 @@ public partial class PlanView : UserControl
         HintText.Text = session.Proposal is { } proposal
             ? L.F($"Preview of the new pipe run, course {proposal.Index + 1} of {proposal.Plans.Count}. All courses and the alignment of the devices are on the right.")
             : session.ConnectFrom is null
-            ? L.T("Click a green connection to lay a pipe. Drag devices, pipes and valves in the drawing. Turn the 3D view with the right mouse button.")
-            : L.T("Now click the second connection, or a pipe for a branch.");
+            ? L.T("Click a green connection to attach a part or to lay a pipe. Click a part to change it, Del removes it. Turn the 3D view with the right mouse button.")
+            : session.ConnectFrom is PipeTarget ? L.T("Now click the second connection, or a pipe for a branch.")
+            : L.T("Choose the next part on the right. Or click a second connection or a pipe, and the program lays the pipes to it.");
         CancelConnection.Visibility = session.ConnectFrom is null && session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
         AcceptConnection.Visibility = session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
         NextCourse.Visibility = session.Proposal is { Plans.Count: > 1 } ? Visibility.Visible : Visibility.Collapsed;
@@ -202,6 +203,14 @@ public partial class PlanView : UserControl
         {
             // Consumables and extras have no pieces and keep their mark.
             _chosen.RemoveWhere(key => !key.StartsWith(Consumable, StringComparison.Ordinal) && !key.StartsWith(Extra, StringComparison.Ordinal));
+        }
+
+        // What was clicked in a view is also marked here, when its row is visible.
+        HashSet<PlanPiece> pieces = [.. session.Pieces];
+        if (!pieces.SetEquals(rows.Where(r => _chosen.Contains(r.Key)).SelectMany(r => r.Pieces)))
+        {
+            HashSet<string> others = [.. rows.Where(r => r.Pieces.Count == 0).Select(r => r.Key)];
+            _chosen = [.. _chosen.Where(others.Contains), .. rows.Where(r => r.Pieces is [var piece] && pieces.Contains(piece)).Select(r => r.Key)];
         }
 
         bool updating = _updating;
@@ -313,20 +322,20 @@ public partial class PlanView : UserControl
     private void DeletePieces()
     {
         IReadOnlyList<PlanPiece> pieces = _session!.Pieces;
-        int removable = pieces.Count(p => p.CanRemove);
+        int removable = pieces.Count(p => PlanBuilder.CanRemove(_session.Model, p));
         if (removable == 0)
         {
-            OnRefused(L.T("Pipes, elbows, tees and adapters follow from the course of a pipe run and cannot be removed one by one. Change the course or delete the pipe run."));
+            OnRefused(L.T("A coupling between two stock pipes follows from their length and cannot be removed."));
         }
         else if (pieces.Count == 1 || MessageDialog.Confirm(
             Window.GetWindow(this),
-            removable == pieces.Count ? L.F($"{removable} parts will be removed and their pipes joined.") : L.F($"{removable} of {pieces.Count} parts can be removed. The others follow from the course of their pipe run and stay."),
+            L.F($"{removable} parts will be removed. Pipes in one line are joined, all others get an open end."),
             L.T("Remove the chosen parts?"),
             L.T("Remove"),
             L.T("Cancel"),
             StatusKind.Warning))
         {
-            _session.Change(PlanPieces.Remove(_session.Plan, pieces), new PlanSelection());
+            _session.Change(PlanBuilder.Remove(_session.Plan, _session.Library, pieces), new PlanSelection());
         }
     }
 
@@ -374,6 +383,7 @@ public partial class PlanView : UserControl
         switch (e.Key)
         {
             case Key.Escape when _session!.Proposal is not null:
+            case Key.Delete when !typing && _session!.Proposal is not null:
                 _session.CancelProposal();
                 break;
             case Key.Enter when _session!.Proposal is not null && e.OriginalSource is not (TextBox or Button):

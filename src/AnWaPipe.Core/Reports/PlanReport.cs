@@ -230,5 +230,5 @@ public static class PlanReport
 
     private static string End(RoomPlan plan, PlanModel model, int fitting, RouteEnd end) =>
         fitting >= 0 ? model.Fittings[fitting].Fitting.Fitting.Name
-            : end is PortEnd port && plan.FindDevice(port.Device) is { } device ? $"{device.Name}, {device.Ports[port.Port].Name}" : string.Empty;
+            : end is PortEnd port && plan.FindDevice(port.Device) is { } device ? $"{device.Name}, {device.Ports[port.Port].Name}" : end is OpenEnd ? L.T("open end") : string.Empty;
 }

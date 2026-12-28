@@ -5,11 +5,7 @@ namespace AnWaPipe.Core.Planning;
 
 /// <summary>One single pipe or fitting of a plan. Two pieces are equal when they sit at the same place.</summary>
 /// <param name="InlinePart">Index in the parts of the pipe run, or null for a piece that follows from the course.</param>
-public sealed record PlanPiece(string Article, string Description, bool IsPipe, int Route, int Section, int? InlinePart, Vec3 Place)
-{
-    /// <summary>True for a part that the user has put into the pipe run and can take out again.</summary>
-    public bool CanRemove => InlinePart is not null;
-}
+public sealed record PlanPiece(string Article, string Description, bool IsPipe, int Route, int Section, int? InlinePart, Vec3 Place);
 
 /// <summary>Equal pieces of the parts list.</summary>
 public sealed record PieceGroup(string Article, string Description, IReadOnlyList<PlanPiece> Pieces);
@@ -30,17 +26,6 @@ public static class PlanPieces
             .GroupBy(p => (p.Article, p.Description))
             .Select(g => new PieceGroup(g.Key.Article, g.Key.Description, [.. g]))
     ];
-
-    /// <summary>Takes parts out of their pipe runs. The pipe on both sides becomes one piece again.</summary>
-    public static RoomPlan Remove(RoomPlan plan, IEnumerable<PlanPiece> pieces)
-    {
-        foreach (PlanPiece piece in pieces.Where(p => p.CanRemove).OrderByDescending(p => p.InlinePart))
-        {
-            plan = PlanEditor.RemovePart(plan, piece.Route, piece.InlinePart!.Value);
-        }
-
-        return plan;
-    }
 
     private static Vec3 Rounded(Vec3 point) => new(Math.Round(point.X, 2), Math.Round(point.Y, 2), Math.Round(point.Z, 2));
 }

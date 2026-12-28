@@ -55,7 +55,7 @@ internal static class SceneBuilder
     public static SceneContent Create(DeviceEntry entry)
     {
         Device device = entry.ToDevice() with { Position = Vec3.Zero };
-        List<Element3D> elements = [DeviceElement(device, false, false), .. Enumerable.Range(0, device.Ports.Count).Select(i => PortElement(device, i, new PortTarget(0, i), false))];
+        List<Element3D> elements = [DeviceElement(device, false, false), .. Enumerable.Range(0, device.Ports.Count).Select(i => ConnectionElement(new FreeConnection(new PortTarget(0, i), device.PortPoint(i), device.PortDirection(i)), false))];
         return new SceneContent(elements, ToPoint(new Vec3(0, 0, device.Size.Z / 2)), device.Size.Length / 2 * 1.15);
     }
 
@@ -74,25 +74,18 @@ internal static class SceneBuilder
         {
             bool selected = selection.Device == device.Id;
             elements.Add(DeviceElement(device, selected, xray));
-            for (int port = 0; port < device.Ports.Count; port++)
-            {
-                if (!PlanEditor.IsConnected(plan, device.Id, port))
-                {
-                    var target = new PortTarget(device.Id, port);
-                    elements.Add(PortElement(device, port, target, target == session.ConnectFrom));
-                }
-            }
         }
+
+        elements.AddRange(PlanBuilder.FreeConnections(plan, session.Library).Select(f => ConnectionElement(f, f.Target == session.ConnectFrom)));
 
         foreach (PlannedPipe pipe in session.Model.Pipes)
         {
-            elements.Add(Tagged(Element(PipeMesh(pipe.Pipe), pipe.Pipe.Pipe, pipe.Pipe.Placement), new PlanSelection(Route: pipe.Route, Section: pipe.Section), chosen.Count > 0 ? chosen.Contains(PlanPieces.Of(pipe)) : null));
+            elements.Add(Tagged(Element(PipeMesh(pipe.Pipe), pipe.Pipe.Pipe, pipe.Pipe.Placement), PlanPieces.Of(pipe)));
         }
 
         foreach (PlannedFitting fitting in session.Model.Fittings)
         {
-            var tag = new PlanSelection(Route: fitting.Route, Section: fitting.Section, Part: fitting.InlinePart);
-            MeshGeometryModel3D element = Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), tag, chosen.Count > 0 ? chosen.Contains(PlanPieces.Of(fitting)) : null);
+            MeshGeometryModel3D element = Tagged(Element(Load(fitting.Fitting.Fitting).Mesh, fitting.Fitting.Fitting, fitting.Fitting.Placement), PlanPieces.Of(fitting));
             if (wrong.Contains((fitting.Route, fitting.Section)) || (fitting.InlinePart is null && wrong.Contains((fitting.Route, fitting.Section + 1))))
             {
                 // Both fittings beside a section that is too short; they are no finished pipe run.
@@ -116,17 +109,17 @@ internal static class SceneBuilder
 
         return new SceneContent(elements, ToPoint((site.Min + site.Max) * 0.5), (site.Max - site.Min).Length / 2);
 
-        MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanSelection tag, bool? isChosen)
+        MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanPiece tag)
         {
             element.Tag = tag;
-            if (isChosen is bool highlighted)
+            if (chosen.Contains(tag))
             {
-                element.Material = highlighted ? s_selected : element.Material;
-                element.IsTransparent &= !highlighted;
+                element.Material = s_selected;
+                element.IsTransparent = false;
             }
-            else if (selection.Route == tag.Route)
+            else if (chosen.Count < 2 && selection.Route == tag.Route)
             {
-                bool exact = selection.Section == tag.Section && (selection.Part is null || selection.Part == tag.Part);
+                bool exact = chosen.Count == 0 && selection.Section == tag.Section && (selection.Part is null || selection.Part == tag.InlinePart);
                 element.Material = exact ? s_selected : s_selectedRoute;
                 element.IsTransparent = false;
             }
@@ -246,12 +239,11 @@ internal static class SceneBuilder
         return xray ? SeeThrough(element) : element;
     }
 
-    private static MeshGeometryModel3D PortElement(Device device, int port, PortTarget target, bool active)
+    private static MeshGeometryModel3D ConnectionElement(FreeConnection free, bool active)
     {
-        Vec3 start = device.PortPoint(port);
         var builder = new MeshBuilder();
-        builder.AddCylinder(ToVector(start), ToVector(start + (device.PortDirection(port) * 40)), 60, 32);
-        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = active ? s_selected : s_port, Tag = target };
+        builder.AddCylinder(ToVector(free.Point), ToVector(free.Point + (free.Direction * 40)), 60, 32);
+        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = active ? s_selected : s_port, Tag = free.Target };
     }
 
     /// <summary>The mesh of a part; every mesh is read once.</summary>

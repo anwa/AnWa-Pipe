@@ -41,9 +41,9 @@ Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad 
 |---|---|
 | Strg+O, Strg+S | Öffnen, Speichern |
 | Strg+Z, Strg+Y | Rückgängig, Wiederholen |
-| Entf | Auswahl löschen, in der Stückliste die gewählten Teile entfernen |
+| Entf | Gewählte Teile, Leitung oder Gerät entfernen |
 | Eingabe | Vorschau einer Leitung übernehmen |
-| Esc | Begonnene Verbindung oder Vorschau abbrechen |
+| Esc | Weiterbauen, begonnene Verbindung oder Vorschau abbrechen |
 | F1 | Dieses Handbuch |
 
 ## Raum und Pool
@@ -87,12 +87,25 @@ Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine 
 - **Teil einsetzen:** Kugelhahn, Verschraubung, Rückschlagventil, Elektrodenhalter, Anbohrschelle und andere Teile kommen in einen geraden Abschnitt.
 - **Module für die ganze Leitung:** Elektrodenhalter mit Dosierstelle, Anschluss aller freien Einläufe oder aller freien Skimmer und Abläufe.
 
+### Von Hand bauen
+
+![Teile an einen Anschluss ansetzen](images/build.de.png)
+
+Klicke auf einen grünen Anschluss. Rechts stehen unter **Teil ansetzen** nur die Teile, die daran passen, bei Winkeln und T-Stücken mit der Richtung. Nach jedem Teil geht es an seinem freien Ende weiter, bis du auf **Hier aufhören** klickst. Offene Enden und offene Abgänge bleiben grün und stehen in der Liste der Probleme, bis du sie verbindest oder mit einer Endkappe verschließt.
+
+- **Rohrlänge:** Ein neues Rohr ist 50 cm lang. Solange die Leitung ein offenes Ende hat, änderst du unter **Sägelänge in mm** jedes ihrer Rohre. Sonst ergibt sich die Länge aus den Anschlüssen.
+- **Verbinden:** Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst schlägt das Programm Wege mit Winkeln vor.
+- **Ein Teil ändern:** Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter **Gegen ein anderes Teil tauschen** ein Teil mit gleichen Anschlüssen.
+- **Ein Teil löschen:** Entf oder **Dieses Teil entfernen**. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.
+
+Teile lassen sich in Schritten von 90° ausrichten. Schräg verläuft ein Rohr nur zwischen zwei 45°-Winkeln.
+
 ### Stückliste
 
 Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.
 
 - **Auswählen:** Mehrere Teile wählst du mit Strg oder Umschalt. Sie werden in der 3D-Ansicht und in der Zeichnung hervorgehoben. Der Pfeil vor gleichen Teilen zeigt sie einzeln.
-- **Löschen:** Entf entfernt Teile, die du eingesetzt hast, zum Beispiel einen Kugelhahn. Die Rohre davor und dahinter werden zu einem Rohr. Winkel, T-Stücke und Übergänge ergeben sich aus dem Weg der Leitung und lassen sich nicht einzeln entfernen.
+- **Löschen:** Entf entfernt die gewählten Teile. Nur Muffen zwischen zwei Stangen bleiben, weil sie sich aus der Länge der Stangen ergeben.
 - **Verbrauchsmaterial** wie Kleber und Reiniger ist gekennzeichnet, weil es nicht eingebaut wird.
 
 ## Leitungen automatisch verlegen

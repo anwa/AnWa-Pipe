@@ -21,6 +21,7 @@ AnWa-Pipe is a Windows desktop tool for planning the PVC-U pipework of a swimmin
 - Lengths are in millimetres. Shop dimensions are non-binding: a value that is assumed or doubtful is marked as unconfirmed in the data and shown as such to the user.
 - Parts are data in `src/AnWaPipe.Core/Data/Parts`; a plain number is a shop value, every other dimension names its source. A new design type needs a template in `PartTemplates`.
 - Cut lengths have exactly one owner in Core. The 3D view, the bill of materials, the cutting plan and the SolidCraft export use its result.
+- Building by hand is `PlanBuilder`; the window and the MCP server use it for attaching, removing, exchanging and moving parts. After a change to it or to `RouteChain`, run `ManualBuildTests` once with `Sequences` raised to 300.
 - The page "Cutting and shopping" and all exports show the tables of `PlanReport`; a new list is added there, not in a single export.
 - Own parts, prices and measured dimensions of the user are in `UserCatalog`. Code that needs a part for a purpose asks `PartLibrary.Standard`, so that an own part can take its place.
 - Devices with their dimensions and sources are `DeviceEntry`; `DeviceEntry.Check` is the only validation, for the window, the import and the MCP server. The instructions in `Data/Prompts` and the skill `.claude/skills/anwa-pipe-library` describe the file format: change them together with it. A test checks their examples.

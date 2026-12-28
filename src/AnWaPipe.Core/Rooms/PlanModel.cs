@@ -79,7 +79,9 @@ public sealed class PlanModel
     }
 
     /// <summary>One side of a fitting in a section: the pipe on that side ends in its connection.</summary>
-    private sealed record Side(Vec3 Reference, Connection Connection, int Fitting, bool IsConfirmed);
+    /// <param name="Fitting">Index of the fitting, or -1 for a device and the cut end of a pipe.</param>
+    /// <param name="IsOpen">True where the run ends in the free socket of its last fitting, so that no pipe follows.</param>
+    private sealed record Side(Vec3 Reference, Connection Connection, int Fitting, bool IsConfirmed, bool IsOpen = false);
 
     /// <summary>A fitting in a section with the sides towards the start and the end of the pipe run.</summary>
     private sealed record Joint(double Position, Side TowardsStart, Side TowardsEnd);
@@ -99,10 +101,15 @@ public sealed class PlanModel
             Part part = _library[inline.PartId];
             Vec3 direction = route.Direction(inline.Section);
             Vec3 x = inline.Reversed ? -direction : direction;
-            int fitting = Add(part, new Placement(route.PointAt(inline.Section, inline.Coordinate), x, Up(x, inline.Turns)), route.Id, inline.Section, i);
+            int fitting = Add(part, new Placement(route.PointAt(inline.Section, inline.Coordinate), x, InlinePart.Up(x, inline.Turns)), route.Id, inline.Section, i);
             if (PlanParts.SplitsPipe(part))
             {
                 joints[inline.Section].Add(Between(route, inline.Section, inline.Coordinate, fitting));
+            }
+
+            if (part.Data.Kind == PartKind.Tee)
+            {
+                _problems.Add(new PlanProblem(false, L.F($"{route.Name}, section {inline.Section + 1}: the branch of the tee is open."), Route: route.Id, Section: inline.Section));
             }
         }
 
@@ -132,6 +139,14 @@ public sealed class PlanModel
         {
             _problems.Add(new PlanProblem(true, L.F($"{route.Name}: the course does not fit its ends. Propose a new course."), Route: route.Id));
             return;
+        }
+
+        foreach ((RouteEnd open, int section) in new[] { (route.Start, 0), (route.End, route.SectionCount - 1) })
+        {
+            if (open is OpenEnd { Kind: not OpenEndKind.Cap })
+            {
+                _problems.Add(new PlanProblem(false, L.F($"{route.Name}, section {section + 1}: the end is open. Connect it or close it with a cap."), Route: route.Id, Section: section));
+            }
         }
 
         if (route.Hose is { } hose)
@@ -222,6 +237,11 @@ public sealed class PlanModel
 
     private void PlaceHose(PipeRoute route, HoseRun hose, int fromSection, Side from, int toSection, Side to)
     {
+        if (from.IsOpen || to.IsOpen)
+        {
+            return;
+        }
+
         Vec3 first = route.Direction(fromSection);
         Vec3 last = route.Direction(toSection);
         (IReadOnlyList<CurvePiece> pieces, double missing, int narrow) = PipeCourse.Curve(
@@ -240,7 +260,7 @@ public sealed class PlanModel
         {
             course[0] = new CurvePiece(course[0].Start - (first * before), first, course[0].Length + before);
         }
-        else
+        else if (before > 0)
         {
             course.Insert(0, new CurvePiece(from.Reference + (first * from.Connection.StopDistance), first, before));
         }
@@ -249,7 +269,7 @@ public sealed class PlanModel
         {
             course[^1] = course[^1] with { Length = course[^1].Length + after };
         }
-        else
+        else if (after > 0)
         {
             course.Add(new CurvePiece(course[^1].End, last, after));
         }
@@ -273,6 +293,11 @@ public sealed class PlanModel
 
     private void PlacePipe(PipeRoute route, int section, Vec3 direction, Side from, Side to)
     {
+        if (from.IsOpen || to.IsOpen)
+        {
+            return;
+        }
+
         double distance = (to.Reference - from.Reference).Dot(direction);
         double missing = from.Connection.RimDistance + to.Connection.RimDistance - distance;
         if (missing > 1e-6)
@@ -349,6 +374,17 @@ public sealed class PlanModel
 
     private Side AtEnd(PipeRoute route, bool atStart, Vec3 point, Vec3 direction)
     {
+        if ((atStart ? route.Start : route.End) is OpenEnd open)
+        {
+            if (open.Kind == OpenEndKind.Cap)
+            {
+                return SideOf(Add(_library.Standard(PlanParts.Cap), Placement.Along(point, direction), route.Id, atStart ? 0 : route.SectionCount - 1, null), direction);
+            }
+
+            double diameter = _pipe["pipeDiameter"];
+            return new Side(point, new Connection(0, ConnectionType.Socket, diameter, Vec3.Zero, direction, 0, 0, diameter), -1, true, open.Kind == OpenEndKind.Fitting);
+        }
+
         if (route.Hose is not { } hose || !(atStart ? hose.ClampStart : hose.ClampEnd))
         {
             return AtSocket(route, atStart, point, direction);
@@ -411,18 +447,7 @@ public sealed class PlanModel
     }
 
     /// <summary>The part between a connection of a device and the pipe, or null for a socket and when the library has none.</summary>
-    private Part? AdapterFor(PortType type)
-    {
-        return type switch
-        {
-            PortType.Socket => null,
-            PortType.Spigot => _library.Standard(PlanParts.Coupling),
-            PortType.Thread112 => _library.Standard(PlanParts.Adapter112),
-            PortType.Thread2 => _library.Standard(PlanParts.Adapter2),
-            PortType.MaleThread112 => _library.Standard(PlanParts.FemaleAdapter112),
-            _ => _library.Parts.FirstOrDefault(p => p.Data is { Kind: PartKind.FemaleAdapter, Thread: "2\"" } && p["pipeDiameter"] == _pipe["pipeDiameter"])
-        };
-    }
+    private Part? AdapterFor(PortType type) => PlanParts.AdapterFor(_library, type);
 
     private Joint Between(PipeRoute route, int section, double coordinate, int fitting)
     {
@@ -444,18 +469,6 @@ public sealed class PlanModel
     {
         _fittings.Add(new PlannedFitting(new PlacedFitting(part, placement), route, section, inline));
         return _fittings.Count - 1;
-    }
-
-    /// <summary>The Z axis of a part in a pipe: upwards for a horizontal pipe, to the front for a vertical one.</summary>
-    private static Vec3 Up(Vec3 x, int turns)
-    {
-        Vec3 up = x.MainAxis() == 2 ? -Vec3.UnitY : Vec3.UnitZ;
-        for (int i = 0; i < ((turns % 4) + 4) % 4; i++)
-        {
-            up = x.Cross(up);
-        }
-
-        return up;
     }
 
     private void CheckRoom()

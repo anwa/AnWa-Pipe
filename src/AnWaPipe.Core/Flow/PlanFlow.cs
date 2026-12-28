@@ -112,7 +112,7 @@ public sealed class PlanFlow
         {
             foreach ((RouteEnd end, bool atStart) in new[] { (route.Start, true), (route.End, false) })
             {
-                if (end is BranchEnd)
+                if (end is BranchEnd or OpenEnd)
                 {
                     _tees[(route.Id, atStart)] = _network.AddNode();
                 }
@@ -191,12 +191,12 @@ public sealed class PlanFlow
 
         // What costs head along the run, and where valves close it.
         List<(double Position, double Coefficient, bool IsClosed, int OneWay)> parts = [];
-        foreach (PlannedFitting planned in _model.Fittings.Where(f => f.Route == route.Id && f.Fitting.Fitting.Data.Kind != PartKind.Tee))
+        foreach (PlannedFitting planned in _model.Fittings.Where(f => f.Route == route.Id && (f.Fitting.Fitting.Data.Kind != PartKind.Tee || f.InlinePart is not null)))
         {
             Part part = planned.Fitting.Fitting;
             InlinePart? inline = planned.InlinePart is int index ? route.Parts[index] : null;
             int oneWay = part.Data.Kind != PartKind.CheckValve ? 0 : inline?.Reversed == true ? -1 : 1;
-            parts.Add((Along(route, planned.Fitting.Placement.Origin).Position, Losses.Coefficient(part), inline?.IsClosed == true, oneWay));
+            parts.Add((Along(route, planned.Fitting.Placement.Origin).Position, part.Data.Kind == PartKind.Tee ? Losses.TeeSide : Losses.Coefficient(part), inline?.IsClosed == true, oneWay));
         }
 
         if (route.Hose is not null)
@@ -204,15 +204,16 @@ public sealed class PlanFlow
             parts.AddRange(route.Points.Skip(1).SkipLast(1).Select(p => (Along(route, p).Position, Losses.HoseBend, false, 0)));
         }
 
-        List<(double Position, int Node)> nodes = [(0, first), .. tees, (total, last)];
+        // No water flows between an open end and the next tee.
+        List<(double Position, int Node)> nodes = [.. route.Start is OpenEnd ? [] : new[] { (0.0, first) }, .. tees, .. route.End is OpenEnd ? [] : new[] { (total, last) }];
         for (int i = 0; i + 1 < nodes.Count; i++)
         {
             (double from, int a) = nodes[i];
             (double to, int b) = nodes[i + 1];
-            var here = parts.Where(p => p.Position >= from && (p.Position < to || i + 2 == nodes.Count)).ToList();
+            var here = parts.Where(p => p.Position >= from && (p.Position < to || (i + 2 == nodes.Count && route.End is not OpenEnd))).ToList();
             double coefficient = here.Sum(p => p.Coefficient)
-                + (i > 0 ? Losses.TeeSide : route.Start is BranchEnd ? Losses.TeeBranch : 0)
-                + (i + 2 < nodes.Count ? Losses.TeeSide : route.End is BranchEnd ? Losses.TeeBranch : 0);
+                + (i > 0 || route.Start is OpenEnd ? Losses.TeeSide : route.Start is BranchEnd ? Losses.TeeBranch : 0)
+                + (i + 2 < nodes.Count || route.End is OpenEnd ? Losses.TeeSide : route.End is BranchEnd ? Losses.TeeBranch : 0);
             var link = new FlowLink(a, b, 0, null, route, from, to, false);
             if (here.Any(p => p.IsClosed))
             {
