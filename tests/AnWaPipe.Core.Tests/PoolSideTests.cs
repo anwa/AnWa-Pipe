@@ -274,7 +274,7 @@ public sealed class PoolSideTests
         }
 
         Assert.Empty(Model(plan).Problems);
-        Assert.Equal(8, plan.Devices.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(10, plan.Devices.Select(d => d.Name).Distinct().Count());
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public sealed class PoolSideTests
         return Export(PlanModules.AddMeasuring(plan, TestParts.Library, 4), "modules");
     }
 
-    private static async Task Export(RoomPlan plan, string name)
+    internal static async Task Export(RoomPlan plan, string name)
     {
         Assert.SkipUnless(Environment.GetEnvironmentVariable("ANWAPIPE_INTEGRATION") == "1", "ANWAPIPE_INTEGRATION is not set.");
         string? keep = Environment.GetEnvironmentVariable("ANWAPIPE_DRAWINGS");

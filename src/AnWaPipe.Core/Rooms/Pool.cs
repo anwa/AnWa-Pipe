@@ -14,8 +14,25 @@ public enum PoolShape
 
 /// <summary>The basin of the pool with its inner dimensions, in the coordinates of the room.</summary>
 /// <param name="Position">The front left corner of the basin at the height of the rim; negative values are left of, in front of or below the room.</param>
-public sealed record Pool(PoolShape Shape, Vec3 Position, double Length, double Width, double Depth)
+/// <param name="SupportX">How far the supports of a frame pool stand out on the left and the right, or 0 without any.</param>
+/// <param name="SupportY">How far the supports stand out at the front and the back.</param>
+/// <param name="WaterBelowRim">Distance from the rim down to the water.</param>
+public sealed record Pool(
+    PoolShape Shape, Vec3 Position, double Length, double Width, double Depth, double SupportX = 0, double SupportY = 0, double WaterBelowRim = Pool.UsualWaterBelowRim)
 {
+    public const double UsualWaterBelowRim = 100;
+
+    [JsonIgnore]
+    public bool HasSupports => SupportX > 0 || SupportY > 0;
+
+    /// <summary>The basin with the area around it where its supports stand.</summary>
+    [JsonIgnore]
+    public Box3 Footprint => new(Bounds.Min - new Vec3(SupportX, SupportY, 0), Bounds.Max + new Vec3(SupportX, SupportY, 0));
+
+    /// <summary>The water in cubic metres.</summary>
+    [JsonIgnore]
+    public double Volume => (Shape == PoolShape.Round ? Math.PI * Math.Pow(Math.Min(Length, Width), 2) / 4 : Length * Width) * Math.Max(0, Depth - WaterBelowRim) / 1e9;
+
     [JsonIgnore]
     public Box3 Bounds => new(Position - new Vec3(0, 0, Depth), Position + new Vec3(Length, Width, 0));
 

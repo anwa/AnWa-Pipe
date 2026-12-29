@@ -1,5 +1,6 @@
 using AnWaPipe.Core.Checks;
 using AnWaPipe.Core.Flow;
+using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Localization;
 using AnWaPipe.Core.Parts;
 using AnWaPipe.Core.Purchasing;
@@ -15,7 +16,8 @@ public static class PlanReport
     public static Report Create(RoomPlan plan, PlanModel model, PurchasePlan purchase, PlanCheck check) =>
         new(plan.Name, Notes(plan, model, purchase),
         [
-            Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase), Flow(plan, model, check), Checks(plan, model, check),
+            Shopping(purchase), Cuts(plan, model, purchase), StockPipes(purchase), Deviations(plan, purchase),
+            .. Slanted(plan) is { Rows.Count: > 0 } slanted ? new[] { slanted } : [], Flow(plan, model, check), Checks(plan, model, check),
             .. purchase.Waiting.Count > 0 ? new[] { Waiting(purchase) } : []
         ]);
 
@@ -166,6 +168,29 @@ public static class PlanReport
                     Rounded(chain.Typical), Rounded(chain.Worst), chain.FitPipe is int fit ? L.F($"No. {fit + 1}") : string.Empty
                 ],
                 chain.FitPipe))
+        ]);
+
+    /// <summary>What is needed to build the slanted pipes: how far they lead in every direction, and how the elbow before them is turned.</summary>
+    private static ReportTable Slanted(RoomPlan plan) => new(
+        L.T("Slanted pipes"),
+        [
+            new(L.T("Pipe run"), ColumnKind.Text, 20),
+            new(L.T("Section"), ColumnKind.Integer, 8),
+            new(L.T("X in mm"), ColumnKind.Length, 11),
+            new(L.T("Y in mm"), ColumnKind.Length, 11),
+            new(L.T("Z in mm"), ColumnKind.Length, 11),
+            new(L.T("Between the corners in mm"), ColumnKind.Length, 14),
+            new(L.T("Slope in °"), ColumnKind.Length, 9),
+            new(L.T("Elbow turned to °"), ColumnKind.Length, 13)
+        ],
+        [
+            .. plan.Routes.Where(r => r.Hose is null).SelectMany(route => Enumerable.Range(0, route.SectionCount).Where(route.IsSlanted).Select(section =>
+            {
+                Vec3 way = route.Points[section + 1] - route.Points[section];
+                Vec3 direction = route.Direction(section);
+                double? turned = section == 0 ? null : Rounded(InlinePart.AngleOf(route.Direction(section - 1), direction.Across(route.Direction(section - 1)).Normalized()));
+                return new ReportRow([route.Name, section + 1, Rounded(way.X), Rounded(way.Y), Rounded(way.Z), Rounded(way.Length), Rounded(double.RadiansToDegrees(Math.Asin(Math.Abs(direction.Z)))), turned]);
+            }))
         ]);
 
     private static ReportTable Flow(RoomPlan plan, PlanModel model, PlanCheck check) => new(

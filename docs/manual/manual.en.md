@@ -52,6 +52,7 @@ All lengths are in millimetres. X runs from the left to the right wall, Y from t
 
 - **Doors and openings:** The distance counts from the left end of the wall, or from the front end for the left and right walls. Pipes must not run through a door.
 - **Pool:** rectangular or round, with its inner dimensions. Its position is the front left corner, measured from the front left corner of the room. The value is negative when the pool is left of the room or in front of it. **Rim Z** is the height of the rim above the floor of the room.
+- **Frame pool in cm:** seven usual sizes. The program places the pool on the ground beside the room and enters its supports and its water level. The dashed edge in the drawing is the area of the supports. The program does not know where the single supports stand; check on site that a pipe fits between them.
 - **Built-in parts:** Skimmers, inlets and floor drains sit in a wall or the floor of the pool and move with it when you change the pool.
 
 Where a pipe run leads from the pool into the room, you place a passage in the wall.
@@ -64,6 +65,10 @@ Where a pipe run leads from the pool into the room, you place a passage in the w
 - **Type of the connection:** glue socket or glue spigot 50 mm, female or male thread 1 1/2 or 2 inch. The program chooses couplings and adapters itself. Only the 2 inch male thread has no part; add an own one for it. **Union included** means that the device can be disconnected without another part.
 - **Function**, for a pump the **curve** from its data sheet, for other devices the **Kv value** and the limits of the flow. The calculation of the flow uses them.
 - **Free space for maintenance:** the room that is needed, for example, to change the lamp of the UV device or to empty the basket of the pump.
+
+Some devices are already there with the data of their makers: a skimmer of AstralPool, **Heat pumps** of Silverline, UV lamps of Pool Total and AquaForte, and the salt system QS1200 of Intex. The library names under **Sources** which values are estimated. Measure these at the device before you cut pipes.
+
+A heat pump stands outside. Place two wall passages for it, one for each direction.
 
 While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.
 
@@ -98,7 +103,21 @@ Click a green connection. On the right, **Attach a part** lists only the parts t
 - **Change a part:** Click it in the 3D view or in the drawing. On the right you move it as long as the pipes beside it leave room, or choose a part with the same connections under **Exchange for another part**.
 - **Delete a part:** Del or **Remove this part**. Pipes in one line become one pipe, all others get an open end. Choose a whole pipe run in the list on the left.
 
-Parts are turned in steps of 90°. A pipe only runs diagonally between two 45° elbows.
+### Turning fittings and building at an angle
+
+![Turning an elbow](images/turn.en.png)
+
+Click an elbow, a tee or a part in a pipe. **−15°** and **+15°** turn it around the pipe step by step, and **Angle around the pipe in °** takes any angle. 0° is upwards, or to the front at a vertical pipe. After you attach an elbow, the same fields are right above the next parts.
+
+- **What turns along:** everything behind it up to the open end. A connected branch gets a new course.
+- **What is fixed:** If a pipe run is connected at both ends, they decide how its elbows are turned. Take out a pipe behind the elbow, turn it and connect it again.
+- **Slanted courses:** If two connections are offset in two directions, the program also proposes a course with one slanted pipe. This saves elbows. Automatic laying keeps all pipes parallel to the walls.
+
+Slanted pipes are in all lists with their exact length. The table **Slanted pipes** adds the way in every direction, the slope and how the elbow is turned.
+
+### Pipe clips at the wall
+
+Insert a pipe clip into a section and choose a wall, the floor or the ceiling under **Screwed to**. The clip then sits there, and the pipe moves to its distance. If devices hold the pipe, nothing moves by itself: the program names the devices and the distance, and you click what should move. If the pipe is later too close or too far away, the problems tell how many millimetres are missing.
 
 ### Parts list
 
@@ -126,10 +145,13 @@ As soon as a pump with a curve is connected to the pool on both sides, the tab *
 
 The list **Problems** names, for example:
 
-- collisions and too little free space for maintenance,
+- collisions and too little free space for maintenance, with the parts involved and the missing millimetres,
+- pipe clips whose pipe does not fit to the wall,
 - missing ball valves and unions at devices,
 - water that flows through a device in the wrong direction,
 - an unusual order of the devices,
+- UV lamps in which air stays or that are close to dosing or electrolysis,
+- devices where the supports of the pool are,
 - too fast water, or a flow outside the limits of a device.
 
 A click on a line selects the place in the plan. Errors make the lists incomplete, hints do not.
@@ -142,6 +164,7 @@ A click on a line selects the place in the plan. Errors make the lists incomplet
 - **Cutting list:** every piece of pipe with its number, length and place. Cut pieces marked "measure on site" last, when the rest of the pipe run is in place.
 - **Pipe distribution:** which piece comes from which pipe, at the lowest price.
 - **Deviations:** how far the tolerances of sawing and gluing can add up in a pipe run.
+- **Slanted pipes:** only if there are any, with way, slope and how the elbow is turned.
 - **Water flow** and **Checks:** the results as tables.
 
 The assumptions about sawing and gluing are on the left. Saw a few test pieces, measure them and enter your values. All lists can be saved as PDF, Excel or CSV.

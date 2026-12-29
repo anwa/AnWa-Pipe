@@ -90,6 +90,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <ul>
 <li><strong>Türen und Öffnungen:</strong> Der Abstand zählt vom linken Ende der Wand, bei der linken und rechten Wand vom vorderen Ende. Leitungen dürfen nicht durch eine Tür laufen.</li>
 <li><strong>Pool:</strong> rechteckig oder rund, mit Innenmaßen. Die Position ist seine vordere linke Ecke, gemessen ab der vorderen linken Ecke des Raums. Liegt der Pool links vom Raum oder davor, ist der Wert negativ. <strong>Rand Z</strong> ist die Höhe des Beckenrands über dem Boden des Raums.</li>
+<li><strong>Aufstellpool in cm:</strong> sieben übliche Größen. Das Programm stellt den Pool neben den Raum auf den Boden und trägt Stützen und Wasserstand ein. Der gestrichelte Rand in der Zeichnung ist die Fläche der Stützen. Wo die einzelnen Stützen stehen, weiß das Programm nicht; prüfe vor Ort, ob ein Rohr dazwischen passt.</li>
 <li><strong>Einbauteile:</strong> Skimmer, Einlaufdüsen und Bodenabläufe sitzen in Wand oder Boden des Pools und wandern mit, wenn du den Pool änderst.</li>
 </ul>
 <p>Führt eine Leitung vom Pool in den Raum, setzt du an der Wand eine Durchführung.</p>
@@ -101,6 +102,8 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><strong>Funktion</strong>, bei der Pumpe die <strong>Kennlinie</strong> aus dem Datenblatt, bei anderen Geräten den <strong>Kv-Wert</strong> und die Grenzen des Durchflusses. Daraus entsteht die Strömungsberechnung.</li>
 <li><strong>Freiraum für die Wartung:</strong> der Platz, den zum Beispiel der Lampentausch am UV-Klärer oder der Korb der Pumpe braucht.</li>
 </ul>
+<p>Einige Geräte sind schon mit den Angaben ihrer Hersteller vorhanden: ein AstralPool-Skimmer, <strong>Wärmepumpen</strong> von Silverline, UV-Klärer von Pool Total und AquaForte und das Salzwassersystem QS1200 von Intex. Was davon geschätzt ist, steht in der Bibliothek unter <strong>Quellen</strong>. Miss diese Werte am Gerät, bevor du Rohre zuschneidest.</p>
+<p>Eine Wärmepumpe steht im Freien. Setze dafür zwei Wanddurchführungen, eine für jede Richtung.</p>
 <p>Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.</p>
 <p><strong>In die Bibliothek übernehmen</strong> speichert ein Gerät mit allen Angaben, damit du es auch in anderen Plänen verwenden kannst.</p>
 <p>Unter <strong>Fertige Module</strong> setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.</p>
@@ -134,7 +137,17 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><strong>Ein Teil ändern:</strong> Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter <strong>Gegen ein anderes Teil tauschen</strong> ein Teil mit gleichen Anschlüssen.</li>
 <li><strong>Ein Teil löschen:</strong> Entf oder <strong>Dieses Teil entfernen</strong>. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.</li>
 </ul>
-<p>Teile lassen sich in Schritten von 90° ausrichten. Schräg verläuft ein Rohr nur zwischen zwei 45°-Winkeln.</p>
+<h3 id="fittings-drehen-und-schräg-bauen">Fittings drehen und schräg bauen</h3>
+<p><img src="images/turn.de.png" alt="Einen Winkel drehen" /></p>
+<p>Klicke einen Winkel, ein T-Stück oder ein Teil im Rohr an. Mit <strong>−15°</strong> und <strong>+15°</strong> drehst du es schrittweise um das Rohr, unter <strong>Winkel um das Rohr in °</strong> gibst du jeden Winkel frei ein. 0° zeigt nach oben, bei einem senkrechten Rohr nach vorn. Nach dem Ansetzen eines Winkels stehen dieselben Felder gleich über den nächsten Teilen.</p>
+<ul>
+<li><strong>Was sich mitdreht:</strong> alles dahinter bis zum offenen Ende. Ein angeschlossener Abgang bekommt einen neuen Weg.</li>
+<li><strong>Was fest ist:</strong> Ist eine Leitung an beiden Enden angeschlossen, legen diese die Drehung ihrer Winkel fest. Nimm ein Rohr dahinter heraus, drehe den Winkel und verbinde es neu.</li>
+<li><strong>Schräge Wege:</strong> Liegen zwei Anschlüsse in zwei Richtungen versetzt, schlägt das Programm auch einen Weg mit einem schrägen Rohr vor. Das spart Winkel. Beim automatischen Verlegen bleiben alle Rohre parallel zu den Wänden.</li>
+</ul>
+<p>Schräge Rohre erscheinen mit genauer Länge in allen Listen. Die Tabelle <strong>Schräge Rohre</strong> nennt dazu den Weg in jeder Richtung, die Neigung und die Drehung des Winkels.</p>
+<h3 id="rohrschellen-an-der-wand">Rohrschellen an der Wand</h3>
+<p>Setze eine Rohrschelle in einen Abschnitt und wähle unter <strong>Befestigt an</strong> eine Wand, den Boden oder die Decke. Die Schelle sitzt dann dort, und das Rohr rückt auf ihren Abstand. Halten Geräte das Rohr fest, bewegt sich nichts von selbst: Das Programm nennt die Geräte und die Strecke, und du klickst an, was verschoben werden soll. Liegt das Rohr später zu nah oder zu weit weg, steht unter den Problemen, wie viele Millimeter fehlen.</p>
 <h3 id="stückliste">Stückliste</h3>
 <p>Die Stückliste rechts zeigt jede Schnittlänge. Das ist die Länge, die du sägst: Der Teil, der in den Muffen steckt, ist enthalten.</p>
 <ul>
@@ -152,10 +165,13 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <p>Sobald eine Pumpe mit Kennlinie auf beiden Seiten mit dem Pool verbunden ist, zeigt der Reiter <strong>Strömung</strong> Durchfluss, Geschwindigkeit und Druckverlust jeder Leitung, auch für den verschmutzten Filter kurz vor dem Rückspülen. Es ist eine Schätzung mit üblichen Verlustbeiwerten. Vergleiche sie nach dem Bau mit Manometer oder Durchflussmesser.</p>
 <p>Die Liste <strong>Probleme</strong> nennt zum Beispiel:</p>
 <ul>
-<li>Kollisionen und zu wenig Freiraum für die Wartung,</li>
+<li>Kollisionen und zu wenig Freiraum für die Wartung, mit den beteiligten Teilen und den fehlenden Millimetern,</li>
+<li>Rohrschellen, deren Rohr nicht zur Wand passt,</li>
 <li>fehlende Kugelhähne und Verschraubungen an Geräten,</li>
 <li>Wasser, das ein Gerät in der falschen Richtung durchströmt,</li>
 <li>eine unübliche Reihenfolge der Geräte,</li>
+<li>UV-Klärer, in denen Luft bleibt oder die nah an Dosierung oder Elektrolyse sitzen,</li>
+<li>Geräte im Bereich der Poolstützen,</li>
 <li>zu schnelles Wasser oder einen Durchfluss außerhalb der Grenzen eines Geräts.</li>
 </ul>
 <p>Ein Klick auf eine Zeile wählt die Stelle im Plan aus. Fehler machen die Listen unvollständig, Hinweise nicht.</p>
@@ -166,6 +182,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li><strong>Zuschnittliste:</strong> jedes Rohrstück mit Nummer, Länge und Einbauort. Stücke mit dem Hinweis „vor Ort messen“ schneidest du zuletzt, wenn der Rest der Leitung an seinem Platz ist.</li>
 <li><strong>Rohraufteilung:</strong> welches Stück aus welchem Rohr kommt, zum niedrigsten Preis.</li>
 <li><strong>Abweichungen:</strong> wie weit sich Säge- und Klebetoleranzen in einer Leitung aufsummieren können.</li>
+<li><strong>Schräge Rohre:</strong> nur wenn es welche gibt, mit Weg, Neigung und Drehung des Winkels.</li>
 <li><strong>Wasserströmung</strong> und <strong>Prüfungen:</strong> die Ergebnisse als Tabelle.</li>
 </ul>
 <p>Links stehen die Annahmen zu Säge und Klebung. Säge ein paar Probestücke, miss nach und trage deine Werte ein. Alle Listen lassen sich als PDF, Excel oder CSV speichern.</p>

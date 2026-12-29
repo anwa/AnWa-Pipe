@@ -171,7 +171,7 @@ public sealed class PlanProperties : StackPanel
         for (int index = 0; index < proposal.Plans.Count; index++)
         {
             PipeRoute course = proposal.Course(index);
-            list.Items.Add(new ListBoxItem { Content = L.F($"{index + 1}: {course.Points.Count - 2} corners, {Number(Math.Round(Enumerable.Range(0, course.SectionCount).Sum(course.Length)))} mm"), Padding = new Thickness(8, 4, 8, 4) });
+            list.Items.Add(new ListBoxItem { Content = L.F($"{index + 1}: {course.Points.Count - 2} corners, {Number(Math.Round(Enumerable.Range(0, course.SectionCount).Sum(course.Length)))} mm") + (Enumerable.Range(0, course.SectionCount).Any(course.IsSlanted) ? ", " + L.T("slanted") : string.Empty), Padding = new Thickness(8, 4, 8, 4) });
         }
 
         list.SelectedIndex = proposal.Index;
@@ -278,9 +278,11 @@ public sealed class PlanProperties : StackPanel
         if (Plan.Pool is not { } pool)
         {
             Children.Add(Action(L.T("Add a pool"), () => Change(PlanEditor.SetPool(Plan, PlanTemplates.PoolBeside(Plan.Room)))));
+            Children.Add(FrameSize(null));
             return;
         }
 
+        Children.Add(FrameSize(FramePool.Of(pool)));
         Children.Add(Choice("poolShape", L.T("Shape"), Enum.GetValues<PoolShape>(), shape => shape == PoolShape.Round ? L.T("Round") : L.T("Rectangular"), pool.Shape,
             v => ChangePool(p => v == PoolShape.Round ? p with { Shape = v, Width = p.Length } : p with { Shape = v })));
         if (pool.Shape == PoolShape.Round)
@@ -297,6 +299,11 @@ public sealed class PlanProperties : StackPanel
                 SizeField("poolDepth", L.T("Depth"), pool.Depth, v => ChangePool(p => p with { Depth = v }))));
         }
 
+        Children.Add(Columns(
+            NumberField("poolSupportX", L.T("Supports left, right"), pool.SupportX, v => ChangePool(p => p with { SupportX = v }), 0, 10_000),
+            NumberField("poolSupportY", L.T("Supports front, back"), pool.SupportY, v => ChangePool(p => p with { SupportY = v }), 0, 10_000),
+            NumberField("poolWater", L.T("Water below the rim"), pool.WaterBelowRim, v => ChangePool(p => p with { WaterBelowRim = v }), 0, pool.Depth)));
+        Note(L.F($"Water in the pool: {pool.Volume.ToString("0.0", L.Culture)} m³. The supports of a frame pool stand out by the given width; 0 for a pool without supports."));
         Note(L.T("Front left corner of the pool, measured from the front left corner of the room, and height of the rim above the floor of the room. Negative values are left of, in front of or below the room."));
         Children.Add(Columns([.. Axes().Select(axis => NumberField(
             $"poolPosition{axis}", axis == 2 ? L.T("Rim Z") : AxisName(axis), pool.Position[axis], v => ChangePool(p => p with { Position = p.Position.With(axis, v) })))]));
@@ -617,7 +624,7 @@ public sealed class PlanProperties : StackPanel
         AutomationProperties.SetName(list, L.T("Sections"));
         for (int i = 0; i < route.SectionCount; i++)
         {
-            list.Items.Add(new ListBoxItem { Content = L.F($"{i + 1}: {DirectionName(route.Direction(i))}, {Number(route.Length(i))} mm"), Padding = new Thickness(8, 4, 8, 4) });
+            list.Items.Add(new ListBoxItem { Content = L.F($"{i + 1}: {Heading(route.Direction(i))}, {Number(route.Length(i))} mm"), Padding = new Thickness(8, 4, 8, 4) });
         }
 
         int section = selection.Section ?? 0;
@@ -636,7 +643,7 @@ public sealed class PlanProperties : StackPanel
         }
 
         ShowCorner(route, section);
-        if (route.Length(section) >= PlanEditor.ShortestDetour)
+        if (route.Length(section) >= PlanEditor.ShortestDetour && !route.IsSlanted(section))
         {
             Note(L.T("Lead the pipe around something"));
             Children.Add(Columns([.. Axes().Where(axis => axis != route.Axis(section)).SelectMany(axis => new[] { 1, -1 }.Select(sign => (UIElement)Small(
@@ -768,12 +775,14 @@ public sealed class PlanProperties : StackPanel
         double sign = route.Direction(section)[route.Axis(section)];
         string name = _session!.Library.Parts.FirstOrDefault(p => p.Id == part.PartId)?.Name ?? part.PartId;
         var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+
+        // The wall decides how a clip that is screwed to it is turned.
         foreach (Button button in new[]
         {
             Icon(PackIconKind.DeleteOutline, L.T("Remove the part"), () => RemovePart(id, index)),
             Icon(PackIconKind.SwapHorizontal, L.T("Reverse the direction"), () => ChangePart(id, index, p => p with { Reversed = !p.Reversed })),
             Icon(PackIconKind.RotateRight, L.T("Turn around the pipe"), () => ChangePart(id, index, p => p with { Turns = (p.Turns + 1) % 4 }))
-        })
+        }.Take(part.FixedTo is null ? 3 : 2))
         {
             DockPanel.SetDock(button, Dock.Right);
             row.Children.Add(button);
@@ -787,10 +796,101 @@ public sealed class PlanProperties : StackPanel
             Children.Add(Choice($"closed{index}", L.T("In normal operation"), [false, true], closed => closed ? L.T("Closed") : L.T("Open"), part.IsClosed, v => ChangePart(id, index, p => p with { IsClosed = v })));
         }
 
+        if (_session.Library.Parts.Any(p => p.Id == part.PartId && p.Data.Kind == PartKind.PipeClip))
+        {
+            ShowClip(route, index);
+        }
+
         if (_session.Library.Parts.Any(p => p.Id == part.PartId && p.Data.Kind == PartKind.Tee))
         {
             Children.Add(Action(L.T("Continue at the open branch"), () => _session.StartConnection(new TeeTarget(id, index))));
         }
+    }
+
+    /// <summary>The faces of the room to which a clip can be screwed, and the choice of what moves when the pipe is held.</summary>
+    private void ShowClip(PipeRoute route, int index)
+    {
+        InlinePart clip = route.Parts[index];
+        int id = route.Id;
+        IReadOnlyList<(Surface Surface, double Distance)> faces = PlanBuilder.SurfacesFor(Plan, _session!.Library, id, index);
+        int current = clip.FixedTo is { } own ? faces.ToList().FindIndex(f => f.Surface == own) : -1;
+        if (faces.Count == 0)
+        {
+            return;
+        }
+
+        Children.Add(Choice(
+            $"face{index}", L.T("Screwed to"), Enumerable.Range(-1, faces.Count + 1),
+            i => i < 0 ? L.T("Nothing") : Math.Abs(faces[i].Distance) <= PlanParts.ClipTolerance ? L.F($"{faces[i].Surface.Name()}, the pipe is in place") : L.F($"{faces[i].Surface.Name()}, move the pipe by {Number(Math.Abs(faces[i].Distance))} mm"),
+            current, i => Fix(i < 0 ? null : faces[i].Surface)));
+        if (current >= 0 && Math.Abs(faces[current].Distance) > PlanParts.ClipTolerance)
+        {
+            Children.Add(Action(L.T("Bring the pipe back to the clip"), () => Fix(faces[current].Surface)));
+        }
+
+        if (_clip is not { } waiting || waiting.Route != id || waiting.Part != index || !ReferenceEquals(waiting.Plan, Plan))
+        {
+            return;
+        }
+
+        Note(L.F($"The connections hold the pipe {Number(waiting.Offers[0].Movement.Length)} mm away from this face ({waiting.Surface.Name()}). Nothing moves without your choice. What should move?"));
+        foreach (ClipOffer offer in waiting.Offers)
+        {
+            string names = string.Join(" + ", offer.Devices.Select(d => Plan.FindDevice(d)!.Name));
+            Children.Add(Action(L.F($"{names}: {Number(offer.Movement.Length)} mm {WayName(offer.Movement)}"), () => Take(offer.Plan)));
+        }
+
+        void Fix(Surface? surface)
+        {
+            if (surface is not { } face)
+            {
+                Take(PlanBuilder.Loosen(Plan, id, index));
+                return;
+            }
+
+            try
+            {
+                IReadOnlyList<ClipOffer> offers = PlanBuilder.ClipOffers(Plan, _session.Library, id, index, face);
+                if (offers[0].Devices.Count == 0)
+                {
+                    Take(offers[0].Plan);
+                    return;
+                }
+
+                _clip = new WaitingClip(Plan, id, index, face, offers);
+            }
+            catch (PlanException exception)
+            {
+                _session.Refuse(exception.Message);
+            }
+
+            RequestRefresh();
+        }
+
+        void Take(RoomPlan plan)
+        {
+            _clip = null;
+            Change(plan);
+            if (_session.Model.Fittings.FirstOrDefault(f => f.Route == id && f.InlinePart == index) is { } moved)
+            {
+                _session.SelectPieces([PlanPieces.Of(moved)]);
+            }
+        }
+    }
+
+    /// <summary>A clip whose pipe is held by devices, until the user has chosen what moves.</summary>
+    private sealed record WaitingClip(RoomPlan Plan, int Route, int Part, Surface Surface, IReadOnlyList<ClipOffer> Offers);
+
+    private WaitingClip? _clip;
+
+    /// <summary>Turns a fitting in steps or to any angle.</summary>
+    private void ShowTurn(double angle, Action<double> turn)
+    {
+        Children.Add(Columns(
+            Small("−15°", L.T("Turn by 15° counter-clockwise"), () => turn(angle - PlanBuilder.TurnStep)),
+            NumberField("angle", L.T("Angle around the pipe in °"), angle, turn, -360, 360),
+            Small("+15°", L.T("Turn by 15° clockwise"), () => turn(angle + PlanBuilder.TurnStep))));
+        Note(L.T("0° is upwards, or to the front at a vertical pipe. Clockwise, seen along the pipe towards the part."));
     }
 
     /// <summary>The single pipe or fitting that is chosen, with everything that can be changed about it.</summary>
@@ -838,13 +938,25 @@ public sealed class PlanProperties : StackPanel
             UIElement[] fields =
             [
                 .. new[] { (Section: corner, Along: corner - 1), (Section: corner - 1, Along: corner) }
-                    .Where(m => PlanEditor.CanMove(Plan, route, m.Section, route.Axis(m.Along)))
+                    .Where(m => !route.IsSlanted(m.Along) && PlanEditor.CanMove(Plan, route, m.Section, route.Axis(m.Along)))
                     .Select(m => (m.Section, Axis: route.Axis(m.Along)))
                     .Select(m => NumberField($"elbow{m.Axis}", L.F($"Position {AxisName(m.Axis)}"), route.Points[corner][m.Axis], v => Change(PlanEditor.MoveSection(Plan, id, m.Section, m.Axis, v))))
             ];
             if (fields.Length > 0)
             {
                 Children.Add(Columns(fields));
+            }
+        }
+
+        if (PlanBuilder.AngleOf(Plan, piece) is double angle && !session.Library.Parts.Any(p => p.Id == piece.Article && p.Data.Kind == PartKind.PipeClip))
+        {
+            if (PlanBuilder.CanTurn(Plan, piece))
+            {
+                ShowTurn(angle, v => session.Try(() => PlanBuilder.Turn(Plan, piece, v)));
+            }
+            else
+            {
+                Note(L.F($"Angle around the pipe: {Number(angle)}°. The pipe run is connected at both ends, so they decide this angle. To turn the elbow, take out a pipe behind it and connect it again afterwards."));
             }
         }
 
@@ -869,6 +981,13 @@ public sealed class PlanProperties : StackPanel
         Title(L.T("Attach a part"));
         IReadOnlyList<PartOffer> offers = PlanBuilder.Offers(Plan, session.Library, from);
         Note(offers.Count == 0 ? L.T("Click the second connection.") : L.T("These parts fit to the connection. After each part the plan continues at its free end."));
+        if (session.LastAttached is { } last && PlanBuilder.AngleOf(Plan, last) is double turned)
+        {
+            Section(L.F($"Turn: {last.Description}"));
+            ShowTurn(turned, session.TurnLast);
+        }
+
+        Vec3 opening = PlanBuilder.FreeConnections(Plan, session.Library).FirstOrDefault(f => f.Target == from)?.Direction ?? Vec3.UnitX;
         foreach (IGrouping<(string Id, bool AtBranch), PartOffer> group in offers.GroupBy(o => (o.Part.Id, o.AtBranch)))
         {
             PartOffer first = group.First();
@@ -882,7 +1001,9 @@ public sealed class PlanProperties : StackPanel
             Section(first.Part.Data.Kind != PartKind.Tee ? first.Part.Name : group.Key.AtBranch ? L.F($"{first.Part.Name}: pipe in the branch, run") : L.F($"{first.Part.Name}: pipe in the run, branch"));
             Children.Add(Columns([.. group.Select(offer =>
             {
-                string way = group.Key.AtBranch ? BothWays(offer.Direction!.Value) : DirectionName(offer.Direction!.Value);
+                // Behind a slanted pipe the angle around it is clearer than a direction.
+                Vec3 direction = offer.Direction!.Value;
+                string way = PipeRoute.IsAlongAxis(opening) ? group.Key.AtBranch ? BothWays(direction) : DirectionName(direction) : $"{Number(InlinePart.AngleOf(opening, direction))}°";
                 return Small(way, $"{offer.Part.Name}: {way}", () => session.Attach(offer));
             })]));
         }
@@ -922,6 +1043,18 @@ public sealed class PlanProperties : StackPanel
     private void Change(RoomPlan plan, PlanSelection? selection = null) => _session!.Change(plan, selection);
 
     private void ChangeRoom(Func<Room, Room> change) => Change(PlanEditor.SetRoom(Plan, change(Plan.Room)));
+
+    /// <summary>The sizes of frame pools; choosing one places the pool beside the room.</summary>
+    private ComboBox FrameSize(FramePool? current) => Choice(
+        "framePool", L.T("Frame pool in cm"), Enumerable.Range(-1, FramePool.All.Count + 1), i => i < 0 ? L.T("Own dimensions") : FramePool.All[i].Name.Replace('x', '×'),
+        current is null ? -1 : FramePool.All.ToList().IndexOf(current),
+        i =>
+        {
+            if (i >= 0)
+            {
+                Change(PlanEditor.SetPool(Plan, FramePool.All[i].Beside(Plan.Room)));
+            }
+        });
 
     private void ChangePool(Func<Pool, Pool> change) => Change(PlanEditor.SetPool(Plan, change(Plan.Pool!)));
 
@@ -991,6 +1124,18 @@ public sealed class PlanProperties : StackPanel
         _ => L.T("Down")
     };
 
+    /// <summary>The direction of a section; a slanted one is named by all its directions.</summary>
+    private static string Heading(Vec3 direction)
+    {
+        if (PipeRoute.IsAlongAxis(direction))
+        {
+            return DirectionName(direction);
+        }
+
+        string ways = string.Join(" / ", Axes().Where(a => Math.Abs(direction[a]) > 1e-6).OrderByDescending(a => Math.Abs(direction[a])).Select(a => DirectionName(Vec3.Along(a, direction[a]))));
+        return L.F($"slanted {ways}, slope {Number(double.RadiansToDegrees(Math.Asin(Math.Abs(direction.Z))))}°");
+    }
+
     private static string WayName(Vec3 direction) => (direction.MainAxis(), direction[direction.MainAxis()] > 0) switch
     {
         (0, true) => L.T("to the right"),
@@ -1019,7 +1164,7 @@ public sealed class PlanProperties : StackPanel
 
     private void Title(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Headline"), TextWrapping = TextWrapping.Wrap });
 
-    private void Section(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.CardTitle"), Margin = new Thickness(0, 20, 0, 4) });
+    private void Section(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.CardTitle"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 20, 0, 4) });
 
     private void Note(string text) => Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("AnWaSoft.Text.Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
 

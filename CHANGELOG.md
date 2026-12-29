@@ -2,6 +2,40 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.4.0 (2026-12-29)
+
+Free angles, clips at the wall, frame pools and devices of certain makers. It completes the milestones M13 and M14 that were introduced with v1.3.1 and v1.3.2:
+
+- Fittings turn to any angle, and pipes can be slanted with exact cut lengths. A pipe clip pulls its pipe to the right distance from the wall.
+- Frame pools in seven sizes, with their supports, water level and volume.
+- A skimmer, heat pumps, UV lamps and a salt system of certain makers, with checks for their flow, place and order. Automatic laying reaches a heat pump outside the room through wall passages.
+- Known limits: Some dimensions of these devices are estimated, so measure them at the device before cutting pipes. The program does not know where the single supports of a frame pool stand. As before, dimensions of the shop are not binding; measure samples before cutting pipes. Plans with slanted pipes, turned parts, fixed clips or a frame pool cannot be opened with older versions. The setup is not signed, so Windows shows an unknown publisher.
+
+## v1.3.2 (2026-12-29)
+
+Preview of the pool devices (milestone M14):
+
+- New: Seven sizes of frame pools that stand on the ground, with the area of their supports and their water level. The program shows the volume of the water and how long the pump needs for it.
+- New: AstralPool skimmer 11311, five heat pumps Silverline FI, four UV lamps (Pool Total Duplex and AquaForte Midi Power) and the Intex salt system QS1200. Their dimensions stay unconfirmed, because the manuals leave out some of them; the library names what is stated and what is estimated.
+- New: Hints for a UV lamp whose outlet is lower than its inlet or does not point upwards, for a UV lamp close to dosing or electrolysis, and for devices where the supports of the pool are. A heat pump that gets too much water asks for a bypass.
+- New: Automatic laying connects a device outside the room, for example a heat pump, through free wall passages. Its valves and its bypass are placed inside the room.
+- Changed: The usual order of the devices now includes the heating, the electrodes and the dosing point. The outlet of the UV placeholder points upwards.
+- Fixed: Drawings of large plans were refused because of too many triangles. Their overview is drawn with lines instead of shaded.
+- New for Claude: `set_pool` takes the size of a frame pool, its supports and the water level.
+- Plans with a frame pool cannot be opened with older versions.
+
+## v1.3.1 (2026-12-29)
+
+Preview of free angles and clips (milestone M13):
+
+- New: Elbows, tees and parts in a pipe turn around their pipe in steps of 15° or to any angle. Everything up to the open end turns along, and a connected branch gets a new course.
+- New: Pipes can be slanted, with exact cut lengths, flow, checks and dimensions in the drawings. The list "Slanted pipes" names their way, their slope and how the elbow is turned.
+- New: When two connections are offset in two directions, a course with one slanted pipe is among the proposals. A single 45° elbow can be attached by hand.
+- New: A pipe clip can be screwed to a wall, the floor or the ceiling, and pulls its pipe to the right distance. If devices hold the pipe, the program asks which one should move.
+- Changed: Warnings about collisions, missing room and parts outside the room name the parts, the cause and the missing millimetres.
+- New for Claude: The tools `turn_piece` and `fix_clip`; `attach_part` takes any angle.
+- Automatic laying keeps all pipes parallel to the walls. Plans with slanted pipes, turned parts or fixed clips cannot be opened with older versions.
+
 ## v1.3.0 (2026-12-28)
 
 Building pipe runs by hand, part by part. It completes milestone M12 that was introduced with v1.2.1:

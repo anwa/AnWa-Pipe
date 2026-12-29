@@ -88,8 +88,9 @@ public sealed class CheckTests
         Assert.DoesNotContain(Check(plan).Problems, p => p.Message.Contains("backwards", StringComparison.Ordinal) || p.Message.Contains("rückwärts", StringComparison.Ordinal));
 
         Port[] swapped = [lamp.Ports[0] with { Flow = PortFlow.Out }, lamp.Ports[1] with { Flow = PortFlow.In }];
+        // The outlet is the lower connection now, so air could stay in the lamp as well.
         int before = Check(plan).Problems.Count(p => p.Device == lamp.Id);
-        Assert.Equal(before + 1, Check(PlanEditor.Update(plan, lamp with { Ports = swapped })).Problems.Count(p => p.Device == lamp.Id));
+        Assert.Equal(before + 2, Check(PlanEditor.Update(plan, lamp with { Ports = swapped })).Problems.Count(p => p.Device == lamp.Id));
     }
 
     [Fact]
@@ -102,7 +103,8 @@ public sealed class CheckTests
         int before = Check(plan).Problems.Count;
         plan = PlanEditor.Update(PlanEditor.Update(plan, lamp with { Hydraulics = cell.Hydraulics }), cell with { Hydraulics = lamp.Hydraulics });
 
-        Assert.Equal(before + 1, Check(plan).Problems.Count);
+        // The device of the cell is no place for a lamp: its outlet does not point upwards.
+        Assert.Equal(before + 2, Check(plan).Problems.Count);
     }
 
     [Fact]
@@ -110,14 +112,16 @@ public sealed class CheckTests
     {
         RoomPlan plan = PlanTemplates.Example();
         int before = Check(plan).Problems.Count;
-        PipeRoute route = PlanModules.AddMeasuring(plan, s_library, 4).FindRoute(4)!;
+        PipeRoute route = PlanModules.AddMeasuring(plan, s_library, 5).FindRoute(5)!;
         Assert.Equal([PlanParts.ElectrodeHolder, PlanParts.DosingSaddle], route.Parts.Select(p => p.PartId));
         InlinePart[] parts = [.. route.Parts];
 
-        RoomPlan With(params InlinePart[] added) => plan with { Routes = [.. plan.Routes.Select(r => r.Id == 4 ? r with { Parts = added } : r)] };
+        RoomPlan With(params InlinePart[] added) => plan with { Routes = [.. plan.Routes.Select(r => r.Id == 5 ? r with { Parts = added } : r)] };
         Assert.Equal(before, Check(With(parts)).Problems.Count);
         InlinePart[] reversed = [parts[0] with { PartId = PlanParts.DosingSaddle }, parts[1] with { PartId = PlanParts.ElectrodeSaddle }];
-        Assert.Equal(before + 1, Check(With(reversed)).Problems.Count);
+
+        // The dosing point is beside the lamp now, which is wrong as well.
+        Assert.Equal(before + 2, Check(With(reversed)).Problems.Count);
     }
 
     [Theory]

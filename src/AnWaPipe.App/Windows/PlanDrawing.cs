@@ -282,8 +282,10 @@ public sealed class PlanDrawing : FrameworkElement
         if (drag.Selection.Part is int index)
         {
             InlinePart part = route.Parts[index];
-            int along = route.Axis(part.Section);
-            double delta = along == U ? du : along == V ? dv : 0;
+            // The movement of the mouse along the pipe as this view shows it.
+            Vec3 direction = route.Direction(part.Section);
+            double seen = (direction[U] * direction[U]) + (direction[V] * direction[V]);
+            double delta = seen < 0.01 ? 0 : ((du * direction[U]) + (dv * direction[V])) / seen * direction[route.Axis(part.Section)];
             return PlanBuilder.MovePart(plan, _session!.Library, run, index, Rounded(part.Coordinate + delta));
         }
 
@@ -417,6 +419,22 @@ public sealed class PlanDrawing : FrameworkElement
         else
         {
             drawing.DrawRectangle(fill, pen, area);
+        }
+
+        if (pool.HasSupports)
+        {
+            var dashed = new Pen(pen.Brush, 1) { DashStyle = DashStyles.Dash };
+            Rect foot = Area(pool.Footprint);
+            if (Direction == PlanDirection.Top)
+            {
+                drawing.DrawRectangle(null, dashed, foot);
+            }
+            else
+            {
+                // The supports lean from the rim to the ground.
+                drawing.DrawLine(dashed, new Point(area.Left, area.Top), new Point(foot.Left, foot.Bottom));
+                drawing.DrawLine(dashed, new Point(area.Right, area.Top), new Point(foot.Right, foot.Bottom));
+            }
         }
 
         FormattedText name = Text(L.T("Pool"), pen.Brush);

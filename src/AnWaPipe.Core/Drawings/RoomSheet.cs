@@ -111,6 +111,11 @@ public sealed record RoomSheet(
     public static IReadOnlyList<RoomSheet> Create(RoomPlan plan, PlanModel model, IReadOnlyList<RoomBody> bodies)
     {
         string pipes = L.T("Distances in mm from the left wall, the front wall and the floor to the axes of the pipes, rounded to whole millimetres.");
+        if (plan.Routes.Any(r => r.Hose is null && Enumerable.Range(0, r.SectionCount).Any(r.IsSlanted)))
+        {
+            pipes += " " + L.T("Slanted pipes are measured at their ends; the list of slanted pipes names the way from corner to corner.");
+        }
+
         List<RoomSheet> sheets =
         [
             Create(L.T("Overview"), ViewDirection.Isometric, plan, model, bodies, false, L.T("Front wall and right wall are not shown. Devices are simplified.")),
@@ -243,6 +248,11 @@ public sealed record RoomSheet(
         if (scope != Scope.Room && plan.Pool is { } pool)
         {
             string text = L.T("Pool") + "\n" + string.Create(L.Culture, $"{pool.Length} × {pool.Width} × {pool.Depth}");
+            if (pool.HasSupports)
+            {
+                text += "\n" + L.F($"with supports {pool.Length + (2 * pool.SupportX)} × {pool.Width + (2 * pool.SupportY)}");
+            }
+
             PaperPoint middle = OnPaper(view.Project((pool.Bounds.Min + pool.Bounds.Max) * 0.5));
             Add(text, Around(text, new PaperRect(middle, middle), []));
         }
@@ -559,6 +569,30 @@ public sealed record RoomSheet(
                 if (Math.Abs(axis.Dot(view.Up)) < 1e-6)
                 {
                     upwards.Add(point with { Value = start.Dot(view.Up) });
+                }
+
+                // A pipe that this view shows slanted is measured at its ends, except where the pipe behind the corner tells the same.
+                if (!pipe.IsHose && !model.Pipes[i].IsDiagonal && Math.Abs(axis.Dot(view.Right)) > 1e-6 && Math.Abs(axis.Dot(view.Up)) > 1e-6)
+                {
+                    foreach ((Vec3 end, int fitting) in new[] { (start, pipe.StartFitting), (pipe.End, pipe.EndFitting) })
+                    {
+                        if (fitting >= 0 && model.Fittings[fitting].InlinePart is not null)
+                        {
+                            continue;
+                        }
+
+                        Vec3[] neighbours = [.. model.Pipes.Where(p => p.Pipe != pipe && !p.Pipe.IsHose && fitting >= 0 && (p.Pipe.StartFitting == fitting || p.Pipe.EndFitting == fitting)).Select(p => p.Pipe.Placement.XAxis)];
+                        MeasuredPoint measured = point with { Point = Placement.Along(end, axis).Point(radial * (pipe.Diameter / 2)) };
+                        if (!neighbours.Any(n => Math.Abs(n.Dot(view.Right)) < 1e-6))
+                        {
+                            across.Add(measured with { Value = end.Dot(view.Right) });
+                        }
+
+                        if (!neighbours.Any(n => Math.Abs(n.Dot(view.Up)) < 1e-6))
+                        {
+                            upwards.Add(measured with { Value = end.Dot(view.Up) });
+                        }
+                    }
                 }
             }
         }

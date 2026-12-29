@@ -32,14 +32,29 @@ public readonly record struct Vec3(double X, double Y, double Z)
     /// <summary>The unit vector of an axis, in the direction of the sign.</summary>
     public static Vec3 Along(int axis, double sign = 1) => Zero.With(axis, sign < 0 ? -1 : 1);
 
-    /// <summary>The axis (0, 1, 2) with the largest component.</summary>
+    /// <summary>
+    /// The axis (0, 1, 2) with the largest component. Of equally large ones it is the first, also when rounding errors
+    /// make a small difference between them.
+    /// </summary>
     public int MainAxis()
     {
+        const double Tie = 1 - 1e-6;
         double x = Math.Abs(X);
         double y = Math.Abs(Y);
         double z = Math.Abs(Z);
-        return x >= y && x >= z ? 0 : y >= z ? 1 : 2;
+        return x >= y * Tie && x >= z * Tie ? 0 : y >= z * Tie ? 1 : 2;
     }
+
+    /// <summary>A direction of length 1 without the rounding errors beside an axis.</summary>
+    public Vec3 Snapped()
+    {
+        return new Vec3(Exact(X), Exact(Y), Exact(Z));
+
+        static double Exact(double value) => Math.Abs(value) < 1e-10 ? 0 : 1 - Math.Abs(value) < 1e-12 ? Math.Sign(value) : value;
+    }
+
+    /// <summary>The part of a vector that is perpendicular to a direction of length 1.</summary>
+    public Vec3 Across(Vec3 direction) => this - (direction * Dot(direction));
 
     public double Dot(Vec3 other) => (X * other.X) + (Y * other.Y) + (Z * other.Z);
 

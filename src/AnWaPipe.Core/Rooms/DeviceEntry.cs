@@ -197,9 +197,12 @@ public static class DeviceLibrary
         IReadOnlyList<Device> pool = PlanTemplates.PoolDevices();
 
         // The passage of the pool side has two sides; the other one only serves a room without a pool.
-        return [.. PlanTemplates.Devices().Where(d => d.Shape != DeviceShape.FreeSpace && d.Name != pool[^1].Name).Concat(pool)
+        return [.. PlanTemplates.Devices().Where(d => d.Shape != DeviceShape.FreeSpace && d.Name != pool[^1].Name).Concat(pool).Concat(MakerDevices.All())
             .Select(d => DeviceEntry.From(d, $"AnWa-Pipe: {d.Name}", new LocalText(d.Name, d.Name), PlanTemplates.Sources(d.Name)))];
     }
+
+    /// <summary>The shipped devices of certain makers that are not built into the pool, apart from the pump and the filter.</summary>
+    public static IReadOnlyList<Device> OfMakers() => MakerDevices.All();
 
     /// <summary>The devices of the menu for a plan: own ones first, then the shipped ones that fit to it.</summary>
     public static IReadOnlyList<Device> For(RoomPlan plan, IReadOnlyList<DeviceEntry> own)
@@ -209,7 +212,8 @@ public static class DeviceLibrary
         return
         [
             .. own.Select(d => d.ToDevice()).Where(d => plan.Pool is not null || d.Mount is not { OnPool: true }),
-            .. plan.Pool is null ? shipped : pool.Concat(shipped.Where(d => d.Name != pool[^1].Name))
+            .. plan.Pool is null ? shipped : pool.Concat(shipped.Where(d => d.Name != pool[^1].Name)),
+            .. MakerDevices.All()
         ];
     }
 }

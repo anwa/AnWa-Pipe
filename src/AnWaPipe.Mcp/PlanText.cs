@@ -27,7 +27,7 @@ internal static class PlanText
 
         if (plan.Pool is { } pool)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"Pool: {Lower(pool.Shape)}, front left corner at rim height {P(pool.Position)}, length {N(pool.Length)}, width {N(pool.Width)}, depth {N(pool.Depth)}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"Pool: {Lower(pool.Shape)}, front left corner at rim height {P(pool.Position)}, length {N(pool.Length)}, width {N(pool.Width)}, depth {N(pool.Depth)}, water {N(pool.WaterBelowRim)} below the rim, {pool.Volume:0.#} m³{(pool.HasSupports ? $", supports stand out {N(pool.SupportX)} left and right, {N(pool.SupportY)} front and back" : string.Empty)}");
         }
 
         text.AppendLine("Devices:");
@@ -51,13 +51,13 @@ internal static class PlanText
             text.AppendLine(CultureInfo.InvariantCulture, $"  {route.Id} \"{route.Name}\" ({(route.Hose is null ? "pipe" : "hose")}): from {End(plan, route.Start)} to {End(plan, route.End)}");
             for (int i = 0; i < route.SectionCount; i++)
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"    section {i}: {P(route.Points[i])} -> {P(route.Points[i + 1])}, {N(route.Length(i))} mm");
+                text.AppendLine(CultureInfo.InvariantCulture, $"    section {i}: {P(route.Points[i])} -> {P(route.Points[i + 1])}, {N(route.Length(i))} mm{(route.IsSlanted(i) ? ", slanted" : string.Empty)}");
             }
 
             for (int i = 0; i < route.Parts.Count; i++)
             {
                 InlinePart part = route.Parts[i];
-                text.AppendLine(CultureInfo.InvariantCulture, $"    part {i}: {part.PartId} in section {part.Section} at {"XYZ"[route.Axis(part.Section)]} {N(part.Coordinate)}{(part.IsClosed ? ", closed" : string.Empty)}");
+                text.AppendLine(CultureInfo.InvariantCulture, $"    part {i}: {part.PartId} in section {part.Section} at {"XYZ"[route.Axis(part.Section)]} {N(part.Coordinate)}, turned to {N(InlinePart.AngleOf(route.Direction(part.Section), part.UpIn(route)))}°{(part.FixedTo is { } face ? $", fixed to {Lower(face)}" : string.Empty)}{(part.IsClosed ? ", closed" : string.Empty)}");
             }
         }
 
@@ -143,7 +143,8 @@ internal static class PlanText
         _ => string.Empty
     };
 
-    public static string Piece(int number, PlanPiece piece) => string.Create(CultureInfo.InvariantCulture, $"{number}: {piece.Article} {piece.Description}, section {piece.Section}{(piece.InlinePart is int part ? $", part {part}" : string.Empty)}, at {P(piece.Place)}");
+    /// <param name="angle">Its angle around the pipe that holds it, or null for a piece without one.</param>
+    public static string Piece(int number, PlanPiece piece, double? angle) => string.Create(CultureInfo.InvariantCulture, $"{number}: {piece.Article} {piece.Description}, section {piece.Section}{(piece.InlinePart is int part ? $", part {part}" : string.Empty)}, at {P(piece.Place)}{(angle is double turned ? $", turned to {N(turned)}°" : string.Empty)}");
 
     private static string End(RoomPlan plan, RouteEnd end) => end switch
     {
@@ -153,7 +154,9 @@ internal static class PlanText
         _ => string.Empty
     };
 
-    internal static string Direction(Vec3 direction) => $"{(direction[direction.MainAxis()] > 0 ? "+" : "-")}{"XYZ"[direction.MainAxis()]}";
+    internal static string Direction(Vec3 direction) => !PipeRoute.IsAlongAxis(direction)
+        ? string.Create(CultureInfo.InvariantCulture, $"({direction.X:0.###}, {direction.Y:0.###}, {direction.Z:0.###})")
+        : $"{(direction[direction.MainAxis()] > 0 ? "+" : "-")}{"XYZ"[direction.MainAxis()]}";
 
     private static string P(Vec3 point) => $"({N(point.X)}, {N(point.Y)}, {N(point.Z)})";
 

@@ -2,7 +2,7 @@
 
 AnWa-Pipe plant die PVC-U-Verrohrung eines Swimmingpools: Technikraum, Pumpe, Filter, Wasseraufbereitung, Bypässe, Skimmer, Einläufe und Bodenabläufe. Das Ergebnis sind ein 3D-Modell, genaue Zuschnittlängen, eine Stückliste mit Preisen, Bauzeichnungen und Explosionszeichnungen.
 
-Stand: 28.12.2026. Die Meilensteine M1 bis M12 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
+Stand: 29.12.2026. Die Meilensteine M1 bis M14 sind abgeschlossen. Die bisher gefundenen Teile stehen in der [Teileliste](PARTS_SURVEY.md).
 
 ## Empfehlung
 
@@ -84,13 +84,13 @@ Getestet am 28.12.2026 mit SolidCraft 0.75.0 über `solidcraft-cli run`, ohne ge
 
 - **Pool:** Rechteckig oder rund, mit Innenmaßen und Lage zum Raum. Skimmer, Einläufe und Bodenabläufe sind Platzhalter nach Datenblatt und bleiben an ihrer Wand, auch wenn sich der Pool ändert. Beim runden Pool sitzen Einbauteile nur in der Mitte der vier Seiten.
 - **Wanddurchführung:** Sie verbindet Rohr innen mit Rohr oder Schlauch außen und ist so lang, wie die Wand dick ist.
-- **45°-Winkel:** Zwei davon ersetzen auf Wunsch einen 90°-Winkel. Ein kleiner Versatz, für den zwei 90°-Winkel zu lang sind, wird zu einem schrägen Rohr. Der Weg einer Leitung bleibt sonst parallel zu den Wänden.
+- **45°-Winkel:** Zwei davon ersetzen auf Wunsch einen 90°-Winkel. Ein kleiner Versatz, für den zwei 90°-Winkel zu lang sind, wird zu einem schrägen Rohr. Der Weg einer Leitung blieb bis M12 sonst parallel zu den Wänden; seit M13 sind schräge Rohre möglich.
 - **Flexschlauch:** Eine Leitung ist ganz aus Rohr oder ganz aus Schlauch. Ecken werden zu Bögen mit 250 mm Radius (mindestens 215 mm laut Shop), kleine Versätze zu einem S-Bogen. T-Stücke und Ventile brauchen ein gerades Stück.
 - **Schlauchenden:** Geklebt steckt der Schlauch direkt in der 50-mm-Muffe. Geklemmt sitzt am Gewinde die Klemme mit 1 1/2" AG, an einer Muffe ein kurzes Rohr mit Klemme. Die Einstecktiefe der Klemmen ist nicht bestätigt.
 - **Zuschnitt von Schlauch:** Jedes Stück bekommt 100 mm Zugabe und wird vor Ort abgelängt. Eine Toleranzkette gibt es für Schlauch nicht, weil er Abweichungen ausgleicht.
 - **Zeichnungen:** Vier weitere Blätter zeigen Raum mit Pool und die Poolseite in drei Ansichten. Das Beispiel mit Pool ergibt 21 Blätter in etwa 30 s. Von einem Bogen misst SolidCraft nur die geraden Enden.
 - **Sicherheit:** Ist nur ein Bodenablauf angeschlossen, erscheint ein Hinweis auf die Ansauggefahr. Er ersetzt keine Prüfung durch eine Fachkraft.
-- **Noch nicht enthalten:** 45°-T-Stücke, Teile in schrägen Rohren, Gefälle, Erdreich und Schlauch in anderen Größen.
+- **Noch nicht enthalten:** 45°-T-Stücke, Teile zwischen zwei 45°-Winkeln einer Ecke, Gefälle, Erdreich und Schlauch in anderen Größen.
 
 ## Ablauf für den Anwender
 
@@ -357,14 +357,24 @@ Ergebnis: Leitungen Teil für Teil von Hand bauen
 - [x] Teile tauschen und entlang der Rohrachse verschieben, solange es Spielraum gibt
 - [x] Jedes Teil löschen; fluchtende Rohre werden verbunden, offene Enden als Problem gemeldet
 
-### M13 – Frei drehen und Schellen
+### M13 – Frei drehen und Schellen (abgeschlossen, v1.4.0)
 
 Ergebnis: schräge Leitungen und Schellen an der Wand
 
-- [ ] Fittings in 15°-Schritten oder mit freier Eingabe um die Rohrachse drehen
-- [ ] Schräge Rohre in Zuschnitt, Strömung, Prüfungen und Zeichnungen
-- [ ] Schellen sitzen an der Wand und ziehen das Rohr auf ihren Abstand mit
-- [ ] Warnungen bei Konflikten mit Teil, Ursache und fehlenden Millimetern
+- [x] Fittings in 15°-Schritten oder mit freier Eingabe um die Rohrachse drehen. Alles bis zum offenen Ende dreht sich mit; sind beide Enden angeschlossen, legen sie die Drehung fest.
+- [x] Schräge Rohre in Zuschnitt, Strömung, Prüfungen und Zeichnungen. Eine eigene Liste nennt Weg, Neigung und Drehung des Winkels. Die automatische Leitungsführung bleibt parallel zu den Wänden.
+- [x] Schellen sitzen an der Wand und ziehen das Rohr auf ihren Abstand mit. Halten Geräte das Rohr, fragt das Programm, welches es verschieben soll.
+- [x] Warnungen bei Konflikten mit Teil, Ursache und fehlenden Millimetern
+
+### M14 – Pool und Geräte aus den Unterlagen (abgeschlossen, v1.4.0)
+
+Ergebnis: der eigene Aufstellpool und die Geräte, zu denen Unterlagen vorliegen
+
+- [x] Aufstellpools in sieben Größen mit Stützenfläche, Wasserstand und Wassermenge
+- [x] AstralPool-Skimmer 11311 und Wärmepumpen Silverline FI 70 bis 200 mit den Maßen der Zeichnungen
+- [x] UV-Klärer (Pool Total, AquaForte) und Intex QS1200 mit ihren Durchflussgrenzen. Baulänge und Lage der Anschlüsse nennen die Anleitungen nicht, sie sind geschätzt.
+- [x] Prüfungen aus den Anleitungen: Durchströmung des UV-Klärers von unten nach oben, Abstand zu Dosierung und Elektrolyse, Reihenfolge der Geräte, Freiraum der Wärmepumpe auch außerhalb des Raums
+- [x] Automatische Leitungsführung durch die Wand zu einem Gerät im Freien, Kugelhähne und Bypass im Raum
 
 ## Entscheidungen
 
@@ -382,5 +392,5 @@ Entschieden:
 
 Offen:
 
-1. Welcher UV-Klärer und welche Elektrolyse-Anlage sind geplant, und welcher Durchfluss wird gebraucht? Bis dahin dienen Platzhalter.
+1. Welcher UV-Klärer, welche Elektrolyse-Anlage und welche Wärmepumpe werden es? Baulänge und Lage der Anschlüsse müssen am Gerät gemessen werden.
 2. Welche Maße hat der echte Technikraum? Bis dahin dient ein Beispielraum.

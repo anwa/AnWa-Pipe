@@ -11,12 +11,15 @@ namespace AnWaPipe.Core.Rooms;
 public sealed record FreeConnection(PlanTarget Target, Vec3 Point, Vec3 Direction);
 
 /// <summary>A part that fits to a free connection.</summary>
-/// <param name="Direction">Where an elbow or the branch of a tee leads, or null for a part that has only one way.</param>
+/// <param name="Direction">
+/// The direction across the pipe into which an elbow or the branch of a tee leads, or null for a part that has only one
+/// way. An elbow of 45° leads forwards as well.
+/// </param>
 /// <param name="AtBranch">True when the pipe goes into the branch of a tee; the direction is then the one of its run.</param>
 public sealed record PartOffer(Part Part, Vec3? Direction = null, bool AtBranch = false);
 
 /// <summary>Builds pipe runs by hand, part by part. Every method returns a new plan.</summary>
-public static class PlanBuilder
+public static partial class PlanBuilder
 {
     /// <summary>Cut length of a new pipe.</summary>
     public const double UsualLength = 500;
@@ -85,12 +88,15 @@ public static class PlanBuilder
             return [.. Straight()];
         }
 
-        Vec3[] across = [.. Enumerable.Range(0, 3).Where(a => a != opening.Direction.MainAxis()).SelectMany(a => new[] { Vec3.Along(a), Vec3.Along(a, -1) })];
+        Vec3[] across = PipeRoute.IsSlanted(Vec3.Zero, opening.Direction)
+            ? [.. Enumerable.Range(0, 4).Select(turns => InlinePart.Up(opening.Direction, turns))]
+            : [.. Enumerable.Range(0, 3).Where(a => a != opening.Direction.MainAxis()).SelectMany(a => new[] { Vec3.Along(a), Vec3.Along(a, -1) })];
         Part elbow = library.Standard(PlanParts.Elbow);
         Part tee = library.Standard(PlanParts.Tee);
         return
         [
             .. across.Select(d => new PartOffer(elbow, d)),
+            .. across.Select(d => new PartOffer(library.Standard(PlanParts.Elbow45), d)),
             .. across.Select(d => new PartOffer(tee, d)),
             .. across.Where(d => d[d.MainAxis()] > 0).Select(d => new PartOffer(tee, d, AtBranch: true)),
             .. Straight(),
@@ -109,7 +115,10 @@ public static class PlanBuilder
     /// <exception cref="PlanException">The part does not fit.</exception>
     public static (RoomPlan Plan, int Route, PlanTarget? Next) Attach(RoomPlan plan, PartLibrary library, PlanTarget target, PartOffer offer, double length = UsualLength)
     {
-        if (!Offers(plan, library, target).Any(o => o.Part.Id == offer.Part.Id && o.Direction == offer.Direction && o.AtBranch == offer.AtBranch))
+        // An elbow or tee can also lead into any other direction across its pipe.
+        PartOffer[] offers = [.. Offers(plan, library, target).Where(o => o.Part.Id == offer.Part.Id && o.AtBranch == offer.AtBranch && o.Direction is null == offer.Direction is null)];
+        if (offers.Length == 0 || (offer.Direction is { } wanted && !offers.Any(o => o.Direction == wanted)
+            && (Math.Abs(wanted.Length - 1) > 1e-6 || Math.Abs(wanted.Dot(FreeConnections(plan, library).First(f => f.Target == target).Direction)) > 1e-6)))
         {
             throw new PlanException(L.T("This part does not fit to the connection."));
         }
@@ -224,7 +233,7 @@ public static class PlanBuilder
         if (part.Data.Kind == PartKind.Elbow)
         {
             Connection socket = part.Connections[0];
-            Vec3 way = offer.Direction!.Value;
+            Vec3 way = PlanParts.Way(part, onwards, offer.Direction!.Value);
             Vec3 corner = pipeEnd + (onwards * socket.StopDistance);
             Vec3 rim = corner + (way * socket.RimDistance);
             return (PlanEditor.Replace(plan, route with { End = new OpenEnd(rim, -way, OpenEndKind.Fitting), Points = [.. route.Points.SkipLast(1), corner, rim] }), id, new OpenTarget(id, false));
@@ -247,12 +256,12 @@ public static class PlanBuilder
         Vec3 centre = pipeEnd + (onwards * Toward(part, -Vec3.UnitX).StopDistance);
         Vec3 free = centre + (onwards * Toward(part, Vec3.UnitX).RimDistance);
         int section = route.SectionCount - 1;
-        int turns = offer.Direction is { } up ? InlinePart.TurnsTo(onwards, up) : 0;
+        var inline = new InlinePart(part.Id, section, centre[onwards.MainAxis()]);
         return (PlanEditor.Replace(plan, route with
         {
             End = new OpenEnd(free, -onwards, OpenEndKind.Fitting),
             Points = [.. route.Points.SkipLast(1), free],
-            Parts = [.. route.Parts, new InlinePart(part.Id, section, centre[onwards.MainAxis()], turns)]
+            Parts = [.. route.Parts, offer.Direction is { } up ? inline.Towards(onwards, up) : inline]
         }), id, new OpenTarget(id, false));
     }
 
@@ -413,7 +422,7 @@ public static class PlanBuilder
             return Unclamp(plan, library, model, route, pipe.Pipe.Placement.Origin);
         }
 
-        if (!pipe.Pipe.IsHose && Math.Abs(pipe.Pipe.Placement.XAxis[pipe.Pipe.Placement.XAxis.MainAxis()]) < 0.99)
+        if (pipe.IsDiagonal)
         {
             return RemoveDiagonal(plan, library, model, route, model.Fittings[pipe.Pipe.StartFitting]);
         }
@@ -469,7 +478,7 @@ public static class PlanBuilder
             return Unclamp(plan, library, model, route, place).Plan;
         }
 
-        if (part.Data.Kind == PartKind.Elbow && Math.Abs(part["angle"] - 45) < 1)
+        if (model.Pipes.Any(p => p.IsDiagonal && (p.Pipe.StartFitting == index || p.Pipe.EndFitting == index)))
         {
             return RemoveDiagonal(plan, library, model, route, fitting).Plan;
         }
@@ -567,7 +576,7 @@ public static class PlanBuilder
         int IndexOf(Vec3 place) => model.Fittings.ToList().FindIndex(f => f.Route == route.Id && (f.Fitting.Placement.Origin - place).Length < Tolerance);
 
         PlannedPipe? DiagonalAt(int fitting, bool before) => model.Pipes.FirstOrDefault(p => p.Route == route.Id
-            && (before ? p.Pipe.EndFitting : p.Pipe.StartFitting) == fitting && Math.Abs(p.Pipe.Placement.XAxis[p.Pipe.Placement.XAxis.MainAxis()]) < 0.99);
+            && (before ? p.Pipe.EndFitting : p.Pipe.StartFitting) == fitting && p.IsDiagonal);
     }
 
     /// <summary>Removes a clamp with its short pipe and adapter; the hose gets an open end there.</summary>
@@ -661,8 +670,9 @@ public static class PlanBuilder
             return PlanEditor.UpdatePart(plan, route, index, part with { Coordinate = Math.Clamp(coordinate, Math.Min(a, b), Math.Max(a, b)) });
         }
 
+        // In a slanted pipe the coordinate changes by less than the way along the pipe.
         double sign = run.Direction(part.Section)[axis];
-        double along = Math.Clamp((coordinate - part.Coordinate) * sign, startsHere ? double.NegativeInfinity : -before!.Value, endsHere ? double.PositiveInfinity : after!.Value);
+        double along = Math.Clamp((coordinate - part.Coordinate) / sign, startsHere ? double.NegativeInfinity : -before!.Value, endsHere ? double.PositiveInfinity : after!.Value);
         plan = PlanEditor.UpdatePart(plan, route, index, part with { Coordinate = part.Coordinate + (along * sign) });
         return Settle(plan, library, route);
     }
@@ -714,14 +724,14 @@ public static class PlanBuilder
         }
 
         double sign = plan.FindRoute(tee.Route)!.Direction(branch.End.Section) is var d ? d[d.MainAxis()] : 1;
-        BranchEnd moved = branch.End with { Coordinate = branch.End.Coordinate + (Math.Clamp((coordinate - branch.End.Coordinate) * sign, -before, after) * sign) };
+        BranchEnd moved = branch.End with { Coordinate = branch.End.Coordinate + (Math.Clamp((coordinate - branch.End.Coordinate) / sign, -before, after) * sign) };
         return PlanEditor.Reattach(PlanEditor.Replace(plan, branch.AtStart ? branch.Branch with { Start = moved } : branch.Branch with { End = moved }));
     }
 
     /// <summary>True for a pipe whose length the user can choose, because its run has an open end.</summary>
     public static bool CanSetLength(RoomPlan plan, PlannedPipe pipe) =>
         !pipe.Pipe.IsHose && plan.FindRoute(pipe.Route) is { HasOpenEnd: true, Hose: null }
-        && Math.Abs(pipe.Pipe.Placement.XAxis[pipe.Pipe.Placement.XAxis.MainAxis()]) > 0.99;
+        && !pipe.IsDiagonal;
 
     /// <summary>Changes the cut length of a pipe. Everything between it and the open end moves along.</summary>
     /// <exception cref="PlanException">The length is not possible.</exception>

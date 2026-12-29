@@ -3,7 +3,7 @@ using AnWaPipe.Core.Geometry;
 namespace AnWaPipe.Core.Rooms;
 
 /// <summary>
-/// Proposes the course of a pipe run parallel to the axes of the room. It tries simple courses and takes the one with
+/// Proposes the course of a pipe run parallel to the axes of the room; only its ends can be slanted. It tries simple courses and takes the one with
 /// the fewest collisions, corners and metres; the user moves the sections afterwards.
 /// </summary>
 internal static class RouteFinder
@@ -13,6 +13,9 @@ internal static class RouteFinder
 
     /// <summary>Two 90° elbows of 58 mm each need this distance between their axes.</summary>
     internal const double ShortestSection = 116;
+
+    /// <summary>The part of it that belongs to one 45° elbow.</summary>
+    internal const double HalfElbow45 = 42.5;
 
     private static readonly Vec3 s_clearance = new(Clearance, Clearance, Clearance);
     private const double CornerCost = 300;
@@ -55,8 +58,32 @@ internal static class RouteFinder
             .OrderBy(c => c.Cost)
     ];
 
+    /// <summary>
+    /// Courses between two parallel ends that bridge an offset in two directions with one slanted section, and so with two
+    /// elbows instead of four.
+    /// </summary>
+    public static IEnumerable<(IReadOnlyList<Vec3> Points, double Cost)> Slanted(RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose)
+    {
+        Vec3 aside = (end - start).Across(startDirection);
+        if (hose is not null || (startDirection + endDirection).Length > 1e-6 || aside.Length < 1
+            || (!PipeRoute.IsSlanted(Vec3.Zero, aside) && !PipeRoute.IsSlanted(Vec3.Zero, startDirection)))
+        {
+            return [];
+        }
+
+        double distance = (end - start).Dot(startDirection);
+        return Candidates(plan, route, start, startDirection, end, endDirection, hose, [Course(0), Course(aside.Length)], onlyOthers: true).Where(c => c.Cost < ShortCost).ToList();
+
+        Vec3[] Course(double forwards)
+        {
+            Vec3 first = start + (startDirection * ((distance - forwards) / 2));
+            return [start, first, first + aside + (startDirection * forwards), end];
+        }
+    }
+
     private static IEnumerable<(IReadOnlyList<Vec3> Points, double Cost)> Candidates(
-        RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose, IEnumerable<IReadOnlyList<Vec3>>? others = null)
+        RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose,
+        IEnumerable<IReadOnlyList<Vec3>>? others = null, bool onlyOthers = false)
     {
         List<Box3> obstacles = [.. plan.Devices.SelectMany(d => d.Boxes)];
         Box3? inside = new Box3(plan.Room.Bounds.Min + s_clearance, plan.Room.Bounds.Max - s_clearance);
@@ -75,11 +102,11 @@ internal static class RouteFinder
 
         var limits = new Limits(inside, hose is null ? ShortestSection : 2 * hose.BendRadius, Lead(hose?.ClampStart), Lead(hose?.ClampEnd));
         List<Box3> pipes = [.. plan.Routes.Where(r => r.Id != route)
-            .SelectMany(r => Enumerable.Range(0, r.SectionCount).Select(s => Box3.Around(r.Points[s], r.Points[s + 1], Clearance)))];
-        foreach (IReadOnlyList<Vec3> course in Courses(plan, obstacles, limits, start, startDirection, end, endDirection).Concat(others ?? []))
+            .SelectMany(r => PipeCourse.Boxes(r.Points, Clearance))];
+        foreach (IReadOnlyList<Vec3> course in (onlyOthers ? [] : Courses(plan, obstacles, limits, start, startDirection, end, endDirection)).Concat(others ?? []))
         {
             IReadOnlyList<Vec3> points = Simplify(course);
-            if (Leaves(points, startDirection, endDirection))
+            if (Leaves(points, startDirection, endDirection, hose is not null))
             {
                 yield return (points, Cost(limits, obstacles, pipes, points));
             }
@@ -94,13 +121,13 @@ internal static class RouteFinder
     /// <param name="End">The same for the last section.</param>
     private sealed record Limits(Box3? Inside, double Section, double Start, double End);
 
-    /// <summary>True when a course consists of sections parallel to the axes and leaves both ends in their direction.</summary>
-    public static bool Leaves(IReadOnlyList<Vec3> points, Vec3 startDirection, Vec3 endDirection)
+    /// <summary>True when a course leaves both ends in their direction and has only corners that a pipe or a hose can take.</summary>
+    public static bool Leaves(IReadOnlyList<Vec3> points, Vec3 startDirection, Vec3 endDirection, bool isHose = false)
     {
         for (int i = 1; i < points.Count; i++)
         {
-            Vec3 section = points[i] - points[i - 1];
-            if (section.Length < 0.01 || section.Length - Math.Abs(section[section.MainAxis()]) > 1e-6)
+            if ((points[i] - points[i - 1]).Length < 0.01
+                || (i > 1 && !IsCorner(PipeRoute.Direction(points[i - 2], points[i - 1]), PipeRoute.Direction(points[i - 1], points[i]), isHose)))
             {
                 return false;
             }
@@ -109,6 +136,13 @@ internal static class RouteFinder
         Vec3 first = points[1] - points[0];
         Vec3 last = points[^2] - points[^1];
         return first.Dot(startDirection) > first.Length - 1e-6 && last.Dot(endDirection) > last.Length - 1e-6;
+    }
+
+    /// <summary>True when an elbow of 90° or 45° leads from one direction to the other; a hose can take every turn up to 90°.</summary>
+    internal static bool IsCorner(Vec3 from, Vec3 to, bool isHose = false)
+    {
+        double straight = from.Dot(to);
+        return Math.Abs(straight) < 1e-6 || Math.Abs(straight - Math.Sqrt(0.5)) < 1e-6 || (isHose && straight > 0);
     }
 
     /// <summary>Removes sections without length and corners without a change of direction.</summary>
@@ -123,7 +157,7 @@ internal static class RouteFinder
                 continue;
             }
 
-            if (result.Count > 1 && (result[^1] - result[^2]).MainAxis() == (point - result[^1]).MainAxis())
+            if (result.Count > 1 && IsStraight(result[^2], result[^1], point))
             {
                 result[^1] = point;
                 if ((result[^1] - result[^2]).Length < 0.01)
@@ -143,6 +177,10 @@ internal static class RouteFinder
         }
 
         return result;
+
+        static bool IsStraight(Vec3 a, Vec3 b, Vec3 c) => PipeRoute.IsSlanted(a, b) || PipeRoute.IsSlanted(b, c)
+            ? (b - a).Normalized().Cross((c - b).Normalized()).Length < 1e-6
+            : (b - a).MainAxis() == (c - b).MainAxis();
     }
 
     private static IEnumerable<Vec3[]> Courses(RoomPlan plan, List<Box3> obstacles, Limits limits, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
@@ -228,18 +266,12 @@ internal static class RouteFinder
             }
 
             // The sections at the ends begin at the face of a device; without the margin they do not touch it.
-            Box3 pipe = Box3.Around(a, b, Clearance);
-            Box3 slim = Box3.Around(a, b, 1);
-            cost += obstacles.Count(o => o.Intersects(first || last ? slim : pipe, 1.5)) * BlockedCost;
-            if (!first && !last)
-            {
-                cost += pipes.Count(p => p.Intersects(pipe)) * CrossingCost;
-            }
-            else
-            {
-                // The host of a branch touches the first section; a crossing counts from the second pipe on.
-                cost += Math.Max(0, pipes.Count(p => p.Intersects(slim)) - 1) * CrossingCost;
-            }
+            Box3[] boxes = [.. PipeCourse.Boxes(a, b, first || last ? 1 : Clearance)];
+            cost += obstacles.Count(o => boxes.Any(box => o.Intersects(box, 1.5))) * BlockedCost;
+            int crossings = pipes.Count(p => boxes.Any(box => p.Intersects(box)));
+
+            // The host of a branch touches the first section; a crossing counts from the second pipe on.
+            cost += (first || last ? Math.Max(0, crossings - 1) : crossings) * CrossingCost;
         }
 
         return cost;

@@ -22,6 +22,30 @@ public readonly record struct Box3(Vec3 Min, Vec3 Max)
         return true;
     }
 
+    /// <summary>How far one of the boxes has to move until they no longer share a volume; 0 when they do not.</summary>
+    public double Overlap(Box3 other)
+    {
+        double least = double.PositiveInfinity;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            least = Math.Min(least, Math.Min(Max[axis] - other.Min[axis], other.Max[axis] - Min[axis]));
+        }
+
+        return Math.Max(0, least);
+    }
+
+    /// <summary>The shortest way between the surfaces of the boxes; 0 when they touch or share a volume.</summary>
+    public double Distance(Box3 other)
+    {
+        Vec3 gap = Vec3.Zero;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            gap = gap.With(axis, Math.Max(0, Math.Max(other.Min[axis] - Max[axis], Min[axis] - other.Max[axis])));
+        }
+
+        return gap.Length;
+    }
+
     public bool Contains(Box3 other, double tolerance = 0.01)
     {
         for (int axis = 0; axis < 3; axis++)
