@@ -54,7 +54,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(35, tools.Count);
+        Assert.Equal(36, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);
@@ -112,6 +112,25 @@ public sealed class McpTests : IAsyncLifetime
 
         Assert.Contains("saves 1 elbows", await Call("find_offsets", new() { ["file"] = Plan }), StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllText(Plan));
+    }
+
+    [Fact]
+    public async Task AlignsTwoConnectionsWhenTheUserSaysWhatMoves()
+    {
+        await Call("create_plan", new() { ["file"] = Plan });
+        foreach ((string name, int x, int z) in new[] { ("A", 700, 800), ("B", 2100, 830) })
+        {
+            await Call("add_device", new() { ["file"] = Plan, ["template"] = "Elektrolysezelle", ["name"] = name, ["x"] = x, ["y"] = 500, ["z"] = z });
+        }
+
+        string before = File.ReadAllText(Plan);
+        Dictionary<string, object?> both = new() { ["file"] = Plan, ["fromConnection"] = "device 1 port 1", ["toConnection"] = "device 2 port 0" };
+        Assert.Contains("Z: 30 mm apart, can move: \"A\", \"B\"", await Call("align_connections", both), StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllText(Plan));
+
+        await Call("align_connections", new(both) { ["axis"] = "Z", ["move"] = "B" });
+        Assert.Equal(800, PlanFile.Load(Plan).FindDevice(2)!.Position.Z);
+        Assert.Contains("Aligned", await Call("align_connections", both), StringComparison.Ordinal);
     }
 
     [Fact]

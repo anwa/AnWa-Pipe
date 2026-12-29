@@ -35,15 +35,17 @@ So entsteht dein eigener Plan:
 6. Miss die Teile mit unbestätigten Maßen und trage die Werte in der Bibliothek ein.
 7. Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.
 
-Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. **Röntgenblick** macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.
+Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort vergrößert ebenfalls das Mausrad, die rechte oder mittlere Maustaste verschiebt den Ausschnitt, und **Ganze Zeichnung zeigen** stellt ihn zurück. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. **Röntgenblick** macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.
 
 | Taste | Wirkung |
 |---|---|
 | Strg+O, Strg+S | Öffnen, Speichern |
 | Strg+Z, Strg+Y | Rückgängig, Wiederholen |
+| Strg+Klick | Ein weiteres Teil wählen oder wieder abwählen |
+| Umschalt beim Ziehen in 3D | Ein Gerät nach oben oder unten bewegen |
 | Entf | Gewählte Teile, Leitung oder Gerät entfernen |
 | Eingabe | Vorschau einer Leitung übernehmen |
-| Esc | Weiterbauen, begonnene Verbindung oder Vorschau abbrechen |
+| Esc | Weiterbauen, begonnene Verbindung, Vorschau oder Verschieben abbrechen |
 | F1 | Dieses Handbuch |
 
 ## Raum und Pool
@@ -70,7 +72,7 @@ Einige Geräte sind schon mit den Angaben ihrer Hersteller vorhanden: ein Astral
 
 Eine Wärmepumpe steht im Freien. Setze dafür zwei Wanddurchführungen, eine für jede Richtung.
 
-Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
+Geräte ziehst du in jeder Ansicht mit der Maus. In 3D gleiten sie über den Boden, mit Umschalt bewegen sie sich nach oben und unten. Dabei rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
 
 **In die Bibliothek übernehmen** speichert ein Gerät mit allen Angaben, damit du es auch in anderen Plänen verwenden kannst.
 
@@ -78,14 +80,21 @@ Unter **Fertige Module** setzt ein Klick Kugelhähne an alle Anschlüsse des Ger
 
 ## Leitungen
 
-Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine Vorschau, und rechts stehen bis zu sechs Wege mit Ecken und Länge. **Anderer Weg** zeigt den nächsten, **Übernehmen** legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.
+Klicke auf einen grünen Anschluss und danach auf einen zweiten. Beide sind mit 1 und 2 markiert. Fluchten sie, verbindet sie sofort ein gerades Rohr mit passender Länge. Sonst wird nichts verlegt, und rechts steht, was fehlt.
+
+![Zwei gewählte Anschlüsse](images/connect.de.png)
+
+- **Fluchten:** Unter **Beide Anschlüsse fluchten** steht für jede Richtung der Abstand. Klicke auf das Gerät oder die Leitung, die sich verschieben soll. Danach erscheint **Mit geradem Rohr verbinden**.
+- **Mit Winkeln verbinden:** **Wege vorschlagen** zeigt eine Vorschau und bis zu sechs Wege mit Ecken und Länge.
+
+In der Vorschau zeigt **Anderer Weg** den nächsten, **Übernehmen** legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.
 
 ![Vorschau einer Leitung](images/course.de.png)
 
-- **Fluchten:** Unter **Beide Anschlüsse fluchten** steht für jede Richtung der Abstand. Klicke auf das Gerät, das du verschieben willst.
 - **Kleinen Versatz beseitigen** erscheint, wenn die Anschlüsse fast fluchten. Das Programm nennt, wie viele Winkel im ganzen Plan wegfallen und welche Leitungen sich mit ändern.
 
-- **Verschieben:** Ziehe einen Abschnitt in der Zeichnung.
+- **Verschieben:** Ziehe ein Rohr, einen Winkel, ein T-Stück oder ein Ventil in einer beliebigen Ansicht. Auch sie rasten an Fanglinien ein. Zeigt die Maus ein Sperrzeichen, halten die Anschlüsse das Teil fest.
+- **Beide Teile fluchten:** Klicke auf ein Teil und mit gedrückter Strg-Taste auf ein zweites. Rechts wählst du, was sich verschiebt.
 - **Hindernis:** Wähle den Abschnitt und dann **Das Rohr um ein Hindernis führen**.
 - **45°-Winkel:** Eine Ecke lässt sich mit zwei 45°-Winkeln bauen, ein Versatz schräg führen. Beides senkt den Druckverlust.
 - **Flexschlauch:** Eine Leitung besteht ganz aus Rohr oder ganz aus Schlauch. Der Biegeradius wird geprüft, die Enden werden geklemmt oder geklebt.
@@ -99,7 +108,7 @@ Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine 
 Klicke auf einen grünen Anschluss. Rechts stehen unter **Teil ansetzen** nur die Teile, die daran passen, bei Winkeln und T-Stücken mit der Richtung. Nach jedem Teil geht es an seinem freien Ende weiter, bis du auf **Hier aufhören** klickst. Offene Enden und offene Abgänge bleiben grün und stehen in der Liste der Probleme, bis du sie verbindest oder mit einer Endkappe verschließt.
 
 - **Rohrlänge:** Ein neues Rohr ist 50 cm lang. Solange die Leitung ein offenes Ende hat, änderst du unter **Sägelänge in mm** jedes ihrer Rohre. Sonst ergibt sich die Länge aus den Anschlüssen.
-- **Verbinden:** Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst schlägt das Programm Wege mit Winkeln vor.
+- **Verbinden:** Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst richtest du sie aus oder lässt dir Wege mit Winkeln vorschlagen.
 - **Ein Teil ändern:** Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter **Gegen ein anderes Teil tauschen** ein Teil mit gleichen Anschlüssen.
 - **Ein Teil löschen:** Entf oder **Dieses Teil entfernen**. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.
 

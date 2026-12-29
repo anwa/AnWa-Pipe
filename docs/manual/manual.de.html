@@ -50,7 +50,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li>Miss die Teile mit unbestätigten Maßen und trage die Werte in der Bibliothek ein.</li>
 <li>Speichere Zuschnittliste, Einkaufsliste und Zeichnungen.</li>
 </ol>
-<p>Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort ziehst du Geräte, Leitungen und Ventile mit der Maus. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. <strong>Röntgenblick</strong> macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.</p>
+<p>Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad vergrößert. Darunter liegt die Zeichnung als Grundriss, von vorn oder von rechts. Dort vergrößert ebenfalls das Mausrad, die rechte oder mittlere Maustaste verschiebt den Ausschnitt, und <strong>Ganze Zeichnung zeigen</strong> stellt ihn zurück. Rechts stehen die Eigenschaften von dem, was ausgewählt ist. <strong>Röntgenblick</strong> macht Geräte und Fittings durchsichtig und zeigt die Rohre darin.</p>
 <table>
 <thead>
 <tr>
@@ -68,6 +68,14 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <td>Rückgängig, Wiederholen</td>
 </tr>
 <tr>
+<td>Strg+Klick</td>
+<td>Ein weiteres Teil wählen oder wieder abwählen</td>
+</tr>
+<tr>
+<td>Umschalt beim Ziehen in 3D</td>
+<td>Ein Gerät nach oben oder unten bewegen</td>
+</tr>
+<tr>
 <td>Entf</td>
 <td>Gewählte Teile, Leitung oder Gerät entfernen</td>
 </tr>
@@ -77,7 +85,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </tr>
 <tr>
 <td>Esc</td>
-<td>Weiterbauen, begonnene Verbindung oder Vorschau abbrechen</td>
+<td>Weiterbauen, begonnene Verbindung, Vorschau oder Verschieben abbrechen</td>
 </tr>
 <tr>
 <td>F1</td>
@@ -104,18 +112,24 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </ul>
 <p>Einige Geräte sind schon mit den Angaben ihrer Hersteller vorhanden: ein AstralPool-Skimmer, <strong>Wärmepumpen</strong> von Silverline, UV-Klärer von Pool Total und AquaForte und das Salzwassersystem QS1200 von Intex. Was davon geschätzt ist, steht in der Bibliothek unter <strong>Quellen</strong>. Miss diese Werte am Gerät, bevor du Rohre zuschneidest.</p>
 <p>Eine Wärmepumpe steht im Freien. Setze dafür zwei Wanddurchführungen, eine für jede Richtung.</p>
-<p>Beim Ziehen in der Zeichnung rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.</p>
+<p>Geräte ziehst du in jeder Ansicht mit der Maus. In 3D gleiten sie über den Boden, mit Umschalt bewegen sie sich nach oben und unten. Dabei rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.</p>
 <p><strong>In die Bibliothek übernehmen</strong> speichert ein Gerät mit allen Angaben, damit du es auch in anderen Plänen verwenden kannst.</p>
 <p>Unter <strong>Fertige Module</strong> setzt ein Klick Kugelhähne an alle Anschlüsse des Geräts oder einen Bypass mit drei Kugelhähnen ein.</p>
 <h2 id="leitungen">Leitungen</h2>
-<p>Klicke auf einen grünen Anschluss und danach auf einen zweiten. Du siehst eine Vorschau, und rechts stehen bis zu sechs Wege mit Ecken und Länge. <strong>Anderer Weg</strong> zeigt den nächsten, <strong>Übernehmen</strong> legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.</p>
+<p>Klicke auf einen grünen Anschluss und danach auf einen zweiten. Beide sind mit 1 und 2 markiert. Fluchten sie, verbindet sie sofort ein gerades Rohr mit passender Länge. Sonst wird nichts verlegt, und rechts steht, was fehlt.</p>
+<p><img src="images/connect.de.png" alt="Zwei gewählte Anschlüsse" /></p>
+<ul>
+<li><strong>Fluchten:</strong> Unter <strong>Beide Anschlüsse fluchten</strong> steht für jede Richtung der Abstand. Klicke auf das Gerät oder die Leitung, die sich verschieben soll. Danach erscheint <strong>Mit geradem Rohr verbinden</strong>.</li>
+<li><strong>Mit Winkeln verbinden:</strong> <strong>Wege vorschlagen</strong> zeigt eine Vorschau und bis zu sechs Wege mit Ecken und Länge.</li>
+</ul>
+<p>In der Vorschau zeigt <strong>Anderer Weg</strong> den nächsten, <strong>Übernehmen</strong> legt die Leitung an. Winkel, Übergänge und Muffen setzt das Programm selbst ein. Klickst du als Zweites auf ein Rohr, entsteht ein Abzweig mit T-Stück.</p>
 <p><img src="images/course.de.png" alt="Vorschau einer Leitung" /></p>
 <ul>
-<li><p><strong>Fluchten:</strong> Unter <strong>Beide Anschlüsse fluchten</strong> steht für jede Richtung der Abstand. Klicke auf das Gerät, das du verschieben willst.</p>
-</li>
 <li><p><strong>Kleinen Versatz beseitigen</strong> erscheint, wenn die Anschlüsse fast fluchten. Das Programm nennt, wie viele Winkel im ganzen Plan wegfallen und welche Leitungen sich mit ändern.</p>
 </li>
-<li><p><strong>Verschieben:</strong> Ziehe einen Abschnitt in der Zeichnung.</p>
+<li><p><strong>Verschieben:</strong> Ziehe ein Rohr, einen Winkel, ein T-Stück oder ein Ventil in einer beliebigen Ansicht. Auch sie rasten an Fanglinien ein. Zeigt die Maus ein Sperrzeichen, halten die Anschlüsse das Teil fest.</p>
+</li>
+<li><p><strong>Beide Teile fluchten:</strong> Klicke auf ein Teil und mit gedrückter Strg-Taste auf ein zweites. Rechts wählst du, was sich verschiebt.</p>
 </li>
 <li><p><strong>Hindernis:</strong> Wähle den Abschnitt und dann <strong>Das Rohr um ein Hindernis führen</strong>.</p>
 </li>
@@ -133,7 +147,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <p>Klicke auf einen grünen Anschluss. Rechts stehen unter <strong>Teil ansetzen</strong> nur die Teile, die daran passen, bei Winkeln und T-Stücken mit der Richtung. Nach jedem Teil geht es an seinem freien Ende weiter, bis du auf <strong>Hier aufhören</strong> klickst. Offene Enden und offene Abgänge bleiben grün und stehen in der Liste der Probleme, bis du sie verbindest oder mit einer Endkappe verschließt.</p>
 <ul>
 <li><strong>Rohrlänge:</strong> Ein neues Rohr ist 50 cm lang. Solange die Leitung ein offenes Ende hat, änderst du unter <strong>Sägelänge in mm</strong> jedes ihrer Rohre. Sonst ergibt sich die Länge aus den Anschlüssen.</li>
-<li><strong>Verbinden:</strong> Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst schlägt das Programm Wege mit Winkeln vor.</li>
+<li><strong>Verbinden:</strong> Klicke auf ein offenes Ende und dann auf einen zweiten Anschluss. Fluchten beide, wird daraus sofort ein Rohr mit passender Länge. Sonst richtest du sie aus oder lässt dir Wege mit Winkeln vorschlagen.</li>
 <li><strong>Ein Teil ändern:</strong> Klicke es in der 3D-Ansicht oder in der Zeichnung an. Rechts verschiebst du es, solange die Rohre daneben Platz lassen, oder wählst unter <strong>Gegen ein anderes Teil tauschen</strong> ein Teil mit gleichen Anschlüssen.</li>
 <li><strong>Ein Teil löschen:</strong> Entf oder <strong>Dieses Teil entfernen</strong>. Fluchtende Rohre werden zu einem Rohr, alle anderen bekommen ein offenes Ende. Eine ganze Leitung wählst du links in der Liste.</li>
 </ul>

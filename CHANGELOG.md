@@ -2,6 +2,17 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.4.1 (2026-12-29)
+
+Joining, aligning and moving by hand:
+
+- Changed: Choosing a second connection no longer lays a pipe run with elbows. If both connections are in one line, one straight pipe joins them. Otherwise nothing is laid; the program names the distance in every direction, and you choose what moves. Courses with elbows only appear after a click on "Propose courses".
+- New: Two chosen fittings can be aligned. Ctrl+click chooses the second one.
+- New: Devices, pipes, elbows, tees and valves are moved with the mouse in every view, also in 3D. All of them snap to guide lines, which every view shows.
+- New: The drawing zooms with the wheel and moves with the right or middle mouse button.
+- Changed: Chosen connections are large, magenta and numbered. In 3D they stay visible behind other parts.
+- New for Claude: `align_connections` shows what keeps two connections from being aligned and moves what the user chooses.
+
 ## v1.4.0 (2026-12-29)
 
 Free angles, clips at the wall, frame pools and devices of certain makers. It completes the milestones M13 and M14 that were introduced with v1.3.1 and v1.3.2:

@@ -34,6 +34,10 @@ internal static class SceneBuilder
     private static readonly PhongMaterial s_selected = Material(Color.FromRgb(0xF0, 0x9A, 0x1A));
     private static readonly PhongMaterial s_selectedRoute = Material(Color.FromRgb(0xA8, 0x7A, 0x3A));
 
+    /// <summary>The connections that the user has chosen; nothing else in the views has this color.</summary>
+    public static readonly Color Chosen = Color.FromRgb(0xE0, 0x1E, 0x8C);
+
+    private static readonly PhongMaterial s_chosen = Material(Chosen);
     private static readonly PhongMaterial s_wrong = Material(Color.FromRgb(0xC6, 0x3B, 0x32));
     private static readonly Dictionary<PhongMaterial, PhongMaterial> s_glass = [];
 
@@ -55,7 +59,7 @@ internal static class SceneBuilder
     public static SceneContent Create(DeviceEntry entry)
     {
         Device device = entry.ToDevice() with { Position = Vec3.Zero };
-        List<Element3D> elements = [DeviceElement(device, false, false), .. Enumerable.Range(0, device.Ports.Count).Select(i => ConnectionElement(new FreeConnection(new PortTarget(0, i), device.PortPoint(i), device.PortDirection(i)), false))];
+        List<Element3D> elements = [DeviceElement(device, false, false), .. Enumerable.Range(0, device.Ports.Count).Select(i => ConnectionElement(new FreeConnection(new PortTarget(0, i), device.PortPoint(i), device.PortDirection(i))))];
         return new SceneContent(elements, ToPoint(new Vec3(0, 0, device.Size.Z / 2)), device.Size.Length / 2 * 1.15);
     }
 
@@ -63,9 +67,9 @@ internal static class SceneBuilder
     /// <param name="xray">True to look through devices and fittings at the ends of the pipes.</param>
     public static SceneContent Create(PlanSession session, bool xray = false)
     {
-        HashSet<PlanPiece> chosen = [.. session.Pieces];
+        HashSet<PlanPiece> chosen = [.. session.ShownPieces];
         HashSet<(int? Route, int? Section)> wrong = [.. session.Model.Problems.Where(p => p.IsError && p.Route is not null).Select(p => (p.Route, p.Section))];
-        RoomPlan plan = session.Plan;
+        RoomPlan plan = session.Shown;
         PlanSelection selection = session.Selection;
         Vec3 size = plan.Room.Bounds.Max;
         Box3 site = plan.Site;
@@ -76,7 +80,7 @@ internal static class SceneBuilder
             elements.Add(DeviceElement(device, selected, xray));
         }
 
-        elements.AddRange(PlanBuilder.FreeConnections(plan, session.Library).Select(f => ConnectionElement(f, f.Target == session.ConnectFrom)));
+        elements.AddRange(PlanBuilder.FreeConnections(plan, session.Library).Select(ConnectionElement));
 
         foreach (PlannedPipe pipe in session.Model.Pipes)
         {
@@ -107,6 +111,8 @@ internal static class SceneBuilder
             elements.Add(Water(pool));
         }
 
+        elements.Add(Marks(session, plan));
+
         return new SceneContent(elements, ToPoint((site.Min + site.Max) * 0.5), (site.Max - site.Min).Length / 2);
 
         MeshGeometryModel3D Tagged(MeshGeometryModel3D element, PlanPiece tag)
@@ -126,6 +132,68 @@ internal static class SceneBuilder
 
             return element;
         }
+    }
+
+    /// <summary>The chosen connections and the lines of a movement. They are visible through everything else.</summary>
+    private static TopMostGroup3D Marks(PlanSession session, RoomPlan plan)
+    {
+        var group = new TopMostGroup3D { EnableTopMost = true, IsHitTestVisible = false };
+        foreach ((Vec3 place, Vec3 direction, string number) in session.Chosen(plan))
+        {
+            var builder = new MeshBuilder();
+            Vec3 label = place + new Vec3(0, 0, 170);
+            if (direction == Vec3.Zero)
+            {
+                builder.AddSphere(ToVector(place), 45, 32, 16);
+            }
+            else
+            {
+                // An arrow that points out of the connection.
+                builder.AddCylinder(ToVector(place - (direction * 10)), ToVector(place + (direction * 45)), 80, 32);
+                builder.AddCone(ToVector(place + (direction * 45)), ToVector(direction), 62, 0, 75, true, false, 32);
+                label = place + (direction * 60) + new Vec3(0, 0, 170);
+            }
+
+            group.Children.Add(new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_chosen, IsHitTestVisible = false });
+            group.Children.Add(new BillboardTextModel3D
+            {
+                Geometry = new BillboardSingleText3D
+                {
+                    TextInfo = new TextInfo($" {number} ", ToVector(label)),
+                    FontSize = 18,
+                    FontWeight = global::SharpDX.DirectWrite.FontWeight.Bold,
+                    FontColor = Colors.White.ToColor4(),
+                    BackgroundColor = Chosen.ToColor4()
+                },
+                IsHitTestVisible = false
+            });
+        }
+
+        if (session.Moving is { Guides: { Count: > 0 } guides })
+        {
+            var lines = new LineBuilder();
+            foreach (Guide guide in guides)
+            {
+                // Along the axes in the plane that both points share, and a little beyond them.
+                Vec3 from = guide.From;
+                foreach (int axis in Enumerable.Range(0, 3).Where(a => a != guide.Axis && Math.Abs(guide.To[a] - guide.From[a]) > 1).OrderByDescending(a => Math.Abs(guide.To[a] - guide.From[a])))
+                {
+                    Vec3 to = from.With(axis, guide.To[axis]);
+                    Vec3 beyond = (to - from).Normalized() * 150;
+                    lines.AddLine(ToVector(from - beyond), ToVector(to + beyond));
+                    from = to;
+                }
+
+                foreach (Vec3 end in new[] { guide.From, guide.To })
+                {
+                    lines.AddBox(ToVector(end), 40, 40, 40);
+                }
+            }
+
+            group.Children.Add(new LineGeometryModel3D { Geometry = lines.ToLineGeometry3D(), Color = Color.FromRgb(0xFF, 0x8C, 0x00), Thickness = 1.5, IsHitTestVisible = false });
+        }
+
+        return group;
     }
 
     /// <summary>Space that a device needs for its maintenance.</summary>
@@ -270,11 +338,11 @@ internal static class SceneBuilder
         return xray ? SeeThrough(element) : element;
     }
 
-    private static MeshGeometryModel3D ConnectionElement(FreeConnection free, bool active)
+    private static MeshGeometryModel3D ConnectionElement(FreeConnection free)
     {
         var builder = new MeshBuilder();
         builder.AddCylinder(ToVector(free.Point), ToVector(free.Point + (free.Direction * 40)), 60, 32);
-        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = active ? s_selected : s_port, Tag = free.Target };
+        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_port, Tag = free.Target };
     }
 
     /// <summary>The mesh of a part; every mesh is read once.</summary>

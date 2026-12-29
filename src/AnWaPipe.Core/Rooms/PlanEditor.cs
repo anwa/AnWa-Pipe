@@ -238,6 +238,39 @@ public static class PlanEditor
             : [.. found.OrderBy(f => f.Cost).Take(Most - straight.Count).Select(f => f.Route).Concat(straight).Select(r => Finish(plan, r, start, end))];
     }
 
+    /// <summary>Joins two targets that face each other in one line with one straight run, or returns null for any others.</summary>
+    /// <exception cref="PlanException">The targets cannot be connected.</exception>
+    internal static RoomPlan? JoinStraight(RoomPlan plan, PlanTarget start, PlanTarget end, HoseRun? hose)
+    {
+        foreach (PortTarget port in new[] { start, end }.OfType<PortTarget>())
+        {
+            if (IsConnected(plan, port.Device, port.Port))
+            {
+                throw new PlanException(L.T("This connection already has a pipe."));
+            }
+        }
+
+        hose = MaterialOf(plan, start, end, hose);
+        int id = NextId(plan);
+        RouteEnd[] starts = [.. Ends(plan, start)];
+        RouteEnd[] ends = [.. Ends(plan, end)];
+        plan = WithoutTees(plan, start, end);
+        foreach (RouteEnd a in starts)
+        {
+            foreach (RouteEnd b in ends)
+            {
+                (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
+                (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
+                if (RouteFinder.Leaves([from.Point, to.Point], from.Direction, to.Direction, hose is not null))
+                {
+                    return Finish(plan, new PipeRoute(id, L.F($"Pipe run {id}"), a, b, [from.Point, to.Point], [], Hose: hose), start, end);
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The id of the pipe run that <see cref="Connect"/> or <see cref="Proposals"/> has made. An open run is continued and keeps its id.</summary>
     public static int NewRoute(RoomPlan connected, PlanTarget start, PlanTarget end) =>
         start is OpenTarget a ? a.Route : end is OpenTarget b ? b.Route : connected.Routes[^1].Id;

@@ -118,13 +118,16 @@ public sealed class AlignmentTests
         var pressure = new PortTarget(Pump, 1);
         var inlet = new PortTarget(Filter, 0);
 
-        RoomPlan byPump = Alignment.Align(plan, pressure, inlet, 0)!;
-        RoomPlan byFilter = Alignment.Align(plan, inlet, pressure, 0)!;
+        AxisOffset offset = Assert.Single(PlanBuilder.Link(plan, TestParts.Library, pressure, inlet).Offsets, o => o.Axis == 0);
+        RoomPlan byPump = offset.Moves.Single(m => m.Name == plan.FindDevice(Pump)!.Name).Plan;
+        RoomPlan byFilter = offset.Moves.Single(m => m.Name == plan.FindDevice(Filter)!.Name).Plan;
 
         Assert.Equal(plan.FindDevice(Filter), byPump.FindDevice(Filter));
         Assert.Equal(plan.FindDevice(Pump), byFilter.FindDevice(Pump));
         Assert.All([byPump, byFilter], p => Assert.Equal(p.FindDevice(Pump)!.PortPoint(1).X, p.FindDevice(Filter)!.PortPoint(0).X, 6));
-        Assert.Null(Alignment.Align(plan, pressure, new PortTarget(Pump, 0), 0));
+
+        // Two connections of one device always keep their distance.
+        Assert.All(PlanBuilder.Link(plan, TestParts.Library, pressure, new PortTarget(Pump, 0)).Offsets, o => Assert.Empty(o.Moves));
     }
 
     [Fact]
