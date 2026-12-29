@@ -69,6 +69,7 @@ public partial class PlanView : UserControl
                 session.Pick(tag, new(point.X, point.Y, point.Z));
             }
         };
+        Scene.Missed += session.PickNothing;
         Scene.Grabbed = (tag, point, mouse, camera) =>
         {
             Vec3 place = new(point.X, point.Y, point.Z);

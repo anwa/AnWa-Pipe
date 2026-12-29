@@ -540,9 +540,8 @@ public sealed class PlanModel
                 CheckPlace([device.Bounds], 0, new PlanProblem(false, device.Name, Device: device.Id));
             }
 
-            foreach (Device other in _plan.Devices.Skip(i + 1).Where(o => o.Boxes.Any(a => device.Boxes.Any(b => a.Intersects(b)))))
+            foreach ((Device other, double overlap) in _plan.Devices.Skip(i + 1).Select(o => (o, device.Overlap(o))).Where(o => o.Item2 > 0.01))
             {
-                double overlap = device.Boxes.Max(a => other.Boxes.Max(a.Overlap));
                 _problems.Add(new PlanProblem(false, L.F($"{device.Name} and {other.Name} overlap by {Math.Ceiling(overlap)} mm."), Device: device.Id));
             }
         }
@@ -559,9 +558,13 @@ public sealed class PlanModel
                 Box3[] axes = [.. lines.Select(l => Box3.Around(l.From, l.To))];
                 CheckPlace(axes, margin, name);
                 Box3[] pipes = [.. axes.Select(a => Box3.Around(a.Min, a.Max, margin > 0 ? margin : 1))];
-                foreach (Device device in _plan.Devices.Where(d => d.Boxes.Any(b => pipes.Any(p => b.Intersects(p, 1.5)))))
+                foreach (Device device in _plan.Devices.Where(d => d.Attitude is null
+                    ? d.Boxes.Any(b => pipes.Any(p => b.Intersects(p, 1.5)))
+                    : lines.Any(l => d.Overlap(TurnedBody.Along(l.From, l.To, margin > 0 ? margin : 1)) > 1.5)))
                 {
-                    double missing = device.Boxes.Max(b => axes.Max(a => b.Overlap(Box3.Around(a.Min, a.Max, radius))));
+                    double missing = device.Attitude is null
+                        ? device.Boxes.Max(b => axes.Max(a => b.Overlap(Box3.Around(a.Min, a.Max, radius))))
+                        : lines.Max(l => device.Overlap(TurnedBody.Along(l.From, l.To, radius)));
                     _problems.Add(name with { Message = L.F($"{name.Message} runs through {device.Name}: {Math.Ceiling(missing)} mm are missing.") });
                 }
             }

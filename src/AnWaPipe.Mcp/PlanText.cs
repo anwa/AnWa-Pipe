@@ -35,7 +35,10 @@ internal static class PlanText
         {
             string place = device.Mount is { } mount
                 ? $"in the {Lower(mount.Side)} {(mount.OnPool ? "side of the pool" : "wall of the room")}, along {N(mount.Along)}, offset {N(mount.Offset)}"
-                : $"centre of its lower face {P(device.Position)}, {device.Turns} quarter turns";
+                : device.Attitude is { } attitude
+                    ? $"centre {P(device.Middle)}, lowest point at height {N(Math.Round(device.Bounds.Min.Z, 3) + 0.0)}, turned freely: its length points to {Direction(attitude.X)}, its height to {Direction(attitude.Z)}"
+                    : $"centre of its lower face {P(device.Position)}, {device.Turns} quarter turns";
+            place += device.Mount is { Angle: not 0 } ? $", turned by {N(DeviceTurning.AngleOf(device))}°" : string.Empty;
             text.AppendLine(CultureInfo.InvariantCulture, $"  {device.Id} \"{device.Name}\": {device.Function}, size {P(device.Size)}, {place}{(device.IsPlaceholder ? ", dimensions not confirmed" : string.Empty)}");
             for (int i = 0; i < device.Ports.Count; i++)
             {

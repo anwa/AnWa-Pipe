@@ -203,7 +203,6 @@
   "This is not possible": "Das ist nicht möglich",
   "To the pool": "Zum Pool",
   "Turn around the pipe": "Um das Rohr drehen",
-  "Turn by 90°": "Um 90° drehen",
   "Type": "Art",
   "UV lamp": "UV-Klärer",
   "Undo (Ctrl+Z)": "Rückgängig (Strg+Z)",
@@ -864,5 +863,19 @@
   "Propose courses": "Wege vorschlagen",
   "Align the two parts": "Beide Teile fluchten",
   "{0}: {1} mm apart. Both are held by their connections.": "{0}: {1} mm Abstand. Beide werden von ihren Anschlüssen festgehalten.",
-  "{0}: {1} mm apart. What should move?": "{0}: {1} mm Abstand. Was soll sich verschieben?"
+  "{0}: {1} mm apart. What should move?": "{0}: {1} mm Abstand. Was soll sich verschieben?",
+  "Turn": "Drehen",
+  "Turn by −15°": "Um −15° drehen",
+  "Turn by +15°": "Um +15° drehen",
+  "Angle in °": "Winkel in °",
+  "The device turns around the vertical axis, counter-clockwise seen from above. The floor holds the other axes.": "Das Gerät dreht sich um die senkrechte Achse, von oben gesehen gegen den Uhrzeigersinn. Die anderen Achsen hält der Boden fest.",
+  "The device turns around the axis across its wall, clockwise seen from inside. The wall holds the other axes.": "Das Gerät dreht sich um die Achse quer zu seiner Wand, von innen gesehen im Uhrzeigersinn. Die anderen Achsen hält die Wand fest.",
+  "Turn by −15° around {0}": "Um −15° um {0} drehen",
+  "Turn by +15° around {0}": "Um +15° um {0} drehen",
+  "Around {0} in °": "Um {0} in °",
+  "Plus turns clockwise, seen from the left around X and from the front around Y, and counter-clockwise, seen from above, around Z. The lowest point keeps its height.": "Plus dreht um X von links gesehen und um Y von vorn gesehen im Uhrzeigersinn, um Z von oben gesehen gegen den Uhrzeigersinn. Der tiefste Punkt behält seine Höhe.",
+  "The device is inclined by {0}°.": "Das Gerät ist um {0}° geneigt.",
+  "Straighten": "Gerade ausrichten",
+  "{0} is built into a wall or the floor. It only turns around the axis across it.": "{0} ist in eine Wand oder den Boden eingebaut und dreht sich nur um die Achse quer dazu.",
+  "The angle is not valid.": "Der Winkel ist nicht gültig."
 }

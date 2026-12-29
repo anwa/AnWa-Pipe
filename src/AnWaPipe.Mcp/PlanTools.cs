@@ -170,8 +170,8 @@ public sealed class PlanTools(PlanStore store)
         string? name = null,
         double? x = null,
         double? y = null,
-        [Description("Height of the lower face.")] double? z = null,
-        int? turns = null,
+        [Description("Height of the lower face, or of the lowest point of a device that is turned freely.")] double? z = null,
+        [Description("Quarter turns counter-clockwise, seen from above; they put a device upright that was turned freely with turn_device.")] int? turns = null,
         MountSide? side = null,
         double? along = null,
         double? offset = null,
@@ -198,7 +198,21 @@ public sealed class PlanTools(PlanStore store)
                 hydraulics = hydraulics with { Kv = kv ?? hydraulics.Kv, LeastFlow = leastFlow ?? hydraulics.LeastFlow, MostFlow = mostFlow ?? hydraulics.MostFlow };
             }
 
-            return PlanEditor.Update(plan, Placed(old with { Name = name ?? old.Name, Turns = turns ?? old.Turns, Hydraulics = hydraulics }, x, y, z, side, along, offset));
+            return PlanEditor.Update(plan, Placed(old with { Name = name ?? old.Name, Turns = turns ?? old.Turns, Attitude = turns is null ? old.Attitude : null, Hydraulics = hydraulics }, x, y, z, side, along, offset));
+        });
+
+    [McpServerTool(Name = "turn_device", Destructive = false)]
+    [Description("Turns a device by any angle around an axis of the room; its pipe runs follow and get another course where needed. The lowest point keeps its height. A device in a wall or floor only turns around the axis across it. Usual steps are 15°.")]
+    public string TurnDevice(
+        [Description(FileText)] string file,
+        [Description("Id of the device.")] int device,
+        [Description("X, Y or Z.")] string axis,
+        [Description("Degrees; positive is clockwise seen in the direction of the axis, so around Z counter-clockwise seen from above.")] double degrees) =>
+        Change(file, plan =>
+        {
+            _ = Find(plan, device);
+            int index = axis.Length == 1 ? "XYZ".IndexOf(axis, StringComparison.OrdinalIgnoreCase) : -1;
+            return index < 0 ? throw new McpException("The axis is X, Y or Z.") : DeviceTurning.Turn(plan, device, index, degrees);
         });
 
     [McpServerTool(Name = "set_port_flow", Destructive = false)]
@@ -719,7 +733,7 @@ public sealed class PlanTools(PlanStore store)
 
     private static Device Placed(Device device, double? x, double? y, double? z, MountSide? side, double? along, double? offset) => device.Mount is { } mount
         ? device with { Mount = mount with { Side = side ?? mount.Side, Along = along ?? mount.Along, Offset = offset ?? mount.Offset } }
-        : device with { Position = new Vec3(x ?? device.Position.X, y ?? device.Position.Y, z ?? device.Position.Z) };
+        : device with { Position = new Vec3(x ?? device.Position.X, y ?? device.Position.Y, z is { } height ? height + device.Position.Z - device.Bounds.Min.Z : device.Position.Z) };
 
     private static Device Find(RoomPlan plan, int device) => plan.FindDevice(device) ?? throw new McpException($"There is no device {device}. Call read_plan.");
 

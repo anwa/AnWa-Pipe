@@ -389,6 +389,13 @@ public sealed class ManualBuildTests
                     what = $"move {device.Name}";
                     plan = PlanEditor.Update(plan, device with { Turns = random.Next(4), Position = device.Position + new Vec3(random.Next(-90, 90), random.Next(-90, 90), random.Next(-90, 90)) });
                 }
+                else if (random.Next(8) == 0 && plan.Routes.All(r => r.HasOpenEnd))
+                {
+                    Device device = plan.Devices[random.Next(2)];
+                    (int axis, int angle) = (random.Next(3), random.Next(-11, 12) * 15);
+                    what = $"turn {device.Name} around {axis} by {angle}";
+                    plan = DeviceTurning.Turn(plan, device.Id, axis, angle);
+                }
                 else
                 {
                     FreeConnection connection = free[random.Next(free.Length)];

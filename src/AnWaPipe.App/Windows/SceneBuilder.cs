@@ -101,7 +101,7 @@ internal static class SceneBuilder
 
         if (selection.Device is int shown && plan.FindDevice(shown) is { Space: not null } served)
         {
-            elements.AddRange(PlanCheck.Spaces(served).Select(FreeBox));
+            elements.AddRange(PlanCheck.TurnedSpaces(served).Select(FreeBox));
         }
 
         if (plan.Pool is { } pool)
@@ -197,12 +197,11 @@ internal static class SceneBuilder
     }
 
     /// <summary>Space that a device needs for its maintenance.</summary>
-    private static MeshGeometryModel3D FreeBox(Box3 box)
+    private static MeshGeometryModel3D FreeBox(TurnedBody box)
     {
         var builder = new MeshBuilder();
-        Vec3 size = box.Max - box.Min;
-        builder.AddBox(ToVector((box.Min + box.Max) * 0.5), (float)size.X, (float)size.Y, (float)size.Z);
-        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Material = s_free, IsTransparent = true, IsHitTestVisible = false };
+        builder.AddBox(Vector3.Zero, (float)box.Half.X * 2, (float)box.Half.Y * 2, (float)box.Half.Z * 2);
+        return new MeshGeometryModel3D { Geometry = builder.ToMeshGeometry3D(), Transform = Transform(new Placement(box.Centre, box.X, box.Z)), Material = s_free, IsTransparent = true, IsHitTestVisible = false };
     }
 
     private static MeshGeometryModel3D Floor(Vec3 size)

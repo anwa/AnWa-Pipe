@@ -85,7 +85,8 @@ internal static class RouteFinder
         RoomPlan plan, int route, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection, HoseRun? hose,
         IEnumerable<IReadOnlyList<Vec3>>? others = null, bool onlyOthers = false)
     {
-        List<Box3> obstacles = [.. plan.Devices.SelectMany(d => d.Boxes)];
+        List<Box3> obstacles = [.. plan.Devices.Where(d => d.Attitude is null).SelectMany(d => d.Boxes)];
+        List<IReadOnlyList<TurnedBody>> turned = [.. plan.Devices.Where(d => d.Attitude is not null).Select(d => d.Shapes)];
         Box3? inside = new Box3(plan.Room.Bounds.Min + s_clearance, plan.Room.Bounds.Max - s_clearance);
         if (plan.Pool is { } pool)
         {
@@ -103,12 +104,13 @@ internal static class RouteFinder
         var limits = new Limits(inside, hose is null ? ShortestSection : 2 * hose.BendRadius, Lead(hose?.ClampStart), Lead(hose?.ClampEnd));
         List<Box3> pipes = [.. plan.Routes.Where(r => r.Id != route)
             .SelectMany(r => PipeCourse.Boxes(r.Points, Clearance))];
-        foreach (IReadOnlyList<Vec3> course in (onlyOthers ? [] : Courses(plan, obstacles, limits, start, startDirection, end, endDirection)).Concat(others ?? []))
+        List<Box3> beside = [.. obstacles, .. plan.Devices.Where(d => d.Attitude is not null).Select(d => d.Bounds)];
+        foreach (IReadOnlyList<Vec3> course in (onlyOthers ? [] : Courses(plan, beside, limits, start, startDirection, end, endDirection)).Concat(others ?? []))
         {
             IReadOnlyList<Vec3> points = Simplify(course);
             if (Leaves(points, startDirection, endDirection, hose is not null))
             {
-                yield return (points, Cost(limits, obstacles, pipes, points));
+                yield return (points, Cost(limits, obstacles, turned, pipes, points));
             }
         }
 
@@ -186,6 +188,16 @@ internal static class RouteFinder
     private static IEnumerable<Vec3[]> Courses(RoomPlan plan, List<Box3> obstacles, Limits limits, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
     {
         yield return [start, end];
+        if (PipeRoute.IsSlanted(Vec3.Zero, startDirection) || PipeRoute.IsSlanted(Vec3.Zero, endDirection))
+        {
+            foreach (Vec3[] course in FromSlantedEnds(plan, obstacles, limits, start, startDirection, end, endDirection))
+            {
+                yield return course;
+            }
+
+            yield break;
+        }
+
         foreach (double startLead in Leads(limits.Start))
         {
             Vec3 a = start + (startDirection * startLead);
@@ -209,6 +221,64 @@ internal static class RouteFinder
                         yield return [start, a, p, p.With(second, q[second]), q, b, end];
                         yield return [start, a, p, p.With(third, q[third]), q, b, end];
                     }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Courses from a connection of a turned device: one or two elbows bring the pipe into the direction of an axis of the room, and from
+    /// there it runs like any other.
+    /// </summary>
+    private static IEnumerable<Vec3[]> FromSlantedEnds(RoomPlan plan, List<Box3> obstacles, Limits limits, Vec3 start, Vec3 startDirection, Vec3 end, Vec3 endDirection)
+    {
+        bool both = PipeRoute.IsSlanted(Vec3.Zero, startDirection) && PipeRoute.IsSlanted(Vec3.Zero, endDirection);
+        Vec3[][] exits = [.. Exits(end, endDirection, limits.End)];
+        foreach (Vec3[] from in Exits(start, startDirection, limits.Start))
+        {
+            Vec3 a = from[^1];
+            foreach (Vec3[] to in exits)
+            {
+                Vec3 b = to[^1];
+                Vec3[] back = [.. to.Reverse()];
+                foreach ((int first, int second, int third) in s_orders)
+                {
+                    Vec3 p = a.With(first, b[first]);
+                    yield return [.. from, p, p.With(second, b[second]), .. back];
+                }
+
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    foreach (double level in both ? [(a[axis] + b[axis]) / 2, a[axis] + 200, a[axis] - 200] : Levels(plan, obstacles, limits, axis, a, b))
+                    {
+                        Vec3 p = a.With(axis, level);
+                        Vec3 q = b.With(axis, level);
+                        yield return [.. from, p, p.With((axis + 1) % 3, q[(axis + 1) % 3]), q, .. back];
+                        yield return [.. from, p, p.With((axis + 2) % 3, q[(axis + 2) % 3]), q, .. back];
+                    }
+                }
+            }
+        }
+
+        IEnumerable<Vec3[]> Exits(Vec3 point, Vec3 direction, double shortest)
+        {
+            bool isSlanted = PipeRoute.IsSlanted(Vec3.Zero, direction);
+            foreach (double lead in both ? Leads(shortest)[..1] : Leads(shortest))
+            {
+                Vec3 a = point + (direction * lead);
+                yield return [point, a];
+                if (!isSlanted)
+                {
+                    continue;
+                }
+
+                foreach (int axis in Enumerable.Range(0, 3))
+                {
+                    // Perpendicular to the connection and to the axis that the next section follows.
+                    Vec3 aside = direction.Cross(Vec3.Along(axis)).Normalized().Snapped();
+                    double way = Math.Max(limits.Section, s_leads[0]);
+                    yield return [point, a, a + (aside * way)];
+                    yield return [point, a, a - (aside * way)];
                 }
             }
         }
@@ -243,7 +313,7 @@ internal static class RouteFinder
         }
     }
 
-    private static double Cost(Limits limits, List<Box3> obstacles, List<Box3> pipes, IReadOnlyList<Vec3> points)
+    private static double Cost(Limits limits, List<Box3> obstacles, List<IReadOnlyList<TurnedBody>> turned, List<Box3> pipes, IReadOnlyList<Vec3> points)
     {
         double cost = (points.Count - 2) * CornerCost;
         for (int i = 0; i + 1 < points.Count; i++)
@@ -268,6 +338,12 @@ internal static class RouteFinder
             // The sections at the ends begin at the face of a device; without the margin they do not touch it.
             Box3[] boxes = [.. PipeCourse.Boxes(a, b, first || last ? 1 : Clearance)];
             cost += obstacles.Count(o => boxes.Any(box => o.Intersects(box, 1.5))) * BlockedCost;
+            if (turned.Count > 0)
+            {
+                var pipe = TurnedBody.Along(a, b, first || last ? 1 : Clearance);
+                cost += turned.Count(shapes => shapes.Any(s => s.Overlap(pipe) > 1.5)) * BlockedCost;
+            }
+
             int crossings = pipes.Count(p => boxes.Any(box => p.Intersects(box)));
 
             // The host of a branch touches the first section; a crossing counts from the second pipe on.

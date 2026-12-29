@@ -17,6 +17,10 @@ public sealed record SceneContent(IReadOnlyList<Element3D> Elements, Point3D Cen
 /// <summary>The 3D view of a part or a pipe run.</summary>
 public partial class PartScene : UserControl
 {
+    /// <summary>The corner at the lower right with the cube that turns the view; a click on it chooses nothing.</summary>
+    private const double ViewCubeWidth = 140;
+    private const double ViewCubeHeight = 110;
+
     private SceneContent? _content;
 
     /// <summary>Where the mouse was pressed on something that can be moved.</summary>
@@ -31,6 +35,9 @@ public partial class PartScene : UserControl
 
     /// <summary>An element with a <see cref="FrameworkElement.Tag"/> was clicked; the point is the place on it.</summary>
     public event Action<object, Point3D>? Picked;
+
+    /// <summary>A click hit nothing that can be chosen.</summary>
+    public event Action? Missed;
 
     /// <summary>Asked before <see cref="Picked"/>: true when the mouse can move what was clicked.</summary>
     public Func<object, Point3D, Point, SceneCamera, bool>? Grabbed { get; set; }
@@ -88,6 +95,10 @@ public partial class PartScene : UserControl
                 _held = mouse;
                 CaptureMouse();
             }
+        }
+        else if (e.GetPosition(Viewport) is var free && (free.X < Viewport.ActualWidth - ViewCubeWidth || free.Y < Viewport.ActualHeight - ViewCubeHeight))
+        {
+            Missed?.Invoke();
         }
     }
 
