@@ -389,6 +389,7 @@ Entschieden:
 - 28.12.2026: Bauen von Hand kommt in M10 bis M13. Das Programm verschiebt kein Gerät von selbst, sondern fragt, welches es verschieben soll. Noch nicht eingebaute Teile zählen in Einkaufsliste und Preis mit.
 
 - 28.12.2026: Eine Leitung bleibt im Plan eine geordnete Kette aus Abschnitten und Teilen, auch wenn sie von Hand gebaut ist. So nutzen Handarbeit und Automatik dieselben Daten. Muffen zwischen zwei Stangen ergeben sich weiterhin aus der Länge.
+- 29.12.2026: Das Wählen von zwei Anschlüssen verlegt von selbst nur ein gerades Rohr, und nur wenn beide fluchten. Sonst nennt das Programm den Versatz und bietet das Ausrichten an. Wege mit Winkeln und das automatische Verlegen gibt es nur auf ausdrücklichen Klick. Verschieben mit Fanglinien geht in jeder Ansicht.
 
 Offen:
 

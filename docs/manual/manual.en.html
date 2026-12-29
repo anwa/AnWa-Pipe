@@ -50,7 +50,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <li>Measure the parts with unconfirmed dimensions and enter the values in the library.</li>
 <li>Save the cutting list, the shopping list and the drawings.</li>
 </ol>
-<p>The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There you drag devices, pipes and valves with the mouse. The right side shows the properties of what is selected. <strong>X-ray view</strong> makes devices and fittings transparent and shows the pipes inside them.</p>
+<p>The upper view shows the plan in 3D: the right mouse button turns it, the wheel zooms. Below is the drawing as a floor plan, from the front or from the right. There the wheel zooms too, the right or middle mouse button moves the view, and <strong>Show the whole drawing</strong> resets it. The right side shows the properties of what is selected. <strong>X-ray view</strong> makes devices and fittings transparent and shows the pipes inside them.</p>
 <table>
 <thead>
 <tr>
@@ -68,6 +68,14 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <td>Undo, redo</td>
 </tr>
 <tr>
+<td>Ctrl+click</td>
+<td>Choose another part, or take it away again</td>
+</tr>
+<tr>
+<td>Shift while you drag in 3D</td>
+<td>Move a device up or down</td>
+</tr>
+<tr>
 <td>Del</td>
 <td>Remove the chosen parts, pipe run or device</td>
 </tr>
@@ -77,7 +85,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </tr>
 <tr>
 <td>Esc</td>
-<td>Stop building, cancel a connection that you have started, or a preview</td>
+<td>Stop building, cancel a connection that you have started, a preview or a movement</td>
 </tr>
 <tr>
 <td>F1</td>
@@ -104,18 +112,24 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 </ul>
 <p>Some devices are already there with the data of their makers: a skimmer of AstralPool, <strong>Heat pumps</strong> of Silverline, UV lamps of Pool Total and AquaForte, and the salt system QS1200 of Intex. The library names under <strong>Sources</strong> which values are estimated. Measure these at the device before you cut pipes.</p>
 <p>A heat pump stands outside. Place two wall passages for it, one for each direction.</p>
-<p>While you drag a device in the drawing, its connections snap to guide lines when they are aligned with another connection or a pipe. Its pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.</p>
+<p>You drag devices with the mouse in every view. In 3D they slide over the floor; with Shift they move up and down. Their connections snap to guide lines when they are aligned with another connection or a pipe. The pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.</p>
 <p><strong>Save to the library</strong> keeps a device with all its data, so that you can use it in other plans.</p>
 <p>Under <strong>Ready-made modules</strong>, one click adds ball valves at all connections of the device or a bypass with three ball valves.</p>
 <h2 id="pipe-runs">Pipe runs</h2>
-<p>Click a green connection and then a second one. You see a preview, and up to six courses with corners and length are listed on the right. <strong>Other course</strong> shows the next one, <strong>Accept</strong> adds the pipe run. The program inserts elbows, adapters and couplings by itself. If you click a pipe second, you get a branch with a tee.</p>
+<p>Click a green connection and then a second one. They are marked with 1 and 2. If they are in one line, a straight pipe with the length that fits joins them at once. Otherwise nothing is laid, and the right side shows what is missing.</p>
+<p><img src="images/connect.en.png" alt="Two chosen connections" /></p>
+<ul>
+<li><strong>Align:</strong> Under <strong>Align the two connections</strong> you find the distance in every direction. Click the device or pipe run that should move. Then <strong>Join with a straight pipe</strong> appears.</li>
+<li><strong>Join with elbows:</strong> <strong>Propose courses</strong> shows a preview and up to six courses with corners and length.</li>
+</ul>
+<p>In the preview, <strong>Other course</strong> shows the next one, <strong>Accept</strong> adds the pipe run. The program inserts elbows, adapters and couplings by itself. If you click a pipe second, you get a branch with a tee.</p>
 <p><img src="images/course.en.png" alt="Preview of a pipe run" /></p>
 <ul>
-<li><p><strong>Align:</strong> Under <strong>Align the two connections</strong> you find the distance in every direction. Click the device that you want to move.</p>
-</li>
 <li><p><strong>Remove a small offset</strong> appears when the connections are nearly aligned. The program states how many elbows the whole plan saves and which other pipe runs change.</p>
 </li>
-<li><p><strong>Move:</strong> Drag a section in the drawing.</p>
+<li><p><strong>Move:</strong> Drag a pipe, an elbow, a tee or a valve in any view. They snap to guide lines too. If the mouse shows a stop sign, the connections hold the part.</p>
+</li>
+<li><p><strong>Align the two parts:</strong> Click a part, then a second one while you hold Ctrl. On the right you choose what moves.</p>
 </li>
 <li><p><strong>Obstacle:</strong> Select the section, then <strong>Lead the pipe around something</strong>.</p>
 </li>
@@ -133,7 +147,7 @@ code{background:var(--soft);padding:.1em .3em;border-radius:3px}
 <p>Click a green connection. On the right, <strong>Attach a part</strong> lists only the parts that fit to it, elbows and tees with their direction. After each part the plan continues at its free end until you click <strong>Stop here</strong>. Open ends and open branches stay green and are in the list of problems until you connect them or close them with a cap.</p>
 <ul>
 <li><strong>Length of a pipe:</strong> A new pipe is 50 cm long. As long as the pipe run has an open end, <strong>Cut length in mm</strong> changes each of its pipes. Otherwise the length follows from the connections.</li>
-<li><strong>Connect:</strong> Click an open end and then a second connection. If both are in one line, they become one pipe with the length that fits. Otherwise the program proposes courses with elbows.</li>
+<li><strong>Connect:</strong> Click an open end and then a second connection. If both are in one line, they become one pipe with the length that fits. Otherwise you align them or ask for courses with elbows.</li>
 <li><strong>Change a part:</strong> Click it in the 3D view or in the drawing. On the right you move it as long as the pipes beside it leave room, or choose a part with the same connections under <strong>Exchange for another part</strong>.</li>
 <li><strong>Delete a part:</strong> Del or <strong>Remove this part</strong>. Pipes in one line become one pipe, all others get an open end. Choose a whole pipe run in the list on the left.</li>
 </ul>

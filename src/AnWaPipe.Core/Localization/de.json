@@ -847,5 +847,22 @@
   "The {0} m³ of the pool pass the pump once in {1} hours. Twice a day is recommended, that is {2} hours.": "Die {0} m³ des Pools laufen in {1} Stunden einmal durch die Pumpe. Empfohlen ist zweimal am Tag, das sind {2} Stunden.",
   "These pipes run between the supports of the pool: {0}. The places of the supports are not known, so check on site that there is a gap.": "Diese Leitungen laufen zwischen den Poolstützen hindurch: {0}. Wo die Stützen stehen, ist nicht bekannt. Prüfe vor Ort, ob dort eine Lücke ist.",
   "{0} could not be connected to {1}: there is no free wall passage between them.": "{0} ließ sich nicht an {1} anschließen: Dazwischen ist keine Wanddurchführung frei.",
-  "with supports {0} × {1}": "mit Stützen {0} × {1}"
+  "with supports {0} × {1}": "mit Stützen {0} × {1}",
+  "Two connections are chosen, marked with 1 and 2. On the right you align them or join them. Esc cancels.": "Zwei Anschlüsse sind gewählt, markiert mit 1 und 2. Rechts richtest du sie aus oder verbindest sie. Esc bricht ab.",
+  "Click a green connection to attach a part or to join it with a second one. Drag devices, pipes and fittings in every view; in 3D, Shift moves a device up and down.": "Klicke einen grünen Anschluss an, um ein Teil anzusetzen oder ihn mit einem zweiten zu verbinden. Geräte, Rohre und Fittings ziehst du in jeder Ansicht; in 3D bewegt Umschalt ein Gerät nach oben und unten.",
+  "Choose the next part on the right. Or click a second connection or a pipe: in one line, a straight pipe joins them.": "Wähle rechts das nächste Teil. Oder klicke einen zweiten Anschluss oder ein Rohr an: Fluchten beide, verbindet sie ein gerades Rohr.",
+  "Show the whole drawing": "Ganze Zeichnung zeigen",
+  "Two connections": "Zwei Anschlüsse",
+  "They are aligned, but the straight pipe does not fit: {0}": "Sie fluchten, aber das gerade Rohr passt nicht: {0}",
+  "They are aligned.": "Sie fluchten.",
+  "Join with a straight pipe": "Mit geradem Rohr verbinden",
+  "They face each other, but they are not aligned. Nothing was laid.": "Sie zeigen aufeinander, fluchten aber nicht. Es wurde nichts verlegt.",
+  "The connections have already passed each other, so no straight pipe fits between them. Nothing was laid.": "Die Anschlüsse liegen schon aneinander vorbei, dazwischen passt kein gerades Rohr. Es wurde nichts verlegt.",
+  "They do not face each other, so a straight pipe cannot join them. Nothing was laid.": "Sie zeigen nicht aufeinander, ein gerades Rohr kann sie nicht verbinden. Es wurde nichts verlegt.",
+  "Join with elbows": "Mit Winkeln verbinden",
+  "The program shows courses with elbows. You choose one, or none.": "Das Programm zeigt Wege mit Winkeln. Du wählst einen davon oder keinen.",
+  "Propose courses": "Wege vorschlagen",
+  "Align the two parts": "Beide Teile fluchten",
+  "{0}: {1} mm apart. Both are held by their connections.": "{0}: {1} mm Abstand. Beide werden von ihren Anschlüssen festgehalten.",
+  "{0}: {1} mm apart. What should move?": "{0}: {1} mm Abstand. Was soll sich verschieben?"
 }

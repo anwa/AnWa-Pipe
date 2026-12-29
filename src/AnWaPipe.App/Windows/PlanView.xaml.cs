@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
+using AnWaPipe.Core.Geometry;
 using AnWaPipe.Core.Planning;
 using AnWaPipe.Core.Purchasing;
 using AnWaPipe.Core.Rooms;
@@ -23,6 +24,7 @@ public partial class PlanView : UserControl
     private bool _updating;
     private bool _keepView;
     private bool _dark;
+    private SceneDrag? _drag;
     private readonly FileWatch _watch;
 
     /// <summary>The rows of the parts list that show their single pieces, and the chosen ones.</summary>
@@ -55,7 +57,30 @@ public partial class PlanView : UserControl
         session.Changed += Refresh;
         session.Opened += OnOpened;
         session.Refused += OnRefused;
-        Scene.Picked += (tag, point) => session.Pick(tag, new(point.X, point.Y, point.Z));
+        session.Moved += ShowViews;
+        Scene.Picked += (tag, point) =>
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Control && tag is PlanPiece piece && session.ConnectFrom is null && session.Proposal is null)
+            {
+                session.Toggle(piece);
+            }
+            else
+            {
+                session.Pick(tag, new(point.X, point.Y, point.Z));
+            }
+        };
+        Scene.Grabbed = (tag, point, mouse, camera) =>
+        {
+            Vec3 place = new(point.X, point.Y, point.Z);
+            _drag = Keyboard.Modifiers != ModifierKeys.Control && session.Grip(tag, place) is { } grip ? new SceneDrag(session, grip, camera, place, mouse) : null;
+            return _drag is not null;
+        };
+        Scene.Dragged = mouse =>
+        {
+            _drag?.Move(mouse, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            return !session.IsHeld;
+        };
+        Scene.Dropped += accept => _drag?.End(accept);
         Properties.Start(session);
         Water.Start(session);
         Refresh();
@@ -67,6 +92,7 @@ public partial class PlanView : UserControl
         if (_session is not null)
         {
             _session.Changed -= Refresh;
+            _session.Moved -= ShowViews;
             _session.Opened -= OnOpened;
             _session.Refused -= OnRefused;
             _watch.Dispose();
@@ -130,16 +156,34 @@ public partial class PlanView : UserControl
 
         HintText.Text = session.Proposal is { } proposal
             ? L.F($"Preview of the new pipe run, course {proposal.Index + 1} of {proposal.Plans.Count}. All courses and the alignment of the devices are on the right.")
+            : session.Link is not null ? L.T("Two connections are chosen, marked with 1 and 2. On the right you align them or join them. Esc cancels.")
             : session.ConnectFrom is null
-            ? L.T("Click a green connection to attach a part or to lay a pipe. Click a part to change it, Del removes it. Turn the 3D view with the right mouse button.")
+            ? L.T("Click a green connection to attach a part or to join it with a second one. Drag devices, pipes and fittings in every view; in 3D, Shift moves a device up and down.")
             : session.ConnectFrom is PipeTarget ? L.T("Now click the second connection, or a pipe for a branch.")
-            : L.T("Choose the next part on the right. Or click a second connection or a pipe, and the program lays the pipes to it.");
+            : L.T("Choose the next part on the right. Or click a second connection or a pipe: in one line, a straight pipe joins them.");
         CancelConnection.Visibility = session.ConnectFrom is null && session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
         AcceptConnection.Visibility = session.Proposal is null ? Visibility.Collapsed : Visibility.Visible;
         NextCourse.Visibility = session.Proposal is { Plans.Count: > 1 } ? Visibility.Visible : Visibility.Collapsed;
 
         FillParts();
         Unconfirmed.Visibility = session.Model.Pipes.Any(p => !p.IsConfirmed) ? Visibility.Visible : Visibility.Collapsed;
+        ShowViews();
+        Dispatcher.BeginInvoke(KeepFocus, System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>When the button that was clicked is gone, the keys still have to reach the plan.</summary>
+    private void KeepFocus()
+    {
+        if (IsVisible && !IsKeyboardFocusWithin && Window.GetWindow(this) is { IsActive: true } window && (Keyboard.FocusedElement is null || Keyboard.FocusedElement == window))
+        {
+            Drawing.Focus();
+        }
+    }
+
+    /// <summary>The drawing and the 3D view, also while the mouse moves something.</summary>
+    private void ShowViews()
+    {
+        PlanSession session = _session!;
         Drawing.Show(session);
         try
         {
@@ -395,6 +439,10 @@ public partial class PlanView : UserControl
         bool control = Keyboard.Modifiers == ModifierKeys.Control;
         switch (e.Key)
         {
+            case Key.Escape when _session!.Moving is not null:
+                Drawing.CancelDrag();
+                Scene.CancelDrag();
+                break;
             case Key.Escape when _session!.Proposal is not null:
             case Key.Delete when !typing && _session!.Proposal is not null:
                 _session.CancelProposal();
@@ -583,7 +631,13 @@ public partial class PlanView : UserControl
 
     private static string Filter => $"{L.T("AnWa-Pipe plan")} (*{PlanFile.Extension})|*{PlanFile.Extension}";
 
-    private void OnOpened() => _keepView = false;
+    private void OnFitDrawing(object sender, RoutedEventArgs e) => Drawing.FitView();
+
+    private void OnOpened()
+    {
+        _keepView = false;
+        Drawing.FitView();
+    }
 
     private void OnRefused(string message) => MessageDialog.Show(Window.GetWindow(this), message, L.T("This is not possible"), StatusKind.Warning, L.T("OK"));
 

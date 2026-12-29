@@ -578,6 +578,36 @@ public sealed class PlanTools(PlanStore store)
         }));
     }
 
+    [McpServerTool(Name = "align_connections", Destructive = false)]
+    [Description("Moves a device or pipe run so that two free connections are aligned on one axis; then connect joins them with one straight pipe. Without axis and move it only shows the offsets and what can move. Ask the user what should move.")]
+    public string AlignConnections(
+        [Description(FileText)] string file,
+        [Description("Free connection as read_plan names it, for example \"run 3 end\".")] string fromConnection,
+        string toConnection,
+        [Description("X, Y or Z.")] string? axis = null,
+        [Description("Name of the device or pipe run that moves, as this tool shows it.")] string? move = null)
+    {
+        ConnectionLink Link(RoomPlan plan) => PlanBuilder.Link(plan, store.Library, Free(plan, fromConnection), Free(plan, toConnection));
+        if (axis is null && move is null)
+        {
+            return Offsets(Link(PlanStore.Load(file)));
+        }
+
+        return Change(file, plan =>
+        {
+            ConnectionLink link = Link(plan);
+            return link.Offsets.Where(o => string.Equals($"{"XYZ"[o.Axis]}", axis, StringComparison.OrdinalIgnoreCase)).SelectMany(o => o.Moves).FirstOrDefault(m => m.Name == move)?.Plan
+                ?? throw new McpException($"This movement is not possible. {Offsets(link)}");
+        });
+    }
+
+    private static string Offsets(ConnectionLink link) =>
+        (link.Straight is not null ? "Aligned: one straight pipe joins them." : link.Position == LinkPosition.Facing ? "They face each other." : "They do not face each other, so a straight pipe cannot join them.")
+        + string.Concat(link.Offsets.Select(o => string.Create(CultureInfo.InvariantCulture, $"\n{"XYZ"[o.Axis]}: ")
+            + (o.IsAligned ? "aligned"
+                : string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(o.Distance):0.##} mm apart, ")
+                    + (o.Moves.Count == 0 ? "both are held by their connections" : $"can move: {string.Join(", ", o.Moves.Select(m => $"\"{m.Name}\""))}"))));
+
     [McpServerTool(Name = "compare_plans", ReadOnly = true)]
     [Description("Compares the figures of several plan files, for example different places for the devices.")]
     public string ComparePlans([Description("Absolute paths of the plans.")] string[] files) =>

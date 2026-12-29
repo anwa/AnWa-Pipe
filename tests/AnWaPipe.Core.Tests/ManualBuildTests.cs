@@ -301,11 +301,11 @@ public sealed class ManualBuildTests
     public void Connections_in_one_line_need_no_choice()
     {
         (RoomPlan plan, PlanTarget next) = Put(Two(), new PortTarget(1, 0), PlanParts.Pipe);
-        Assert.True(PlanBuilder.AreInLine(plan, Library, next, new PortTarget(2, 0)));
-        Assert.True(PlanBuilder.AreInLine(plan, Library, new PortTarget(2, 0), next));
+        Assert.NotNull(PlanBuilder.Straight(plan, Library, next, new PortTarget(2, 0)));
+        Assert.NotNull(PlanBuilder.Straight(plan, Library, new PortTarget(2, 0), next));
 
         (plan, next) = Put(Two(offset: 100), new PortTarget(1, 0), PlanParts.Pipe);
-        Assert.False(PlanBuilder.AreInLine(plan, Library, next, new PortTarget(2, 0)));
+        Assert.Null(PlanBuilder.Straight(plan, Library, next, new PortTarget(2, 0)));
     }
 
     [Fact]

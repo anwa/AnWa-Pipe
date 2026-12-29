@@ -21,9 +21,6 @@ public sealed record ConnectionProposal(PlanTarget From, PlanTarget To, IReadOnl
 
     public PipeRoute Route => Course(Index);
 
-    /// <summary>True when both connections lie in one line, so that one pipe without a fitting joins them.</summary>
-    public bool IsStraight { get; init; }
-
     public PipeRoute Course(int index) => Plans[index].Plan.FindRoute(Plans[index].Route)!;
 }
 
@@ -46,6 +43,18 @@ public sealed class PlanSession
     /// <summary>The plan that all views show: the open one, or the preview of a new pipe run in it.</summary>
     public RoomPlan Plan => Proposal?.Plan ?? History.Current;
 
+    /// <summary>The plan while the mouse moves something in it, with the lines it has snapped to.</summary>
+    public (RoomPlan Plan, IReadOnlyList<Guide> Guides)? Moving { get; private set; }
+
+    /// <summary>True when the connections hold what the mouse wants to move.</summary>
+    public bool IsHeld => Moving is { } moving && PlanMover.IsSame(moving.Plan, Plan);
+
+    /// <summary>What the drawing and the 3D view show; <see cref="Model"/> belongs to it.</summary>
+    public RoomPlan Shown => Moving?.Plan ?? Plan;
+
+    /// <summary>The chosen pieces at the places where they are shown.</summary>
+    public IReadOnlyList<PlanPiece> ShownPieces => Moving is null ? Pieces : Follow(Pieces);
+
     /// <summary>The pipe run that waits for the decision of the user.</summary>
     public ConnectionProposal? Proposal { get; private set; }
 
@@ -61,11 +70,17 @@ public sealed class PlanSession
     /// <summary>The first end of a pipe run while the user chooses the second one.</summary>
     public PlanTarget? ConnectFrom { get; private set; }
 
+    /// <summary>Both ends when the user has chosen two connections that one straight pipe did not join.</summary>
+    public ConnectionLink? Link { get; private set; }
+
     /// <summary>The fitting that was attached just now, while the user chooses the part behind it.</summary>
     public PlanPiece? LastAttached { get; private set; }
 
     /// <summary>The plan or the selection has changed.</summary>
     public event Action? Changed;
+
+    /// <summary>The mouse moves something; the plan itself is not changed yet.</summary>
+    public event Action? Moved;
 
     /// <summary>Another plan was opened.</summary>
     public event Action? Opened;
@@ -77,9 +92,11 @@ public sealed class PlanSession
     {
         History = new PlanHistory(plan, file);
         Proposal = null;
+        Moving = null;
         Pieces = [];
         Selection = new PlanSelection();
         ConnectFrom = null;
+        Link = null;
         Calculate();
         Opened?.Invoke();
         Changed?.Invoke();
@@ -186,6 +203,75 @@ public sealed class PlanSession
         Refresh();
     }
 
+    /// <summary>Adds a piece to the chosen ones, or takes it away again.</summary>
+    public void Toggle(PlanPiece piece) => SelectPieces(Pieces.Contains(piece) ? [.. Pieces.Where(p => p != piece)] : [.. Pieces, piece]);
+
+    /// <summary>What the mouse holds after a click, or null when it cannot move now.</summary>
+    public DragGrip? Grip(object picked, Vec3 point)
+    {
+        if (ConnectFrom is not null)
+        {
+            return null;
+        }
+
+        DragGrip? grip = picked switch
+        {
+            // A hose is one piece over all of its sections.
+            PlanPiece { IsPipe: true } pipe when Plan.FindRoute(pipe.Route) is { } run && !double.IsNaN(point.X + point.Y + point.Z) => new DragGrip(Route: pipe.Route, Section: PlanEditor.Nearest(run.Points, point).Section),
+            PlanPiece piece => new DragGrip(Route: piece.Route, Section: piece.Section, Part: piece.InlinePart, Piece: piece),
+            PlanSelection { Device: int device } => new DragGrip(device),
+
+            // Seen along its axis, a connection can hide the whole device.
+            PortTarget port => new DragGrip(port.Device),
+            PlanSelection { Route: int route } section => new DragGrip(Route: route, Section: section.Section ?? 0, Part: section.Part),
+            _ => null
+        };
+        return Proposal is { } proposal && grip is { Device: null } && grip.Route != proposal.Route.Id ? null : grip;
+    }
+
+    /// <summary>Shows a movement with the mouse, measured from the place where it began.</summary>
+    public void Move(DragGrip grip, Vec3 by, IReadOnlyList<int> axes, double reach)
+    {
+        const double Grid = 10;
+        if (ConnectFrom is not null)
+        {
+            // It began on a connection, but it was not a click.
+            ConnectFrom = null;
+            Selection = new PlanSelection(Device: grip.Device);
+            Changed?.Invoke();
+        }
+
+        Moving = PlanMover.Move(Plan, Library, grip, by, axes, reach, Grid);
+        Model = PlanModel.Create(Shown, Library);
+        Moved?.Invoke();
+    }
+
+    /// <summary>Ends a movement: takes it over as one step, or puts everything back.</summary>
+    public void EndMove(DragGrip grip, bool accept)
+    {
+        if (Moving is not { Plan: var moved })
+        {
+            return;
+        }
+
+        accept &= !IsHeld;
+        Moving = null;
+        if (!accept)
+        {
+            Model = PlanModel.Create(Plan, Library);
+            Moved?.Invoke();
+        }
+        else if (Proposal is not null && grip.Device is int id)
+        {
+            Adjust(moved.FindDevice(id)!);
+        }
+        else
+        {
+            // Moving a section of a new pipe run accepts it.
+            Change(moved);
+        }
+    }
+
     /// <summary>Puts a part to the connection that is chosen, and continues with the connection behind it.</summary>
     public void Attach(PartOffer offer)
     {
@@ -232,6 +318,25 @@ public sealed class PlanSession
         }
     }
 
+    /// <summary>The connections that are chosen, in their order, with the place and the direction of each.</summary>
+    public IEnumerable<(Vec3 Place, Vec3 Direction, string Number)> Chosen(RoomPlan plan)
+    {
+        int number = 1;
+        foreach (PlanTarget target in new[] { ConnectFrom, Link?.To }.OfType<PlanTarget>())
+        {
+            if (target is PipeTarget pipe && plan.FindRoute(pipe.Route) is { } route)
+            {
+                yield return (route.PointAt(pipe.Section, pipe.Coordinate), Vec3.Zero, $"{number}");
+            }
+            else if (PlanBuilder.FreeConnections(plan, Library).FirstOrDefault(f => f.Target == target) is { } free)
+            {
+                yield return (free.Point, free.Direction, $"{number}");
+            }
+
+            number++;
+        }
+    }
+
     /// <summary>The fitting of an article that a free connection belongs to.</summary>
     private PlanPiece? Attached(string article, PlanTarget next) =>
         PlanBuilder.FreeConnections(Plan, Library).FirstOrDefault(f => f.Target == next) is { } free
@@ -245,6 +350,7 @@ public sealed class PlanSession
         LastAttached = null;
         CancelProposal();
         ConnectFrom = from;
+        Link = null;
         Changed?.Invoke();
     }
 
@@ -283,7 +389,7 @@ public sealed class PlanSession
         {
             Proposal = null;
             History.Change(PlanEditor.Update(History.Current, moved));
-            Connect(proposal.From, proposal.To);
+            Propose(proposal.From, proposal.To);
         }
     }
 
@@ -292,7 +398,36 @@ public sealed class PlanSession
         if (ConnectFrom is not null)
         {
             ConnectFrom = null;
+            Link = null;
             Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Lays the straight pipe between the two connections that are chosen.</summary>
+    public void JoinStraight()
+    {
+        if (Link?.Straight is { } straight)
+        {
+            Change(straight.Plan, new PlanSelection(Route: straight.Route, Section: 0));
+        }
+    }
+
+    /// <summary>Moves what the user has chosen to align the two connections; both stay chosen.</summary>
+    public void Align(AlignmentMove move)
+    {
+        if (Link is { } link)
+        {
+            Change(move.Plan);
+            Choose(link.From, link.To, false);
+        }
+    }
+
+    /// <summary>Shows courses with elbows between the two connections. This only happens when the user asks for it.</summary>
+    public void ProposeCourses()
+    {
+        if (Link is { } link)
+        {
+            Propose(link.From, link.To);
         }
     }
 
@@ -315,7 +450,7 @@ public sealed class PlanSession
         {
             if (target is not null && target != from)
             {
-                Connect(from, target);
+                Choose(from, target, true);
             }
         }
         else if (target is OpenTarget or TeeTarget)
@@ -354,7 +489,35 @@ public sealed class PlanSession
 
     private static bool IsAt(RouteEnd end, PortTarget port) => end is PortEnd p && p.Device == port.Device && p.Port == port.Port;
 
-    private void Connect(PlanTarget from, PlanTarget to)
+    /// <summary>Two connections are chosen. In one line they are joined by one pipe; otherwise nothing is laid and the user decides.</summary>
+    /// <param name="join">False to leave also the straight pipe to the user.</param>
+    private void Choose(PlanTarget from, PlanTarget to, bool join)
+    {
+        try
+        {
+            ConnectionLink link = PlanBuilder.Link(Plan, Library, from, to, Hose(from, to));
+            if (join && link is { Straight: { } straight, Obstacle: null })
+            {
+                Change(straight.Plan, new PlanSelection(Route: straight.Route, Section: 0));
+                return;
+            }
+
+            ConnectFrom = from;
+            Link = link;
+            Selection = new PlanSelection();
+            Pieces = [];
+            Changed?.Invoke();
+        }
+        catch (PlanException exception)
+        {
+            Refused?.Invoke(exception.Message);
+        }
+    }
+
+    /// <summary>Beside the pool hoses are usual, in the room pipes.</summary>
+    private HoseRun? Hose(PlanTarget from, PlanTarget to) => IsOutside(from) && IsOutside(to) ? new HoseRun() : null;
+
+    private void Propose(PlanTarget from, PlanTarget to)
     {
         try
         {
@@ -363,20 +526,9 @@ public sealed class PlanSession
                 throw new PlanException(L.T("The pipe for the branch has changed. Choose the place again."));
             }
 
-            // Beside the pool hoses are usual, in the room pipes.
-            Proposal = new ConnectionProposal(from, to, PlanBuilder.Proposals(Plan, Library, from, to, IsOutside(from) && IsOutside(to) ? new HoseRun() : null), 0)
-            {
-                IsStraight = PlanBuilder.AreInLine(Plan, Library, from, to)
-            };
+            Proposal = new ConnectionProposal(from, to, PlanBuilder.Proposals(Plan, Library, from, to, Hose(from, to)), 0);
             Selection = new PlanSelection(Route: Proposal.Route.Id, Section: 0);
             Pieces = [];
-            if ((from is OpenTarget or TeeTarget || to is OpenTarget or TeeTarget) && Proposal.IsStraight)
-            {
-                // In one line there is nothing to choose: the pipe takes the length that fits.
-                AcceptProposal();
-                return;
-            }
-
             Refresh();
         }
         catch (PlanException exception)
@@ -428,16 +580,23 @@ public sealed class PlanSession
         }
 
         ConnectFrom = null;
+        Link = null;
+        Moving = null;
         Calculate();
-        if (Pieces.Count > 0)
+        Pieces = Follow(Pieces);
+        Changed?.Invoke();
+    }
+
+    /// <summary>The same pieces in the present model, also when they have moved.</summary>
+    private IReadOnlyList<PlanPiece> Follow(IReadOnlyList<PlanPiece> pieces)
+    {
+        if (pieces.Count == 0)
         {
-            HashSet<PlanPiece> existing = [.. Model.Pipes.Select(PlanPieces.Of), .. Model.Fittings.Select(PlanPieces.Of)];
-            Pieces = Pieces is [var single] && !existing.Contains(single)
-                ? [.. existing.Where(p => IsSame(p, single)).Take(1)]
-                : [.. Pieces.Where(existing.Contains)];
+            return pieces;
         }
 
-        Changed?.Invoke();
+        HashSet<PlanPiece> existing = [.. Model.Pipes.Select(PlanPieces.Of), .. Model.Fittings.Select(PlanPieces.Of)];
+        return [.. pieces.Select(old => existing.Contains(old) ? old : existing.Where(p => IsSame(p, old)).MinBy(p => (p.Place - old.Place).Length)).OfType<PlanPiece>().Distinct()];
     }
 
     /// <summary>True for a piece that is the chosen one with another length or at another place.</summary>

@@ -25,14 +25,12 @@ public enum PlanDirection
 }
 
 /// <summary>
-/// A view of the plan at right angles in which devices, sections and parts are moved with the mouse. A movement is
-/// previewed here and becomes one step of the plan when the button is released.
+/// A view of the plan at right angles in which devices, sections and parts are moved with the mouse. A movement
+/// becomes one step of the plan when the button is released. The wheel zooms, the right or middle button moves the view.
 /// </summary>
 public sealed class PlanDrawing : FrameworkElement
 {
     private const double Margins = 34;
-    private const double Snap = 10;
-
     /// <summary>Distance on the screen in which a connection snaps to a guide.</summary>
     private const double SnapPixels = 8;
 
@@ -40,9 +38,13 @@ public sealed class PlanDrawing : FrameworkElement
     private const double LongestSnap = 40;
 
     private PlanSession? _session;
-    private RoomPlan? _preview;
     private Drag? _drag;
-    private IReadOnlyList<Guide> _guides = [];
+
+    /// <summary>Where the button was pressed that moves the view, and the centre of the view at this time.</summary>
+    private (Point Start, Point Centre)? _pan;
+
+    /// <summary>Zoom and centre of every view in the room; without an entry a view shows everything.</summary>
+    private readonly Dictionary<PlanDirection, (double Zoom, Point Centre)> _views = [];
     private bool _roomOnly;
 
     private PlanDirection _direction;
@@ -70,8 +72,15 @@ public sealed class PlanDrawing : FrameworkElement
         set
         {
             _roomOnly = value;
-            InvalidateVisual();
+            FitView();
         }
+    }
+
+    /// <summary>Shows everything again, in every view.</summary>
+    public void FitView()
+    {
+        _views.Clear();
+        InvalidateVisual();
     }
 
     private Box3 Shown => RoomOnly ? _session!.Plan.Room.Outside : _session!.Plan.Site;
@@ -80,13 +89,26 @@ public sealed class PlanDrawing : FrameworkElement
 
     private int V => Direction == PlanDirection.Top ? 1 : 2;
 
-    private double Scale
+    /// <summary>The scale at which everything is visible.</summary>
+    private double WholeScale
     {
         get
         {
             Box3 site = Shown;
             Vec3 size = site.Max - site.Min;
             return Math.Max(0.001, Math.Min((ActualWidth - (2 * Margins)) / size[U], (ActualHeight - (2 * Margins)) / size[V]));
+        }
+    }
+
+    private double Scale => WholeScale * (_views.TryGetValue(Direction, out (double Zoom, Point Centre) view) ? view.Zoom : 1);
+
+    /// <summary>The place in the room that lies in the middle of the drawing.</summary>
+    private Point Centre
+    {
+        get
+        {
+            Box3 site = Shown;
+            return _views.TryGetValue(Direction, out (double Zoom, Point Centre) view) ? view.Centre : new Point((site.Min[U] + site.Max[U]) / 2, (site.Min[V] + site.Max[V]) / 2);
         }
     }
 
@@ -104,7 +126,7 @@ public sealed class PlanDrawing : FrameworkElement
             return;
         }
 
-        RoomPlan plan = _preview ?? _session.Plan;
+        RoomPlan plan = _session.Shown;
         DrawRoom(drawing, plan);
         foreach (Device device in ByDepth(plan.Devices))
         {
@@ -125,17 +147,18 @@ public sealed class PlanDrawing : FrameworkElement
 
         DrawPieces(drawing);
         DrawGuides(drawing);
+        DrawChosen(drawing, plan);
     }
 
     /// <summary>The pieces that are chosen in the parts list.</summary>
     private void DrawPieces(DrawingContext drawing)
     {
-        if (_preview is not null || _session!.Pieces.Count == 0)
+        if (_session!.Pieces.Count == 0)
         {
             return;
         }
 
-        HashSet<PlanPiece> chosen = [.. _session.Pieces];
+        HashSet<PlanPiece> chosen = [.. _session.ShownPieces];
         Brush accent = Resource("AnWaSoft.Brush.Accent");
         double thickness = Math.Max(4, 50 * Scale);
         foreach (PlacedPipe pipe in _session.Model.Pipes.Where(p => chosen.Contains(PlanPieces.Of(p))).Select(p => p.Pipe))
@@ -159,7 +182,7 @@ public sealed class PlanDrawing : FrameworkElement
     private void DrawGuides(DrawingContext drawing)
     {
         var pen = new Pen(Resource("AnWaSoft.Brush.Accent"), 1.5) { DashStyle = DashStyles.Dash };
-        foreach (Guide guide in _guides)
+        foreach (Guide guide in (_session!.Moving?.Guides ?? []).Where(g => g.Axis == U || g.Axis == V))
         {
             Point at = ToScreen(guide.To);
             (Point from, Point to) = guide.Axis == U ? (new Point(at.X, 0), new Point(at.X, ActualHeight)) : (new Point(0, at.Y), new Point(ActualWidth, at.Y));
@@ -185,23 +208,22 @@ public sealed class PlanDrawing : FrameworkElement
             return;
         }
 
-        bool connecting = _session.ConnectFrom is not null;
-        if (!connecting && picked is PlanSelection { Route: not null } clicked && _session.Proposal is null && PieceAt(point, clicked) is { } piece)
+        PlanPiece? piece = picked is PlanSelection { Route: not null } clicked && _session.ConnectFrom is null && _session.Proposal is null ? PieceAt(point, clicked) : null;
+        e.Handled = true;
+        if (Keyboard.Modifiers == ModifierKeys.Control && piece is not null)
         {
-            _session.Pick(piece, ToRoom(point));
-        }
-        else
-        {
-            _session.Pick(picked, ToRoom(point));
+            _session.Toggle(piece);
+            return;
         }
 
-        if (!connecting && picked is PlanSelection selection && (_session.Proposal is null || selection.Device is not null || selection.Route == _session.Proposal.Route.Id))
+        // A pipe is held where it was clicked, a fitting as a whole.
+        DragGrip? grip = _session.Grip(piece is { IsPipe: false } ? piece : picked, ToRoom(point));
+        _session.Pick(piece ?? picked, ToRoom(point));
+        if (grip is not null)
         {
-            _drag = new Drag(point, _session.Plan, selection);
+            _drag = new Drag(point, grip);
             CaptureMouse();
         }
-
-        e.Handled = true;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -213,6 +235,14 @@ public sealed class PlanDrawing : FrameworkElement
         }
 
         Point point = e.GetPosition(this);
+        if (_pan is { } pan)
+        {
+            Vector way = (point - pan.Start) / Scale;
+            _views[Direction] = (Scale / WholeScale, new Point(pan.Centre.X - way.X, pan.Centre.Y + way.Y));
+            InvalidateVisual();
+            return;
+        }
+
         if (_drag is null)
         {
             Cursor = Find(point) switch
@@ -226,80 +256,90 @@ public sealed class PlanDrawing : FrameworkElement
         }
 
         // A few pixels are still a click.
-        if (_preview is null && (point - _drag.Start).Length < 4)
+        if (_session.Moving is null && (point - _drag.Start).Length < 4)
         {
             return;
         }
 
         double scale = Scale;
-        _preview = Move(_drag, (point.X - _drag.Start.X) / scale, (_drag.Start.Y - point.Y) / scale);
-        InvalidateVisual();
+        Vec3 by = Vec3.Zero.With(U, (point.X - _drag.Start.X) / scale).With(V, (_drag.Start.Y - point.Y) / scale);
+        _session.Move(_drag.Grip, by, [U, V], Math.Min(SnapPixels / scale, LongestSnap));
+        Cursor = _session.IsHeld ? Cursors.No : Cursors.SizeAll;
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        RoomPlan? moved = _preview;
-        int? device = _drag?.Selection.Device;
-        ReleaseMouseCapture();
-        if (moved is not null && _session!.Proposal is not null && device is int id)
+        if (_drag is { } drag)
         {
-            _session.Adjust(moved.FindDevice(id)!);
+            _drag = null;
+            ReleaseMouseCapture();
+            _session!.EndMove(drag.Grip, true);
         }
-        else if (moved is not null)
+    }
+
+    protected override void OnMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (_session is not null && _drag is null && e.ChangedButton is MouseButton.Right or MouseButton.Middle)
         {
-            // Moving a section of a new pipe run accepts it.
-            _session!.Change(moved);
+            _pan = (e.GetPosition(this), Centre);
+            Cursor = Cursors.ScrollAll;
+            CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (_pan is not null && e.ChangedButton is MouseButton.Right or MouseButton.Middle)
+        {
+            ReleaseMouseCapture();
         }
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
-        _drag = null;
-        _preview = null;
-        _guides = [];
+        _pan = null;
+        if (_drag is { } drag)
+        {
+            _drag = null;
+            _session!.EndMove(drag.Grip, false);
+        }
+    }
+
+    /// <summary>The place under the mouse stays where it is.</summary>
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        const double Step = 1.2;
+        const double Largest = 40;
+        base.OnMouseWheel(e);
+        if (_session is null || _drag is not null || _pan is not null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        double zoom = Math.Min(Largest, Scale / WholeScale * Math.Pow(Step, e.Delta / 120.0));
+        if (zoom <= 1)
+        {
+            _views.Remove(Direction);
+        }
+        else
+        {
+            Vector aside = e.GetPosition(this) - new Point(ActualWidth / 2, ActualHeight / 2);
+            Point centre = Centre;
+            double change = (1 / Scale) - (1 / (WholeScale * zoom));
+            _views[Direction] = (zoom, new Point(centre.X + (aside.X * change), centre.Y - (aside.Y * change)));
+        }
+
         InvalidateVisual();
     }
 
-    private RoomPlan Move(Drag drag, double du, double dv)
-    {
-        RoomPlan plan = drag.Plan;
-        static double Rounded(double value) => Math.Round(value / Snap) * Snap;
-        if (drag.Selection.Device is int id)
-        {
-            Vec3 position = plan.FindDevice(id)!.Position;
-            (plan, _guides) = Alignment.Move(plan, id, position.With(U, position[U] + du).With(V, position[V] + dv), [U, V], Math.Min(SnapPixels / Scale, LongestSnap), Snap);
-            return plan;
-        }
-
-        if (drag.Selection is not { Route: int run, Section: int section })
-        {
-            return plan;
-        }
-
-        PipeRoute route = plan.FindRoute(run)!;
-        if (drag.Selection.Part is int index)
-        {
-            InlinePart part = route.Parts[index];
-            // The movement of the mouse along the pipe as this view shows it.
-            Vec3 direction = route.Direction(part.Section);
-            double seen = (direction[U] * direction[U]) + (direction[V] * direction[V]);
-            double delta = seen < 0.01 ? 0 : ((du * direction[U]) + (dv * direction[V])) / seen * direction[route.Axis(part.Section)];
-            return PlanBuilder.MovePart(plan, _session!.Library, run, index, Rounded(part.Coordinate + delta));
-        }
-
-        foreach ((int axis, double delta) in new[] { (U, du), (V, dv) })
-        {
-            // A movement can merge sections; the rest of it then belongs to another section.
-            if (plan.FindRoute(run) is { } current && section < current.SectionCount && PlanEditor.CanMove(plan, current, section, axis))
-            {
-                plan = PlanEditor.MoveSection(plan, run, section, axis, Rounded(route.Points[section][axis] + delta));
-            }
-        }
-
-        return plan;
-    }
+    /// <summary>Puts back what the mouse moves.</summary>
+    public void CancelDrag() => ReleaseMouseCapture();
 
     private object? Find(Point point)
     {
@@ -517,10 +557,28 @@ public sealed class PlanDrawing : FrameworkElement
         foreach (FreeConnection free in PlanBuilder.FreeConnections(plan, _session!.Library))
         {
             Point mark = Mark(free);
-            bool active = _session.ConnectFrom == free.Target;
-            Brush brush = active ? Resource("AnWaSoft.Brush.Accent") : Resource("AnWaSoft.Brush.Status.Ok");
+            Brush brush = Resource("AnWaSoft.Brush.Status.Ok");
             drawing.DrawLine(new Pen(brush, 3), ToScreen(free.Point), mark);
             drawing.DrawEllipse(brush, new Pen(Brushes.White, 1.5), mark, 6, 6);
+        }
+    }
+
+    /// <summary>The connections that are chosen, large and with their number above everything else.</summary>
+    private void DrawChosen(DrawingContext drawing, RoomPlan plan)
+    {
+        const double Radius = 11;
+        var brush = new SolidColorBrush(SceneBuilder.Chosen);
+        foreach ((Vec3 place, Vec3 direction, string number) in _session!.Chosen(plan))
+        {
+            Point at = ToScreen(place);
+            Point mark = at + new Vector(direction[U] * 22, -direction[V] * 22);
+            drawing.DrawLine(new Pen(Brushes.White, 8), at, mark);
+            drawing.DrawLine(new Pen(brush, 5), at, mark);
+            drawing.DrawEllipse(new SolidColorBrush(Color.FromArgb(0x50, SceneBuilder.Chosen.R, SceneBuilder.Chosen.G, SceneBuilder.Chosen.B)), null, mark, Radius + 8, Radius + 8);
+            drawing.DrawEllipse(brush, new Pen(Brushes.White, 2), mark, Radius, Radius);
+            FormattedText text = Text(number, Brushes.White);
+            text.SetFontWeight(FontWeights.Bold);
+            drawing.DrawText(text, mark - new Vector(text.Width / 2, text.Height / 2));
         }
     }
 
@@ -532,7 +590,7 @@ public sealed class PlanDrawing : FrameworkElement
         {
             Point a = ToScreen(from);
             Point b = ToScreen(to);
-            bool wrong = _preview is null && _session.Model.Problems.Any(p => p.IsError && p.Route == route.Id && (p.Section is null || p.Section == section));
+            bool wrong = _session.Model.Problems.Any(p => p.IsError && p.Route == route.Id && (p.Section is null || p.Section == section));
             bool selected = selection.Route == route.Id && selection.Section == section && _session.Pieces.Count == 0;
             Brush brush = wrong ? Resource("AnWaSoft.Brush.Status.Error")
                 : selected ? Resource("AnWaSoft.Brush.Accent")
@@ -548,7 +606,7 @@ public sealed class PlanDrawing : FrameworkElement
             }
         }
 
-        if (_preview is null)
+        if (_session.Moving is null)
         {
             DrawFlow(drawing, route);
         }
@@ -632,10 +690,9 @@ public sealed class PlanDrawing : FrameworkElement
 
     private Point ToScreen(double u, double v)
     {
-        Box3 site = Shown;
-        Vec3 size = site.Max - site.Min;
+        Point centre = Centre;
         double scale = Scale;
-        return new Point(((ActualWidth - (size[U] * scale)) / 2) + ((u - site.Min[U]) * scale), ((ActualHeight + (size[V] * scale)) / 2) - ((v - site.Min[V]) * scale));
+        return new Point((ActualWidth / 2) + ((u - centre.X) * scale), (ActualHeight / 2) - ((v - centre.Y) * scale));
     }
 
     /// <summary>A place in the drawing; its depth is not a number.</summary>
@@ -660,5 +717,5 @@ public sealed class PlanDrawing : FrameworkElement
 
     private Brush Resource(string key) => (Brush)FindResource(key);
 
-    private sealed record Drag(Point Start, RoomPlan Plan, PlanSelection Selection);
+    private sealed record Drag(Point Start, DragGrip Grip);
 }

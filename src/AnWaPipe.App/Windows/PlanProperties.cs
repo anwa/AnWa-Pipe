@@ -28,7 +28,7 @@ public sealed class PlanProperties : StackPanel
     private PlanSession? _session;
     private PlanSelection? _shown;
     private int? _openPort;
-    private (int? Device, int? Route, bool IsNew, bool IsSeveral, PlanTarget? From, (int, bool, int?)? Piece) _page;
+    private (int? Device, int? Route, bool IsNew, bool IsSeveral, PlanTarget? From, PlanTarget? To, (int, bool, int?)? Piece) _page;
     private bool _refreshing;
 
     private RoomPlan Plan => _session!.Plan;
@@ -110,6 +110,10 @@ public sealed class PlanProperties : StackPanel
         {
             ShowProposal(proposal);
         }
+        else if (_session.Link is { } link)
+        {
+            ShowLink(link);
+        }
         else if (_session.ConnectFrom is { } from)
         {
             ShowParts(from);
@@ -121,6 +125,11 @@ public sealed class PlanProperties : StackPanel
             if (_session.Pieces.Any(p => PlanBuilder.CanRemove(_session.Model, p)))
             {
                 Children.Add(Action(L.T("Remove the chosen parts"), () => DeletePieces?.Invoke()));
+            }
+
+            if (_session.Pieces is [var one, var two])
+            {
+                ShowTwoPieces(one, two);
             }
         }
         else if (selection.Device is int device && Plan.FindDevice(device) is { } found)
@@ -137,8 +146,8 @@ public sealed class PlanProperties : StackPanel
         }
 
         // Another subject begins at the top; the same one keeps its place.
-        (int?, int?, bool, bool, PlanTarget?, (int, bool, int?)?) page = (
-            selection.Device, selection.Route, _session.Proposal is not null, _session.Pieces.Count > 1, _session.ConnectFrom,
+        (int?, int?, bool, bool, PlanTarget?, PlanTarget?, (int, bool, int?)?) page = (
+            selection.Device, selection.Route, _session.Proposal is not null, _session.Pieces.Count > 1, _session.ConnectFrom, _session.Link?.To,
             _session.Pieces is [var piece] ? (piece.Section, piece.IsPipe, piece.InlinePart) : null);
         if (page != _page)
         {
@@ -181,32 +190,73 @@ public sealed class PlanProperties : StackPanel
         Children.Add(Action(L.T("Cancel"), () => _session!.CancelProposal()));
 
         ShowOffers([route], null);
-        if (proposal is not { From: PortTarget from, To: PortTarget to } || from.Device == to.Device)
+    }
+
+    /// <summary>Two chosen connections: whether they are aligned, what can move, and the ways to join them.</summary>
+    private void ShowLink(ConnectionLink link)
+    {
+        PlanSession session = _session!;
+        Title(L.T("Two connections"));
+        Note($"1: {TargetName(link.From)}{Environment.NewLine}2: {TargetName(link.To)}");
+        if (link.Straight is not null)
         {
-            return;
+            Note(link.Obstacle is { } obstacle ? L.F($"They are aligned, but the straight pipe does not fit: {obstacle}") : L.T("They are aligned."));
+            Children.Add(Action(L.T("Join with a straight pipe"), session.JoinStraight));
+        }
+        else
+        {
+            Note(link.Position switch
+            {
+                LinkPosition.Facing => L.T("They face each other, but they are not aligned. Nothing was laid."),
+                LinkPosition.Past => L.T("The connections have already passed each other, so no straight pipe fits between them. Nothing was laid."),
+                _ => L.T("They do not face each other, so a straight pipe cannot join them. Nothing was laid.")
+            });
         }
 
-        Section(L.T("Align the two connections"));
-        Vec3 distance = Plan.FindDevice(to.Device)!.PortPoint(to.Port) - Plan.FindDevice(from.Device)!.PortPoint(from.Port);
-        foreach (int axis in Axes())
+        if (link.Offsets.Count > 0)
         {
-            if (Math.Abs(distance[axis]) < 0.01)
-            {
-                Note(L.F($"{AxisName(axis)}: aligned"));
-                continue;
-            }
+            Section(L.T("Align the two connections"));
+            ShowOffsets(link.Offsets, session.Align);
+        }
 
-            Note(L.F($"{AxisName(axis)}: {Number(Math.Abs(distance[axis]))} mm apart. Move which device?"));
-            Children.Add(Columns([.. new[] { (Moving: from, Other: to), (Moving: to, Other: from) }.Select(pair =>
+        Section(L.T("Join with elbows"));
+        Note(L.T("The program shows courses with elbows. You choose one, or none."));
+        Children.Add(Action(L.T("Propose courses"), session.ProposeCourses));
+        Children.Add(Action(L.T("Cancel"), session.CancelConnection));
+    }
+
+    /// <summary>Two chosen parts can be brought to the same place on every axis.</summary>
+    private void ShowTwoPieces(PlanPiece first, PlanPiece second)
+    {
+        Section(L.T("Align the two parts"));
+        Note($"1: {first.Description}{Environment.NewLine}2: {second.Description}");
+        ShowOffsets(PlanBuilder.Offsets(Plan, _session!.Library, first, second), move => Change(move.Plan));
+    }
+
+    private void ShowOffsets(IReadOnlyList<AxisOffset> offsets, Action<AlignmentMove> choose)
+    {
+        foreach (AxisOffset offset in offsets)
+        {
+            string axis = AxisName(offset.Axis);
+            string distance = Math.Abs(offset.Distance).ToString("0.##", L.Culture);
+            Note(offset.IsAligned ? L.F($"{axis}: aligned")
+                : offset.Moves.Count == 0 ? L.F($"{axis}: {distance} mm apart. Both are held by their connections.")
+                : L.F($"{axis}: {distance} mm apart. What should move?"));
+            foreach (AlignmentMove move in offset.Moves)
             {
-                Device device = Plan.FindDevice(pair.Moving.Device)!;
-                RoomPlan? moved = Alignment.Align(Plan, pair.Moving, pair.Other, axis);
-                Button button = Small(device.Name, L.F($"Move {device.Name} along {AxisName(axis)}"), () => _session!.Adjust(moved!.FindDevice(device.Id)!));
-                button.IsEnabled = moved is not null;
-                return button;
-            })]));
+                Children.Add(Action(L.F($"{move.Name}: {distance} mm {WayName(Vec3.Along(offset.Axis, move.Distance))}"), () => choose(move)));
+            }
         }
     }
+
+    private string TargetName(PlanTarget target) => target switch
+    {
+        PortTarget port when Plan.FindDevice(port.Device) is { } device => $"{device.Name}: {device.Ports[port.Port].Name}",
+        OpenTarget open when Plan.FindRoute(open.Route) is { } route => $"{route.Name}: {L.T("open end")}",
+        TeeTarget tee when Plan.FindRoute(tee.Route) is { } host => L.F($"Tee in {host.Name}"),
+        PipeTarget pipe when Plan.FindRoute(pipe.Route) is { } run => L.F($"{run.Name}, section {pipe.Section + 1}"),
+        _ => string.Empty
+    };
 
     /// <summary>Movements of a device that remove a short offset. The user decides which device moves, or that none does.</summary>
     /// <param name="device">The only device that may move, or null for both ends.</param>

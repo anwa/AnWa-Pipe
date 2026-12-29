@@ -103,6 +103,7 @@
         <w:PartScene x:Name="Scene" Grid.Row="1" />
         <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource AnWaSoft.Brush.RowAlternate}" />
         <w:PlanDrawing x:Name="Drawing" Grid.Row="3" AutomationProperties.Name="{w:Text 'Drawing'}" />
+        <Button Grid.Row="3" Click="OnFitDrawing" Style="{StaticResource Tool}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip="{w:Text 'Show the whole drawing'}"><materialDesign:PackIcon Kind="FitToPageOutline" Width="22" Height="22" /></Button>
         <CheckBox x:Name="XRay" Grid.Row="4" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0" Content="{w:Text 'X-ray view'}" ToolTip="{w:Text 'Shows the pipes inside fittings and devices'}" Checked="OnXRay" Unchecked="OnXRay" />
         <CheckBox x:Name="RoomOnly" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Content="{w:Text 'Room only'}" Checked="OnRoomOnly" Unchecked="OnRoomOnly" />
         <ListBox x:Name="Views" Grid.Row="4" Style="{StaticResource MaterialDesignChoiceChipListBox}" HorizontalAlignment="Center" SelectionChanged="OnViewSelected" SelectedIndex="0" AutomationProperties.Name="{w:Text 'View'}">

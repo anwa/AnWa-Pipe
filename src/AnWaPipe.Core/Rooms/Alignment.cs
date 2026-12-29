@@ -86,16 +86,6 @@ public static class Alignment
     }
 
     /// <summary>
-    /// Moves the device of one connection until the connection has the same coordinate as the other one, or returns null
-    /// when it is built into a wall and cannot move there.
-    /// </summary>
-    public static RoomPlan? Align(RoomPlan plan, PortTarget moving, PortTarget other, int axis)
-    {
-        Device device = plan.FindDevice(moving.Device)!;
-        return moving.Device == other.Device ? null : Shift(plan, device, axis, plan.FindDevice(other.Device)!.PortPoint(other.Port)[axis] - device.PortPoint(moving.Port)[axis]);
-    }
-
-    /// <summary>
     /// The movements of a device at one of the ends of a pipe run that remove a short offset, the best one first. Only
     /// movements that cause no new problem are offered.
     /// </summary>
@@ -172,6 +162,11 @@ public static class Alignment
         return (way - (Vec3.Along(axis) * distance)).Length < Tolerance ? moved : null;
     }
 
+    /// <summary>True for a run that is connected to the device, also by way of other runs.</summary>
+    private static bool Follows(RoomPlan plan, PipeRoute route, int device, HashSet<int> seen) =>
+        seen.Add(route.Id) && new[] { route.Start, route.End }.Any(e => e is PortEnd port && port.Device == device
+            || e is BranchEnd branch && plan.FindRoute(branch.Route) is { } host && Follows(plan, host, device, seen));
+
     /// <summary>The points that a connection of the device can be aligned with.</summary>
     private static IEnumerable<(int Port, Vec3 Target)> Targets(RoomPlan plan, Device device, int axis)
     {
@@ -183,6 +178,12 @@ public static class Alignment
                 {
                     yield return (port, other.PortPoint(i));
                 }
+            }
+
+            // Corners and open ends of the runs that do not follow this device.
+            foreach (Vec3 point in plan.Routes.Where(r => !Follows(plan, r, device.Id, [])).SelectMany(r => r.Points))
+            {
+                yield return (port, point);
             }
 
             // Where an offset of the own pipe run disappears.

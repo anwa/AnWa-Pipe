@@ -273,6 +273,42 @@ public static partial class PlanBuilder
     /// <exception cref="PlanException">The targets cannot be connected.</exception>
     public static IReadOnlyList<(RoomPlan Plan, int Route)> Proposals(RoomPlan plan, PartLibrary library, PlanTarget start, PlanTarget end, HoseRun? hose = null)
     {
+        CheckPair(start, end);
+        if (new[] { start, end }.OfType<OpenTarget>().Any(o => plan.FindRoute(o.Route)!.Hose is not null))
+        {
+            hose = new HoseRun();
+        }
+
+        List<(InlinePart Part, Vec3 Point)> around = [];
+        string? name = null;
+        (plan, start) = WithoutLastPipe(plan, library, start, around, ref name);
+        (plan, end) = WithoutLastPipe(plan, library, end, around, ref name);
+        return [.. PlanEditor.Proposals(plan, start, end, hose).Select(p => Complete(p, start, end, around, name))];
+    }
+
+    /// <summary>Puts the clips and saddles of the pipes that were taken off back on the new run.</summary>
+    private static (RoomPlan Plan, int Route) Complete(RoomPlan joined, PlanTarget start, PlanTarget end, List<(InlinePart Part, Vec3 Point)> around, string? name)
+    {
+        int id = PlanEditor.NewRoute(joined, start, end);
+        PipeRoute route = joined.FindRoute(id)!;
+
+        // They stay where the pipe still runs.
+        List<InlinePart> kept = [];
+        foreach ((InlinePart part, Vec3 point) in around)
+        {
+            (int section, double coordinate) = PlanEditor.Nearest(route.Points, point);
+            if ((route.PointAt(section, coordinate) - point).Length < Tolerance)
+            {
+                kept.Add(part with { Section = section, Coordinate = coordinate });
+            }
+        }
+
+        string kind = start is OpenTarget || end is OpenTarget || name is null ? route.Name : name;
+        return (PlanEditor.Replace(joined, route with { Name = kind, Parts = [.. route.Parts, .. kept] }), id);
+    }
+
+    private static void CheckPair(PlanTarget start, PlanTarget end)
+    {
         if (start == end)
         {
             throw new PlanException(L.T("Choose two different connections."));
@@ -283,35 +319,6 @@ public static partial class PlanBuilder
             throw new PlanException(L.T("A pipe run cannot lead back into itself."));
         }
 
-        if (new[] { start, end }.OfType<OpenTarget>().Any(o => plan.FindRoute(o.Route)!.Hose is not null))
-        {
-            hose = new HoseRun();
-        }
-
-        List<(InlinePart Part, Vec3 Point)> around = [];
-        string? name = null;
-        (plan, start) = WithoutLastPipe(plan, library, start, around, ref name);
-        (plan, end) = WithoutLastPipe(plan, library, end, around, ref name);
-        return [.. PlanEditor.Proposals(plan, start, end, hose).Select(p =>
-        {
-            int id = PlanEditor.NewRoute(p, start, end);
-            PipeRoute route = p.FindRoute(id)!;
-
-            // Clips and saddles stay where the pipe still runs.
-            List<InlinePart> kept = [];
-            foreach ((InlinePart part, Vec3 point) in around)
-            {
-                (int section, double coordinate) = PlanEditor.Nearest(route.Points, point);
-                if ((route.PointAt(section, coordinate) - point).Length < Tolerance)
-                {
-                    kept.Add(part with { Section = section, Coordinate = coordinate });
-                }
-            }
-
-            string kind = start is OpenTarget || end is OpenTarget || name is null ? route.Name : name;
-            return (PlanEditor.Replace(p, route with { Name = kind, Parts = [.. route.Parts, .. kept] }), id);
-        })];
-
         static int? RouteOf(PlanTarget target) => target switch
         {
             OpenTarget open => open.Route,
@@ -319,18 +326,6 @@ public static partial class PlanBuilder
             PipeTarget pipe => pipe.Route,
             _ => null
         };
-    }
-
-    /// <summary>True when two free connections face each other in one line, so that one pipe joins them.</summary>
-    public static bool AreInLine(RoomPlan plan, PartLibrary library, PlanTarget start, PlanTarget end)
-    {
-        List<(InlinePart, Vec3)> around = [];
-        string? name = null;
-        (plan, start) = WithoutLastPipe(plan, library, start, around, ref name);
-        (plan, end) = WithoutLastPipe(plan, library, end, around, ref name);
-        FreeConnection[] free = [.. FreeConnections(plan, library)];
-        return free.FirstOrDefault(f => f.Target == start) is { } a && free.FirstOrDefault(f => f.Target == end) is { } b
-            && (b.Point - a.Point) is var gap && (gap - (a.Direction * gap.Length)).Length < 0.01 && (a.Direction + b.Direction).Length < 1e-6;
     }
 
     /// <summary>Takes off a pipe with an open end. A pipe that hangs on nothing stays, and the connection continues it.</summary>

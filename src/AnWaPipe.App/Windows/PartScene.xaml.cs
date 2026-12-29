@@ -19,6 +19,10 @@ public partial class PartScene : UserControl
 {
     private SceneContent? _content;
 
+    /// <summary>Where the mouse was pressed on something that can be moved.</summary>
+    private Point? _held;
+    private bool _dragging;
+
     public PartScene()
     {
         InitializeComponent();
@@ -27,6 +31,15 @@ public partial class PartScene : UserControl
 
     /// <summary>An element with a <see cref="FrameworkElement.Tag"/> was clicked; the point is the place on it.</summary>
     public event Action<object, Point3D>? Picked;
+
+    /// <summary>Asked before <see cref="Picked"/>: true when the mouse can move what was clicked.</summary>
+    public Func<object, Point3D, Point, SceneCamera, bool>? Grabbed { get; set; }
+
+    /// <summary>The mouse moves what it holds; false when that is fixed.</summary>
+    public Func<Point, bool>? Dragged { get; set; }
+
+    /// <summary>The mouse has let go; false when the movement was given up.</summary>
+    public event Action<bool>? Dropped;
 
     /// <summary>Starts the 3D view. The effects manager is shared by all views of a window, which disposes it.</summary>
     public void Start(IEffectsManager effects) => Viewport.EffectsManager = effects;
@@ -64,7 +77,67 @@ public partial class PartScene : UserControl
         HitTestResult? hit = Viewport.FindHits(e.GetPosition(Viewport)).Where(h => h.ModelHit is Element3D { Tag: not null }).MinBy(h => h.Distance);
         if (hit is not null)
         {
-            Picked(((Element3D)hit.ModelHit!).Tag, new Point3D(hit.PointHit.X, hit.PointHit.Y, hit.PointHit.Z));
+            object tag = ((Element3D)hit.ModelHit!).Tag;
+            var place = new Point3D(hit.PointHit.X, hit.PointHit.Y, hit.PointHit.Z);
+            Point mouse = e.GetPosition(Viewport);
+            bool held = Viewport.Camera is HelixToolkit.Wpf.SharpDX.PerspectiveCamera camera
+                && Grabbed?.Invoke(tag, place, mouse, SceneCamera.Of(camera, Viewport.ActualWidth, Viewport.ActualHeight)) == true;
+            Picked(tag, place);
+            if (held)
+            {
+                _held = mouse;
+                CaptureMouse();
+            }
+        }
+    }
+
+    protected override void OnPreviewMouseMove(MouseEventArgs e)
+    {
+        base.OnPreviewMouseMove(e);
+        Point mouse = e.GetPosition(Viewport);
+
+        // A few pixels are still a click.
+        if (_held is { } start && (_dragging || (mouse - start).Length >= 4))
+        {
+            _dragging = true;
+            Cursor = Dragged?.Invoke(mouse) == false ? Cursors.No : Cursors.SizeAll;
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseLeftButtonUp(e);
+        Release(true);
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        if (ReferenceEquals(e.OriginalSource, this))
+        {
+            Release(false);
+        }
+    }
+
+    /// <summary>Puts back what the mouse moves.</summary>
+    public void CancelDrag() => Release(false);
+
+    private void Release(bool accept)
+    {
+        if (_held is null)
+        {
+            return;
+        }
+
+        bool dragged = _dragging;
+        _held = null;
+        _dragging = false;
+        ClearValue(CursorProperty);
+        ReleaseMouseCapture();
+        if (dragged)
+        {
+            Dropped?.Invoke(accept);
         }
     }
 
