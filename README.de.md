@@ -53,6 +53,7 @@ Der letzte Befehl schreibt den Installer nach `dist\installer`, siehe [Deploymen
 - [Handbuch](docs/manual/manual.de.md): alle Funktionen Schritt für Schritt, im Programm mit F1
 - [Konzept](docs/CONCEPT.md): Umfang, Ablauf, Toleranzen, Technik und Meilensteine
 - [Teileliste](docs/PARTS_SURVEY.md): Teile mit Artikelnummern, Preisen, Maßen und Links sowie die Auswahl für die erste Bibliothek
+- [Messliste](docs/MEASURING_LIST.md): angenommene Maße der Bibliothek und wo sie gemessen werden
 
 ## Sprachen
 

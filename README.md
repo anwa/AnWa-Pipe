@@ -56,6 +56,7 @@ The planning documents are in German:
 
 - [Concept](docs/CONCEPT.md): scope, workflow, tolerances, technology and milestones
 - [Parts survey](docs/PARTS_SURVEY.md): parts with article numbers, prices, dimensions and links, and the selection for the first library
+- [Measuring list](docs/MEASURING_LIST.md): assumed dimensions of the library and where to measure them
 
 ## Languages
 

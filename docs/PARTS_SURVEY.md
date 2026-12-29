@@ -144,7 +144,7 @@ Die Anleitungen der UV-Klärer verbieten einen Platz in der Nähe von Dosierung 
 
 ## Zu prüfende Maße
 
-Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung bestätigt: Bei den Winkeln 90° und 45° ist C die Einstecktiefe (31) und D der Abstand vom Anschlag zum Achsenschnittpunkt (27 und 11,5); bei der Muffe ist L1 die Einstecktiefe, es bleibt ein Anschlagring von 2 mm; beim Kugelhahn ist L1 die Einstecktiefe und B die Breite des Griffs.
+Alle angenommenen Maße mit ihrer Messstelle stehen in der [Messliste](MEASURING_LIST.md). Abgeglichen mit den Maßzeichnungen des Shops am 28.12.2026. Durch die Zeichnung bestätigt: Bei den Winkeln 90° und 45° ist C die Einstecktiefe (31) und D der Abstand vom Anschlag zum Achsenschnittpunkt (27 und 11,5); bei der Muffe ist L1 die Einstecktiefe, es bleibt ein Anschlagring von 2 mm; beim Kugelhahn ist L1 die Einstecktiefe und B die Breite des Griffs.
 
 | Teil | Offene Frage |
 |---|---|
