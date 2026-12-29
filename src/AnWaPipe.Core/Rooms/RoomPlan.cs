@@ -170,9 +170,13 @@ public sealed record DeviceArticle(string Number, string Supplier, decimal? Pric
 /// <param name="Article">Article number of a part that comes in several sizes, or null for the first one.</param>
 public sealed record ExtraItem(int Quantity, string? PartId = null, string? Article = null, Device? Device = null);
 
+/// <summary>The directions of the X and the Z axis of a turned device in the room, perpendicular to each other.</summary>
+public sealed record Attitude(Vec3 X, Vec3 Z);
+
 /// <summary>
 /// A device in the room. Its origin is the centre of its lower face; X is the length, Y the width, Z the height.
 /// </summary>
+/// <param name="Position">Half its height below its middle: the origin, as long as the device is upright.</param>
 /// <param name="Turns">Quarter turns around the vertical axis, counter-clockwise seen from above.</param>
 /// <param name="IsPlaceholder">True while the dimensions do not come from a data sheet or a measurement.</param>
 /// <param name="Mount">The wall that the device is built into; it decides the position and the turns.</param>
@@ -180,6 +184,7 @@ public sealed record ExtraItem(int Quantity, string? PartId = null, string? Arti
 /// <param name="Space">Free space for maintenance, or null without any.</param>
 /// <param name="Bodies">Its 3D model, or null while the shape stands for it.</param>
 /// <param name="Article">Supplier and price, or null when they are not known.</param>
+/// <param name="Attitude">Its directions when quarter turns do not describe them, otherwise null; it replaces the turns.</param>
 public sealed record Device(
     int Id,
     string Name,
@@ -194,33 +199,64 @@ public sealed record Device(
     DeviceHydraulics? Hydraulics = null,
     ServiceSpace? Space = null,
     IReadOnlyList<DeviceBody>? Bodies = null,
-    DeviceArticle? Article = null)
+    DeviceArticle? Article = null,
+    Attitude? Attitude = null)
 {
     [JsonIgnore]
     public DeviceFunction Function => Hydraulics?.Function ?? DeviceFunction.None;
 
     [JsonIgnore]
-    public Placement Placement => new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
+    public Placement Placement => Attitude is { } attitude
+        ? new(Middle - (attitude.Z * (Size.Z / 2)), attitude.X, attitude.Z)
+        : new(Position, Turn(Vec3.UnitX), Vec3.UnitZ);
+
+    /// <summary>The point around which the device turns.</summary>
+    [JsonIgnore]
+    public Vec3 Middle => Position + new Vec3(0, 0, Size.Z / 2);
+
+    /// <summary>The bodies in the room; for a turned device they are more exact than its <see cref="Boxes"/>.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<TurnedBody> Shapes
+    {
+        get
+        {
+            Placement placement = Placement;
+            return [.. Solids.Select(s => TurnedBody.Of(s, placement)!)];
+        }
+    }
 
     [JsonIgnore]
     public Box3 Bounds
     {
         get
         {
+            if (Attitude is not null)
+            {
+                Box3[] boxes = [.. Boxes];
+                return new Box3(
+                    new Vec3(boxes.Min(b => b.Min.X), boxes.Min(b => b.Min.Y), boxes.Min(b => b.Min.Z)),
+                    new Vec3(boxes.Max(b => b.Max.X), boxes.Max(b => b.Max.Y), boxes.Max(b => b.Max.Z)));
+            }
+
             var half = new Vec3(Size.X / 2, Size.Y / 2, 0);
             return Box3.Around(Position + Turn(-half), Position + Turn(half) + new Vec3(0, 0, Size.Z));
         }
     }
 
-    /// <summary>The space that the device takes up: its body and the head on top of it.</summary>
+    /// <summary>The space that the device takes up: its body and the head on top of it. Beside a turned body its box is larger.</summary>
     [JsonIgnore]
     public IReadOnlyList<Box3> Boxes
     {
         get
         {
+            if (Attitude is not null)
+            {
+                return [.. Shapes.Select(s => s.Bounds)];
+            }
+
             if (Bodies is not null)
             {
-                return [.. Bodies.Select(b => ToRoom(b.Bounds))];
+                return [.. Bodies.Select(b => Upright(b.Bounds))];
             }
 
             Box3 bounds = Bounds;
@@ -267,14 +303,27 @@ public sealed record Device(
     }
 
     /// <summary>A box in the coordinates of the device, turned and moved to its place.</summary>
-    public Box3 ToRoom(Box3 local) => Box3.Around(Position + Turn(local.Min), Position + Turn(local.Max));
+    public TurnedBody ToRoom(Box3 local) => Attitude is null
+        ? TurnedBody.Of(Upright(local))
+        : TurnedBody.Of(new Block(false, (local.Min + local.Max) * 0.5, local.Max - local.Min), Placement)!;
 
-    public Vec3 PortPoint(int port) => Position + Turn(Ports[port].Position);
+    private Box3 Upright(Box3 local) => Box3.Around(Position + Turn(local.Min), Position + Turn(local.Max));
 
-    public Vec3 PortDirection(int port) => Turn(Ports[port].Direction);
+    public Vec3 PortPoint(int port) => Attitude is null ? Position + Turn(Ports[port].Position) : Placement.Point(Ports[port].Position);
 
-    /// <summary>Turns a vector without rounding errors.</summary>
-    private Vec3 Turn(Vec3 v) => (((Turns % 4) + 4) % 4) switch
+    public Vec3 PortDirection(int port) => Attitude is null ? Turn(Ports[port].Direction) : Placement.Direction(Ports[port].Direction).Snapped();
+
+    /// <summary>How far another device reaches into this one; 0 when it does not.</summary>
+    public double Overlap(Device other) => Attitude is null && other.Attitude is null
+        ? Boxes.Max(a => other.Boxes.Max(a.Overlap))
+        : Shapes.Max(a => other.Shapes.Max(a.Overlap));
+
+    /// <summary>The same for another body.</summary>
+    public double Overlap(TurnedBody body) =>
+        Attitude is null ? Boxes.Max(b => TurnedBody.Of(b).Overlap(body)) : Shapes.Max(s => s.Overlap(body));
+
+    /// <summary>Turns a vector without rounding errors by the quarter turns.</summary>
+    internal Vec3 Turn(Vec3 v) => (((Turns % 4) + 4) % 4) switch
     {
         1 => new Vec3(0 - v.Y, v.X, v.Z),
         2 => new Vec3(0 - v.X, 0 - v.Y, v.Z),

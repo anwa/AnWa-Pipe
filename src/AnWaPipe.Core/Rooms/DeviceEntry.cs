@@ -39,8 +39,8 @@ public sealed record DeviceEntry(
 
     /// <summary>A device of a plan as an entry of the library.</summary>
     public static DeviceEntry From(Device device, string id, LocalText name, IReadOnlyList<SourceNote>? sources = null) => new(
-        id, name, device.Shape, device.Size, device.Ports, !device.IsPlaceholder, device.Mount is null ? device.Position.Z : 0, device.Head,
-        device.Mount, device.Hydraulics, device.Space, device.Bodies, device.Article, sources);
+        id, name, device.Shape, device.Size, device.Ports, !device.IsPlaceholder, device.Mount is null ? Math.Round(device.Bounds.Min.Z, 3) : 0, device.Head,
+        device.Mount is { } mount ? mount with { Angle = 0 } : null, device.Hydraulics, device.Space, device.Bodies, device.Article, sources);
 
     /// <summary>The device as it is placed in a plan.</summary>
     public Device ToDevice() => new(

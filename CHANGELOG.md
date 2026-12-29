@@ -2,6 +2,16 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.4.2 (2026-12-29)
+
+Turning devices freely:
+
+- New: Devices turn in steps of 15° or by any angle around X, Y and Z. A device that is built into a wall or the floor turns around the axis across it. Pipe runs, checks, views, drawings and the SolidCraft export follow.
+- New: Courses with elbows also lead to the slanted connections of a turned device.
+- Changed: A click on nothing deselects a chosen connection in every view. In 3D it also deselects parts.
+- New for Claude: `turn_device` turns a device by any angle.
+- Known limit: Plans with freely turned devices cannot be opened with older versions.
+
 ## v1.4.1 (2026-12-29)
 
 Joining, aligning and moving by hand:

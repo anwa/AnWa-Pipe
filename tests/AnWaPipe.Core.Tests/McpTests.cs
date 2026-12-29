@@ -54,7 +54,7 @@ public sealed class McpTests : IAsyncLifetime
     {
         IList<McpClientTool> tools = await _client!.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(36, tools.Count);
+        Assert.Equal(37, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.Contains("millimetres", _client.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("\"Balanced\"", tools.Single(t => t.Name == "apply_variant").JsonSchema.GetRawText(), StringComparison.Ordinal);
@@ -131,6 +131,23 @@ public sealed class McpTests : IAsyncLifetime
         await Call("align_connections", new(both) { ["axis"] = "Z", ["move"] = "B" });
         Assert.Equal(800, PlanFile.Load(Plan).FindDevice(2)!.Position.Z);
         Assert.Contains("Aligned", await Call("align_connections", both), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TurnsADeviceFreely()
+    {
+        await Call("create_plan", new() { ["file"] = Plan, ["template"] = "ExampleRoom" });
+        Device pump = PlanFile.Load(Plan).Devices.Single(d => d.Function == DeviceFunction.Pump);
+        Dictionary<string, object?> turn = new() { ["file"] = Plan, ["device"] = pump.Id, ["axis"] = "x", ["degrees"] = 15 };
+        Assert.Contains("turned freely", await Call("turn_device", turn), StringComparison.Ordinal);
+        Device turned = PlanFile.Load(Plan).FindDevice(pump.Id)!;
+        Assert.Equal(15, DeviceTurning.Inclination(turned), 6);
+        Assert.Equal(pump.Bounds.Min.Z, turned.Bounds.Min.Z, 4);
+
+        await Call("update_device", new() { ["file"] = Plan, ["device"] = pump.Id, ["z"] = 100 });
+        Assert.Equal(100, PlanFile.Load(Plan).FindDevice(pump.Id)!.Bounds.Min.Z, 4);
+        await Call("update_device", new() { ["file"] = Plan, ["device"] = pump.Id, ["turns"] = 1 });
+        Assert.Null(PlanFile.Load(Plan).FindDevice(pump.Id)!.Attitude);
     }
 
     [Fact]

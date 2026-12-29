@@ -393,7 +393,7 @@ public sealed record RoomSheet(
 
     private static string DeviceText(Device device)
     {
-        string text = device.Name + "\n" + string.Create(L.Culture, $"{device.Size.X} × {device.Size.Y} × {device.Size.Z}") + "\n" + L.F($"Lower edge {Math.Round(device.Position.Z)}");
+        string text = device.Name + "\n" + string.Create(L.Culture, $"{device.Size.X} × {device.Size.Y} × {device.Size.Z}") + "\n" + L.F($"Lower edge {Math.Round(device.Bounds.Min.Z)}");
         return device.IsPlaceholder ? text + "\n" + L.T("not confirmed") : text;
     }
 
@@ -457,7 +457,7 @@ public sealed record RoomSheet(
             }
             else if (device.Shape == DeviceShape.Box)
             {
-                Vec3 corner = device.Bounds.Min;
+                Vec3 corner = device.Attitude is null ? device.Bounds.Min : device.Shapes[0].Outline(Vec3.UnitZ).MinBy(p => (Math.Round(Sum(p), 3), p.Z));
                 Add(new MeasuredPoint(body, corner, false, 0), corner);
             }
             else if (device.Shape == DeviceShape.Cylinder)
@@ -511,7 +511,29 @@ public sealed record RoomSheet(
         {
             List<(Vec3 Point, bool IsCircle, Vec3 Place)> points = [];
             DeviceBody body = device.Bodies[i];
-            Box3 box = device.ToRoom(body.Bounds);
+            if (device.Attitude is not null)
+            {
+                // The corners of a turned box, or the edges of a cylinder in any direction.
+                if (body.Shape == BodyShape.Box)
+                {
+                    points.AddRange(device.Shapes[i].Outline(Vec3.UnitZ).Where(p => IsFree(p, i)).Select(p => (p, false, p)));
+                }
+                else if (body.Shape == BodyShape.Cylinder)
+                {
+                    TurnedBody round = device.Shapes[i];
+                    points.AddRange(new[] { -1, 1 }.Select(end => round.Centre + (round.Z * (round.Half.Z * end)))
+                        .Select(centre => (centre + (round.X * round.Half.X), true, centre)).Where(p => IsFree(p.Item1, i)));
+                }
+
+                if (points.Count > 0)
+                {
+                    return points.MinBy(p => p.Place.X + p.Place.Y);
+                }
+
+                continue;
+            }
+
+            Box3 box = device.ToRoom(body.Bounds).Bounds;
             foreach (double z in new[] { box.Min.Z, box.Max.Z })
             {
                 if (body.Shape == BodyShape.Box)
@@ -538,7 +560,9 @@ public sealed record RoomSheet(
 
         return null;
 
-        bool IsFree(Vec3 point, int own) => !device.Boxes.Where((_, i) => i != own).Any(b => b.Contains(Box3.Around(point, point), 0.5));
+        bool IsFree(Vec3 point, int own) => device.Attitude is not null
+            ? !device.Shapes.Where((_, i) => i != own).Any(s => s.Overlap(TurnedBody.Along(point, point, 1)) > 0.5)
+            : !device.Boxes.Where((_, i) => i != own).Any(b => b.Contains(Box3.Around(point, point), 0.5));
     }
 
     /// <summary>Every straight piece of a pipe run gives its place in the directions across its axis.</summary>

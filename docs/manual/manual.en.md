@@ -42,6 +42,7 @@ The upper view shows the plan in 3D: the right mouse button turns it, the wheel 
 | Ctrl+O, Ctrl+S | Open, save |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+click | Choose another part, or take it away again |
+| Click on nothing | Deselect a chosen connection or part |
 | Shift while you drag in 3D | Move a device up or down |
 | Del | Remove the chosen parts, pipe run or device |
 | Enter | Accept the preview of a pipe run |
@@ -73,6 +74,18 @@ Some devices are already there with the data of their makers: a skimmer of Astra
 A heat pump stands outside. Place two wall passages for it, one for each direction.
 
 You drag devices with the mouse in every view. In 3D they slide over the floor; with Shift they move up and down. Their connections snap to guide lines when they are aligned with another connection or a pipe. The pipe runs follow. If there is no longer enough space for the elbows, the program finds a new course.
+
+### Turning devices
+
+![A turned pump](images/device.en.png)
+
+Choose a device. Under **Turn** there is a row for every free axis: **−15°** and **+15°** turn in steps, and the field between them takes any other angle. The lowest point keeps its height, so a device on the floor stays on it. **Straighten** puts it upright and parallel to the walls again.
+
+- Standing and hanging devices turn around X, Y and Z.
+- Built-in devices are held by their wall or the floor. They only turn around the axis across it.
+- Connected pipe runs follow. If the old course no longer fits the direction of the connection, the pipe run gets a new one with the elbows it needs. Ctrl+Z takes this back.
+
+Plans with freely turned devices can only be opened with version 1.4.2 or newer.
 
 **Save to the library** keeps a device with all its data, so that you can use it in other plans.
 

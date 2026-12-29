@@ -56,7 +56,8 @@ public enum MountSide
 /// <param name="OnPool">True for the pool, false for the room.</param>
 /// <param name="Along">Distance of its centre from the left or front end of the wall; for the floor from the left side.</param>
 /// <param name="Offset">Height of its centre above the floor of the room, or below the rim of the pool; for the floor the distance from the front side.</param>
-public sealed record Mount(bool OnPool, MountSide Side, double Along, double Offset)
+/// <param name="Angle">Degrees by which it is turned around the axis across its wall, clockwise seen from inside; in the floor they are added to the quarter turns, counter-clockwise seen from above.</param>
+public sealed record Mount(bool OnPool, MountSide Side, double Along, double Offset, double Angle = 0)
 {
     /// <summary>The device with its position and direction in the plan. Its Y axis points out of the room or the pool.</summary>
     internal static Device Apply(RoomPlan plan, Device device)
@@ -73,20 +74,24 @@ public sealed record Mount(bool OnPool, MountSide Side, double Along, double Off
             device = Lengthen(device, plan.Room.WallThickness);
         }
 
-        double half = device.Size.X / 2;
         if (mount.Side == MountSide.Floor)
         {
+            device = Turned(device, Vec3.UnitZ);
             Vec3 extent = device.Bounds.Max - device.Bounds.Min;
             mount = mount with { Along = Within(mount.Along, extent.X / 2, size.X), Offset = Within(mount.Offset, extent.Y / 2, size.Y) };
             return device with { Mount = mount, Position = box.Min + new Vec3(mount.Along, mount.Offset, -device.Size.Z) };
         }
 
+        (double sin, double cos) = Math.SinCos(double.DegreesToRadians(mount.Angle));
+        (sin, cos) = mount.Angle == 0 ? (0, 1) : (Math.Abs(sin), Math.Abs(cos));
+        double half = ((device.Size.X * cos) + (device.Size.Z * sin)) / 2;
+        double halfHeight = ((device.Size.X * sin) + (device.Size.Z * cos)) / 2;
         int axis = mount.Side is MountSide.Front or MountSide.Back ? 0 : 1;
         bool round = mount.OnPool && plan.Pool!.Shape == PoolShape.Round;
         mount = mount with
         {
             Along = round ? size[axis] / 2 : Within(mount.Along, half, size[axis]),
-            Offset = Within(mount.Offset, device.Size.Z / 2, size.Z)
+            Offset = Within(mount.Offset, halfHeight, size.Z)
         };
         double height = mount.OnPool ? box.Max.Z - mount.Offset : box.Min.Z + mount.Offset;
         double depth = device.Size.Y / 2;
@@ -98,7 +103,20 @@ public sealed record Mount(bool OnPool, MountSide Side, double Along, double Off
             MountSide.Left => (1, position with { X = box.Min.X - depth }),
             _ => (3, position with { X = box.Max.X + depth })
         };
-        return device with { Mount = mount, Position = position, Turns = turns };
+        device = device with { Mount = mount, Position = position, Turns = turns };
+        return Turned(device, device.Turn(Vec3.UnitY));
+    }
+
+    /// <summary>The device turned out of its quarter turns by the angle of its mount.</summary>
+    private static Device Turned(Device device, Vec3 axis)
+    {
+        if (device.Mount!.Angle == 0)
+        {
+            return device with { Attitude = null };
+        }
+
+        var rotation = Rotation.Around(axis, device.Mount.Angle);
+        return device with { Attitude = new Attitude(rotation.Apply(device.Turn(Vec3.UnitX)).Normalized().Snapped(), rotation.Apply(Vec3.UnitZ).Normalized().Snapped()) };
     }
 
     /// <summary>The place on the same wall for a device that was moved freely.</summary>

@@ -42,6 +42,7 @@ Die obere Ansicht zeigt den Plan in 3D: Die rechte Maustaste dreht, das Mausrad 
 | Strg+O, Strg+S | Öffnen, Speichern |
 | Strg+Z, Strg+Y | Rückgängig, Wiederholen |
 | Strg+Klick | Ein weiteres Teil wählen oder wieder abwählen |
+| Klick ins Leere | Einen gewählten Anschluss oder ein Teil abwählen |
 | Umschalt beim Ziehen in 3D | Ein Gerät nach oben oder unten bewegen |
 | Entf | Gewählte Teile, Leitung oder Gerät entfernen |
 | Eingabe | Vorschau einer Leitung übernehmen |
@@ -73,6 +74,18 @@ Einige Geräte sind schon mit den Angaben ihrer Hersteller vorhanden: ein Astral
 Eine Wärmepumpe steht im Freien. Setze dafür zwei Wanddurchführungen, eine für jede Richtung.
 
 Geräte ziehst du in jeder Ansicht mit der Maus. In 3D gleiten sie über den Boden, mit Umschalt bewegen sie sich nach oben und unten. Dabei rasten die Anschlüsse an Fanglinien ein, sobald sie mit einem anderen Anschluss oder einem Rohr fluchten. Angeschlossene Leitungen wandern mit. Reicht der Platz für die Winkel nicht mehr, sucht das Programm einen neuen Weg.
+
+### Geräte drehen
+
+![Eine gedrehte Pumpe](images/device.de.png)
+
+Wähle ein Gerät. Unter **Drehen** gibt es für jede freie Achse eine Zeile: **−15°** und **+15°** drehen schrittweise, im Feld dazwischen gibst du jeden anderen Winkel ein. Der tiefste Punkt behält dabei seine Höhe, ein Gerät auf dem Boden bleibt also stehen. **Gerade ausrichten** stellt es wieder aufrecht und parallel zu den Wänden.
+
+- Freistehende und hängende Geräte drehen sich um X, Y und Z.
+- Eingebaute Geräte hält ihre Wand oder der Boden fest. Sie drehen sich nur um die Achse quer dazu.
+- Angeschlossene Leitungen folgen. Passt der bisherige Weg nicht mehr zur Richtung des Anschlusses, bekommt die Leitung einen neuen mit den nötigen Winkeln. Mit Strg+Z nimmst du das zurück.
+
+Pläne mit frei gedrehten Geräten lassen sich erst ab Version 1.4.2 öffnen.
 
 **In die Bibliothek übernehmen** speichert ein Gerät mit allen Angaben, damit du es auch in anderen Plänen verwenden kannst.
 

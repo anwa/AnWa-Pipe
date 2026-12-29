@@ -431,6 +431,13 @@ public sealed class PlanSession
         }
     }
 
+    /// <summary>A click beside everything: nothing stays chosen, also no connection. A previewed course stays until the user decides.</summary>
+    public void PickNothing()
+    {
+        CancelConnection();
+        Select(new PlanSelection());
+    }
+
     /// <summary>A click on something in a view: selects it, or starts or finishes a connection.</summary>
     public void Pick(object picked, Vec3 point)
     {

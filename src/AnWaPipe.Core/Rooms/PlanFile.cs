@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Rooms;
 public static class PlanFile
 {
     public const string Extension = ".anwapipe";
-    private const int FormatVersion = 8;
+    private const int FormatVersion = 9;
 
     /// <summary>More bodies make the automatic routing slow and show nothing that the planning needs.</summary>
     internal const int MostBodies = 60;
@@ -90,7 +90,8 @@ public static class PlanFile
         && (d.Head is not { } head || (IsSize(head.Diameter) && IsSize(head.Height) && head.Height < d.Size.Z))
         && d.Ports.All(p => p?.Name is not null && Enum.IsDefined(p.Type) && IsAxis(p.Direction) && p.SocketDepth is not (< 0 or > 1000))
         && IsHydraulics(d.Hydraulics) && IsSpace(d.Space)
-        && (d.Mount is not { } mount || (Enum.IsDefined(mount.Side) && IsNumber(mount.Along) && IsNumber(mount.Offset) && (mount.OnPool || mount.Side != MountSide.Floor)))
+        && (d.Mount is not { } mount || (Enum.IsDefined(mount.Side) && IsNumber(mount.Along) && IsNumber(mount.Offset) && IsNumber(mount.Angle) && (mount.OnPool || mount.Side != MountSide.Floor)))
+        && (d.Attitude is not { } attitude || (IsDirection(attitude.X) && IsDirection(attitude.Z) && Math.Abs(attitude.X.Dot(attitude.Z)) < 1e-9))
         && (d.Bodies is null || (d.Bodies.Count is > 0 and <= MostBodies && d.Bodies.All(IsBody)))
         && (d.Article is not { } article || (article.Number is not null && article.Supplier is not null && article.Price is null or (> 0 and < 1_000_000) && IsLink(article.Url)));
 
@@ -107,7 +108,7 @@ public static class PlanFile
         item is { Quantity: > 0 and <= PlanExtras.MostPieces } && (item.PartId is null) != (item.Device is null) && (item.Device is null || IsDevice(item.Device));
 
     /// <summary>
-    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 8 the supports and the water
+    /// Older versions of AnWa-Pipe refuse a plan of which they would lose something: with 9 devices that are turned freely, with 8 the supports and the water
     /// level of its pool, with 7 its slanted pipes, turned
     /// fittings and clips at a wall, with 6 its open ends and the
     /// branches from a newer pipe run, with 5 its parts without a place, 3D models and
@@ -116,9 +117,14 @@ public static class PlanFile
     /// </summary>
     private static int NeededVersion(RoomPlan plan)
     {
-        if (plan.Pool is { } pool && (pool.HasSupports || pool.WaterBelowRim != Pool.UsualWaterBelowRim))
+        if (plan.Devices.Any(d => d.Attitude is not null || d.Mount is { Angle: not 0 }))
         {
             return FormatVersion;
+        }
+
+        if (plan.Pool is { } pool && (pool.HasSupports || pool.WaterBelowRim != Pool.UsualWaterBelowRim))
+        {
+            return 8;
         }
 
         if (plan.Routes.Any(r => Enumerable.Range(0, r.SectionCount).Any(r.IsSlanted) || r.Parts.Any(p => p.Angle != 0 || p.FixedTo is not null)

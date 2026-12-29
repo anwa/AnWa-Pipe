@@ -74,7 +74,10 @@ public sealed class PlanCheck
     }
 
     /// <summary>The spaces that have to stay free around a device.</summary>
-    public static IReadOnlyList<Box3> Spaces(Device device) => [.. Collisions.Spaces(device).Select(s => s.Space)];
+    public static IReadOnlyList<Box3> Spaces(Device device) => [.. TurnedSpaces(device).Select(s => s.Bounds)];
+
+    /// <summary>The same spaces in the direction of the device.</summary>
+    public static IReadOnlyList<TurnedBody> TurnedSpaces(Device device) => [.. Collisions.Spaces(device).Select(s => s.Space)];
 
     private void CheckFunctions()
     {

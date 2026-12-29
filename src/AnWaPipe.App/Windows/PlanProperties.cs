@@ -401,14 +401,10 @@ public sealed class PlanProperties : StackPanel
         else
         {
             Note(L.T("Position of the centre, height of the underside"));
-            Children.Add(Columns(Axes().Select(axis => NumberField($"position{axis}", AxisName(axis), device.Position[axis], v => ChangeDevice(id, d => d with { Position = d.Position.With(axis, v) }))).ToArray()));
+            Children.Add(Columns(Axes().Select(axis => NumberField($"position{axis}", AxisName(axis), Place(device)[axis], v => ChangeDevice(id, d => d with { Position = d.Position.With(axis, v + d.Position[axis] - Place(d)[axis]) }))).ToArray()));
         }
 
-        if (device.Mount is null or { Side: MountSide.Floor })
-        {
-            Children.Add(Action(L.T("Turn by 90°"), () => ChangeDevice(id, d => d with { Turns = (d.Turns + 1) % 4 })));
-        }
-
+        ShowDeviceTurn(device);
         var confirmed = new CheckBox { Content = new TextBlock { Text = L.T("Dimensions are from a data sheet or measured"), TextWrapping = TextWrapping.Wrap }, IsChecked = !device.IsPlaceholder, Margin = new Thickness(0, 12, 0, 0) };
         AutomationProperties.SetAutomationId(confirmed, "confirmed");
         AutomationProperties.SetName(confirmed, L.T("Dimensions are from a data sheet or measured"));
@@ -441,6 +437,54 @@ public sealed class PlanProperties : StackPanel
         }
 
         Children.Add(Action(L.T("Delete the device"), DeleteSelected));
+    }
+
+    /// <summary>The centre of a device and the height of its lowest point.</summary>
+    private static Vec3 Place(Device device) => device.Attitude is null ? device.Position : device.Position with { Z = Math.Round(device.Bounds.Min.Z, 3) + 0.0 };
+
+    /// <summary>Turns a device around the axes that are free, in steps or by any angle.</summary>
+    private void ShowDeviceTurn(Device device)
+    {
+        PlanSession session = _session!;
+        int id = device.Id;
+        Section(L.T("Turn"));
+        if (device.Mount is { } mount)
+        {
+            bool floor = mount.Side == MountSide.Floor;
+            double angle = DeviceTurning.AngleOf(device);
+            void Set(double degrees) => session.Try(() => DeviceTurning.SetAngle(Plan, id, degrees));
+            Children.Add(Columns(
+                Small("−15°", L.T("Turn by −15°"), () => Set(angle - PlanBuilder.TurnStep)),
+                NumberField("deviceAngle", L.T("Angle in °"), angle, Set, -360, 360),
+                Small("+15°", L.T("Turn by +15°"), () => Set(angle + PlanBuilder.TurnStep))));
+            Note(floor
+                ? L.T("The device turns around the vertical axis, counter-clockwise seen from above. The floor holds the other axes.")
+                : L.T("The device turns around the axis across its wall, clockwise seen from inside. The wall holds the other axes."));
+        }
+        else
+        {
+            foreach (int axis in DeviceTurning.Axes(device))
+            {
+                string name = "XYZ"[axis..(axis + 1)];
+                void Turn(double degrees) => session.Try(() => DeviceTurning.Turn(Plan, id, axis, degrees));
+                Children.Add(Columns(
+                    Small("−15°", L.F($"Turn by −15° around {name}"), () => Turn(-PlanBuilder.TurnStep)),
+                    NumberField($"turn{name}", L.F($"Around {name} in °"), 0, Turn, -360, 360),
+                    Small("+15°", L.F($"Turn by +15° around {name}"), () => Turn(PlanBuilder.TurnStep))));
+            }
+
+            Note(L.T("Plus turns clockwise, seen from the left around X and from the front around Y, and counter-clockwise, seen from above, around Z. The lowest point keeps its height."));
+        }
+
+        if (DeviceTurning.IsTurned(device))
+        {
+            if (DeviceTurning.Inclination(device) is > 0 and var inclination)
+            {
+                Note(L.F($"The device is inclined by {Number(Math.Round(inclination, 1))}°."));
+            }
+
+            Children.Add(Action(L.T("Straighten"), () => session.Try(() => DeviceTurning.Straighten(Plan, id))));
+        }
     }
 
     private void SaveToLibrary(int id)

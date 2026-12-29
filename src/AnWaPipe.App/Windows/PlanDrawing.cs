@@ -204,7 +204,7 @@ public sealed class PlanDrawing : FrameworkElement
         Point point = e.GetPosition(this);
         if (Find(point) is not { } picked)
         {
-            _session.Select(new PlanSelection());
+            _session.PickNothing();
             return;
         }
 
@@ -383,7 +383,7 @@ public sealed class PlanDrawing : FrameworkElement
             return found.Selection;
         }
 
-        Device? hit = ByDepth(plan.Devices).LastOrDefault(d => Area(d.Bounds).Contains(point));
+        Device? hit = ByDepth(plan.Devices).LastOrDefault(d => d.Attitude is null ? Area(d.Bounds).Contains(point) : d.Shapes.Any(s => Outline(s).FillContains(point)));
         return hit is null ? null : new PlanSelection(Device: hit.Id);
     }
 
@@ -492,6 +492,17 @@ public sealed class PlanDrawing : FrameworkElement
             pen.DashStyle = DashStyles.Dash;
         }
 
+        if (device.Attitude is not null)
+        {
+            foreach (TurnedBody body in device.Shapes)
+            {
+                drawing.DrawGeometry(fill, pen, Outline(body));
+            }
+
+            DrawSpaces(drawing, device, selected);
+            return;
+        }
+
         IReadOnlyList<Box3> boxes = device.Boxes;
         Rect area = Area(boxes[0]);
         if (device.Bodies is not null)
@@ -526,17 +537,51 @@ public sealed class PlanDrawing : FrameworkElement
             drawing.DrawRoundedRectangle(fill, pen, part, round, round);
         }
 
-        if (selected)
+        DrawSpaces(drawing, device, selected);
+    }
+
+    /// <summary>The space for maintenance is only shown while its device is selected.</summary>
+    private void DrawSpaces(DrawingContext drawing, Device device, bool selected)
+    {
+        foreach (TurnedBody space in selected ? PlanCheck.TurnedSpaces(device) : [])
         {
-            // The space for maintenance is only shown while its device is selected.
-            foreach (Box3 space in PlanCheck.Spaces(device))
-            {
-                drawing.DrawRectangle(
-                    new SolidColorBrush(Color.FromArgb(0x30, 0xD9, 0x82, 0x2B)),
-                    new Pen(Resource("AnWaSoft.Brush.TextMuted"), 1) { DashStyle = DashStyles.Dash },
-                    Area(space));
-            }
+            drawing.DrawGeometry(
+                new SolidColorBrush(Color.FromArgb(0x30, 0xD9, 0x82, 0x2B)),
+                new Pen(Resource("AnWaSoft.Brush.TextMuted"), 1) { DashStyle = DashStyles.Dash },
+                Outline(space));
         }
+    }
+
+    /// <summary>The outline of a turned body in this view: the smallest line around its projected points.</summary>
+    private StreamGeometry Outline(TurnedBody body)
+    {
+        Point[] points = [.. body.Outline(Vec3.Along(3 - U - V)).Select(ToScreen).OrderBy(p => p.X).ThenBy(p => p.Y)];
+        List<Point> line = [];
+        foreach (IEnumerable<Point> side in new[] { points, points.Reverse() })
+        {
+            int first = line.Count;
+            foreach (Point point in side)
+            {
+                while (line.Count >= first + 2 && Vector.CrossProduct(line[^1] - line[^2], point - line[^1]) <= 0)
+                {
+                    line.RemoveAt(line.Count - 1);
+                }
+
+                line.Add(point);
+            }
+
+            line.RemoveAt(line.Count - 1);
+        }
+
+        var geometry = new StreamGeometry();
+        using (StreamGeometryContext context = geometry.Open())
+        {
+            context.BeginFigure(line[0], true, true);
+            context.PolyLineTo([.. line.Skip(1)], true, true);
+        }
+
+        geometry.Freeze();
+        return geometry;
     }
 
     /// <summary>The name lies on a light plate above everything else.</summary>

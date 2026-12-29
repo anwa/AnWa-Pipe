@@ -174,7 +174,7 @@ public static class PlanEditor
             {
                 (Vec3 Point, Vec3 Direction) from = plan.Locate(a)!.Value;
                 (Vec3 Point, Vec3 Direction) to = plan.Locate(b)!.Value;
-                (IReadOnlyList<Vec3> points, double cost) = style is not null && hose is null
+                (IReadOnlyList<Vec3> points, double cost) = style is not null && hose is null && PipeRoute.IsAlongAxis(from.Direction) && PipeRoute.IsAlongAxis(to.Direction)
                     ? GridRouter.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, style)
                     : RouteFinder.Find(plan, id, from.Point, from.Direction, to.Point, to.Direction, hose);
                 if (double.IsFinite(cost) && (best is null || cost < best.Value.Cost))

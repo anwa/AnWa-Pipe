@@ -390,6 +390,7 @@ Entschieden:
 
 - 28.12.2026: Eine Leitung bleibt im Plan eine geordnete Kette aus Abschnitten und Teilen, auch wenn sie von Hand gebaut ist. So nutzen Handarbeit und Automatik dieselben Daten. Muffen zwischen zwei Stangen ergeben sich weiterhin aus der Länge.
 - 29.12.2026: Das Wählen von zwei Anschlüssen verlegt von selbst nur ein gerades Rohr, und nur wenn beide fluchten. Sonst nennt das Programm den Versatz und bietet das Ausrichten an. Wege mit Winkeln und das automatische Verlegen gibt es nur auf ausdrücklichen Klick. Verschieben mit Fanglinien geht in jeder Ansicht.
+- 29.12.2026: Geräte drehen sich frei um alle Achsen, die ihr Einbau zulässt: freistehende um X, Y und Z, eingebaute nur quer zu ihrer Wand oder zum Boden. Der tiefste Punkt behält seine Höhe. Die Drehung gehört zum Gerät im Plan, nicht zur Bibliothek.
 
 Offen:
 

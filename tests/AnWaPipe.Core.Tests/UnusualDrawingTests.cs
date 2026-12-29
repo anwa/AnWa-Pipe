@@ -46,6 +46,12 @@ public sealed class UnusualDrawingTests
             plan = PlanEditor.Add(plan, device);
         }
 
+        // Devices that are turned freely: a box, one with a head, a lying tube and one with a 3D model.
+        foreach ((string name, int axis, double angle) in new[] { ("Pumpe", 2, 15.0), (templates[1].Name, 0, 15), (templates[4].Name, 1, 30), (DeviceLibraryTests.Example.ToDevice().Name, 1, -15) })
+        {
+            plan = DeviceTurning.Turn(plan, plan.Devices.Last(d => d.Name == name).Id, axis, angle);
+        }
+
         // A straight run that needs couplings, along the back wall.
         int[] ends = [plan.Devices.Max(d => d.Id) + 1, plan.Devices.Max(d => d.Id) + 2];
         double last = room.Length - 100;

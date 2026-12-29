@@ -45,6 +45,11 @@ internal sealed class Collisions
     /// <param name="Line">The axis of a pipe, or null for a fitting.</param>
     private sealed record Body(string Name, int Route, int Section, int[] Fittings, PlannedFitting? Fitting, Box3 Outside, Box3[] Boxes, IReadOnlyList<Vec3>? Line, double Radius)
     {
+        /// <summary>The same body with its real directions, for the comparison with a turned device.</summary>
+        private readonly Lazy<TurnedBody[]> _shapes = new(() => Line is not null
+            ? [.. Enumerable.Range(0, Line.Count - 1).Select(i => TurnedBody.Along(Line[i], Line[i + 1], Radius))]
+            : [.. Fitting!.Fitting.Fitting.Model.Where(s => !s.Cut).Select(s => TurnedBody.Of(s, Fitting.Fitting.Placement)).OfType<TurnedBody>()]);
+
         public PartKind? Kind => Fitting?.Fitting.Fitting.Data.Kind;
 
         /// <summary>True for a part around the pipe, which touches the pipe everywhere.</summary>
@@ -127,6 +132,16 @@ internal sealed class Collisions
         public double Missing(IEnumerable<Box3> boxes) =>
             boxes.Where(b => Outside.Intersects(b, Tolerance)).SelectMany(box => Boxes.Select(b => b.Overlap(box))).Where(d => d > Tolerance).DefaultIfEmpty().Max();
 
+        /// <summary>The millimetres that a device would have to be farther away; 0 when it is far enough.</summary>
+        public double Missing(Device device) => device.Attitude is null ? Missing(device.Boxes)
+            : Outside.Intersects(device.Bounds, Tolerance) ? Deep(_shapes.Value.Select(device.Overlap)) : 0;
+
+        /// <summary>The same for the free space beside a device.</summary>
+        public double Missing(TurnedBody space, bool isTurned) => !isTurned ? Missing([space.Bounds])
+            : Outside.Intersects(space.Bounds, Tolerance) ? Deep(_shapes.Value.Select(space.Overlap)) : 0;
+
+        private static double Deep(IEnumerable<double> depths) => depths.Where(d => d > Tolerance).DefaultIfEmpty().Max();
+
         /// <summary>The millimetres that another body would have to be farther away; 0 when it is far enough.</summary>
         public double Missing(Body other)
         {
@@ -205,11 +220,11 @@ internal sealed class Collisions
 
             PipeRoute route = _plan.FindRoute(body.Route)!;
             bool isJoint = body.Kind is PartKind.Coupling or PartKind.MaleAdapter or PartKind.FemaleAdapter or PartKind.ClampThread or PartKind.ClampSpigot;
-            foreach (Device device in _plan.Devices.Where(d => !(isJoint && IsAt(route, d)) && d.Boxes.Any(body.Hits)))
+            foreach (Device device in _plan.Devices.Where(d => !(isJoint && IsAt(route, d)) && body.Missing(d) > 0))
             {
                 if (found.Add((body.Route, body.Section, device.Id)))
                 {
-                    _problems.Add(new PlanProblem(false, L.F($"{Name(body)} and {device.Name} collide: {Math.Ceiling(body.Missing(device.Boxes))} mm are missing between them."), Route: body.Route, Section: body.Section));
+                    _problems.Add(new PlanProblem(false, L.F($"{Name(body)} and {device.Name} collide: {Math.Ceiling(body.Missing(device))} mm are missing between them."), Route: body.Route, Section: body.Section));
                 }
             }
 
@@ -228,17 +243,19 @@ internal sealed class Collisions
     {
         foreach (Device device in _plan.Devices.Where(d => d.Space is not null))
         {
-            foreach ((string side, Box3 space) in Spaces(device))
+            foreach ((string side, TurnedBody turned) in Spaces(device))
             {
+                Box3 space = turned.Bounds;
+                bool isTurned = device.Attitude is not null;
                 string? blocker = null;
                 double missing = 0;
-                if (_plan.Devices.FirstOrDefault(d => d.Id != device.Id && d.Shape != DeviceShape.FreeSpace && d.Boxes.Any(b => b.Intersects(space, Tolerance))) is { } other)
+                if (_plan.Devices.FirstOrDefault(d => d.Id != device.Id && d.Shape != DeviceShape.FreeSpace && d.Overlap(turned) > Tolerance) is { } other)
                 {
-                    (blocker, missing) = (other.Name, other.Boxes.Max(space.Overlap));
+                    (blocker, missing) = (other.Name, other.Overlap(turned));
                 }
-                else if (_bodies.FirstOrDefault(b => !IsAt(_plan.FindRoute(b.Route)!, device) && b.Hits(space)) is { } body)
+                else if (_bodies.FirstOrDefault(b => !IsAt(_plan.FindRoute(b.Route)!, device) && b.Missing(turned, isTurned) > 0) is { } body)
                 {
-                    (blocker, missing) = (Name(body), body.Missing([space]));
+                    (blocker, missing) = (Name(body), body.Missing(turned, isTurned));
                 }
                 else if (_plan.IsOutside(device.Bounds))
                 {
@@ -261,7 +278,7 @@ internal sealed class Collisions
     }
 
     /// <summary>The spaces that have to stay free around a device, with the names of their sides.</summary>
-    internal static IEnumerable<(string Side, Box3 Space)> Spaces(Device device)
+    internal static IEnumerable<(string Side, TurnedBody Space)> Spaces(Device device)
     {
         if (device.Space is not { } space)
         {

@@ -55,6 +55,11 @@ internal sealed class GridRouter
     private readonly RouteStyle _style;
     private readonly Room _room;
     private readonly List<Box3> _obstacles = [];
+
+    /// <summary>Turned devices: the boxes around them give the lines beside them, their pieces block the way.</summary>
+    private readonly List<Box3> _turned = [];
+    private readonly List<Box3> _pieces = [];
+    private const double TurnedPiece = 60;
     private readonly List<Box3> _pipes = [];
     private readonly Box3[] _services;
     private readonly double[][] _lines = new double[3][];
@@ -79,7 +84,12 @@ internal sealed class GridRouter
         _style = style;
         _room = plan.Room;
         _services = [.. plan.Devices.SelectMany(PlanCheck.Spaces), .. _room.Openings.Where(o => o.Sill < HighestStep).Select(o => InFront(o, DoorSpace)), .. FreePorts(plan, start, end)];
-        _obstacles.AddRange(plan.Devices.SelectMany(d => d.Boxes));
+        _obstacles.AddRange(plan.Devices.Where(d => d.Attitude is null).SelectMany(d => d.Boxes));
+        foreach (Device device in plan.Devices.Where(d => d.Attitude is not null))
+        {
+            _turned.Add(device.Bounds);
+            _pieces.AddRange(device.Shapes.SelectMany(s => s.Pieces(TurnedPiece)));
+        }
 
         // A pipe right in front of a door or a window is in the way.
         _obstacles.AddRange(_room.Openings.Select(o => InFront(o, NearWall)));
@@ -184,7 +194,7 @@ internal sealed class GridRouter
             [
                 Gap, size - Gap,
                 .. new[] { a[axis], b[axis] }.SelectMany(v => new[] { v - 150, v + 150, v + 300, v - 300 }),
-                .. _obstacles.Concat(_services).SelectMany(o => new[] { o.Min[axis] - Gap, o.Max[axis] + Gap }),
+                .. _obstacles.Concat(_turned).Concat(_services).SelectMany(o => new[] { o.Min[axis] - Gap, o.Max[axis] + Gap }),
                 .. _pipes.SelectMany(p => new[] { p.Min[axis] + RouteFinder.Clearance - Gap, p.Max[axis] - RouteFinder.Clearance + Gap })
             ];
             foreach (double other in others)
@@ -244,7 +254,7 @@ internal sealed class GridRouter
             _cells[axis] = Buffer(ref s_cells[axis], NodeCount, Cell.Free);
         }
 
-        foreach (Box3 box in _obstacles.Concat(_pipes))
+        foreach (Box3 box in _obstacles.Concat(_pieces).Concat(_pipes))
         {
             Mark(box, Cell.Blocked);
         }
@@ -300,7 +310,7 @@ internal sealed class GridRouter
         Box3 pipe = Box3.Around(from, to, RouteFinder.Clearance);
         Box3 slim = Box3.Around(from, to, 1);
         Box3 touch = Box3.Around(end, end, 2);
-        return !_obstacles.Any(o => o.Intersects(o.Intersects(touch) ? slim : pipe, Tolerance))
+        return !_obstacles.Concat(_pieces).Any(o => o.Intersects(o.Intersects(touch) ? slim : pipe, Tolerance))
             && !_pipes.Any(p => !p.Intersects(touch) && p.Intersects(pipe, Tolerance));
     }
 
