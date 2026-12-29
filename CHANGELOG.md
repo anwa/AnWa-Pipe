@@ -4,7 +4,7 @@ All user-visible changes of AnWa-Pipe.
 
 ## v1.4.1 (2026-12-29)
 
-Preview of joining and moving by hand:
+Joining, aligning and moving by hand:
 
 - Changed: Choosing a second connection no longer lays a pipe run with elbows. If both connections are in one line, one straight pipe joins them. Otherwise nothing is laid; the program names the distance in every direction, and you choose what moves. Courses with elbows only appear after a click on "Propose courses".
 - New: Two chosen fittings can be aligned. Ctrl+click chooses the second one.
