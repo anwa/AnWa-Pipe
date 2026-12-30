@@ -114,5 +114,22 @@
       "path": "docs/manual/manual.en.md",
       "split": 2
     }
+  },
+  "videos": {
+    "de": {
+      "file": "dist/videos/AnWa-Pipe-Vorstellung.mp4",
+      "poster": "screenshots/video.png",
+      "note": {
+        "de": "3:17 Minuten, auf Deutsch oder Bairisch, mit deutschen Untertiteln. Das Video zeigt Version 1.4.2 mit einem erfundenen Technikraum. Die Stimmen sind künstlich erzeugt.",
+        "en": "3:17 minutes, in German or Bavarian, with German subtitles. The video shows version 1.4.2 with an invented technical room. The voices are computer-generated."
+      }
+    },
+    "en": {
+      "file": "dist/videos/AnWa-Pipe-Introduction.mp4",
+      "poster": "screenshots/video.en.png",
+      "note": {
+        "en": "3:08 minutes, with English subtitles. The video shows version 1.4.2 with an invented technical room. The voice is computer-generated."
+      }
+    }
   }
 }
