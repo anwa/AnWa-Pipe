@@ -1,0 +1,118 @@
+{
+  "slug": "anwa-pipe",
+  "reviewed": "1.4.2",
+  "name": "AnWa-Pipe",
+  "order": 10,
+  "license": "MIT",
+  "github": "https://github.com/anwa/AnWa-Pipe",
+  "platforms": "Windows 11 (x64)",
+  "icon": "src/AnWaPipe.App/Resources/AppIcon.ico",
+  "category": {
+    "de": "Haus & Garten",
+    "en": "Home & garden"
+  },
+  "status": {
+    "de": "Ausgereift, wird weiterentwickelt",
+    "en": "Mature, in active development"
+  },
+  "tagline": {
+    "de": "Plant die Verrohrung eines Swimmingpools in 3D und liefert Zuschnitt, Einkaufsliste und Bauzeichnungen.",
+    "en": "Plans the pipework of a swimming pool in 3D and delivers cut lengths, a shopping list and construction drawings."
+  },
+  "notice": {
+    "de": "Maße einiger Teile sind Annahmen und im Programm markiert. Miss sie nach, bevor du Rohre zuschneidest.",
+    "en": "The dimensions of some parts are assumptions and marked in the program. Measure them before you cut pipes."
+  },
+  "changelog_language": "en",
+  "screenshots": [
+    {
+      "path": {
+        "de": "screenshots/room.de.png",
+        "en": "screenshots/room.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Technikraum mit Strömung",
+        "en": "Technical room with the flow"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/pool.de.png",
+        "en": "screenshots/pool.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Pool neben dem Technikraum",
+        "en": "Pool beside the technical room"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/compare.de.png",
+        "en": "screenshots/compare.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Automatisch verlegen und Varianten vergleichen",
+        "en": "Automatic laying and comparing variants"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/attach.de.png",
+        "en": "screenshots/attach.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Von Hand bauen, Teil für Teil",
+        "en": "Building by hand, part by part"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/turned.de.png",
+        "en": "screenshots/turned.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Geräte frei drehen",
+        "en": "Turning devices freely"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/shopping.de.png",
+        "en": "screenshots/shopping.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Einkaufsliste mit Preisen",
+        "en": "Shopping list with prices"
+      }
+    },
+    {
+      "path": {
+        "de": "screenshots/parts.de.png",
+        "en": "screenshots/parts.en.png"
+      },
+      "own": true,
+      "title": {
+        "de": "Bibliothek mit Teilen in 3D, dunkles Design",
+        "en": "Library with parts in 3D, dark theme"
+      }
+    }
+  ],
+  "manuals": {
+    "de": {
+      "kind": "file",
+      "path": "docs/manual/manual.de.md",
+      "split": 2
+    },
+    "en": {
+      "kind": "file",
+      "path": "docs/manual/manual.en.md",
+      "split": 2
+    }
+  }
+}
