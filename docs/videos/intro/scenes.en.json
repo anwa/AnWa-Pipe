@@ -2,6 +2,7 @@
   "product": "AnWa-Pipe",
   "version": "1.4.2",
   "maxSeconds": 300,
+  "voiceNote": "Computer-generated voice",
   "languages": [
     {
       "id": "en",

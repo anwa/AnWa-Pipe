@@ -2,6 +2,7 @@
   "product": "AnWa-Pipe",
   "version": "1.4.2",
   "maxSeconds": 300,
+  "voiceNote": "Sprecherstimmen künstlich erzeugt",
   "languages": [
     {
       "id": "de",
@@ -231,7 +232,7 @@
       "card": true,
       "text": {
         "de": "Geplant wird mit Rohr und Schlauch in fünfzig Millimetern. Einige Maße sind Annahmen. Miss die markierten Teile nach, bevor du sägst, und frag im Zweifel eine Fachkraft. Viel Spaß beim Planen!",
-        "by": "Plant werd mit Rohr und Schlauch in fuchzig Millimeta. Oa Maße san Annahmen. Miss de markiertn Teile noch, bevor'st sägst, und frog im Zweifi a Fachkraft. Vui Spaß beim Plana, und pfiat di!"
+        "by": "Plant werd mit Rohr und Schlauch in fuchzig Millimeta. A paar Maße san Annahmen. Miss de markiertn Teile noch, bevor'st sägst, und frog im Zweifi a Fachkraft. Vui Spaß beim Plana, und pfiat di!"
       }
     }
   ]
