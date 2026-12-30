@@ -1,0 +1,238 @@
+{
+  "product": "AnWa-Pipe",
+  "version": "1.4.2",
+  "maxSeconds": 300,
+  "languages": [
+    {
+      "id": "de",
+      "track": "Deutsch",
+      "iso": "deu",
+      "voice": "rKiu7lQ4c5P3az3745s3",
+      "voiceName": "Carla Blum"
+    },
+    {
+      "id": "by",
+      "track": "Bairisch",
+      "iso": "bar",
+      "voice": "1kRkkTk6CySAmbtAq5Qe",
+      "voiceName": "Bettina Bayrisch"
+    }
+  ],
+  "scenes": [
+    {
+      "title": "Rohre für deinen Pool",
+      "clip": "laid",
+      "card": true,
+      "text": {
+        "de": "Welche Rohre und Fittings brauchst du für deinen Pool, und wie lang sägst du jedes Stück? AnWa-Pipe plant die Verrohrung mit dir und rechnet alles aus.",
+        "by": "Servus! Wos für Rohre und Fittings brauchst für dein Pool, und wia lang sägst jedes Stückl? AnWa-Pipe plant de Verrohrung mit dir und rechnet ois aus."
+      }
+    },
+    {
+      "title": "Raum und Pool",
+      "clip": "pool",
+      "text": {
+        "de": "Du beginnst mit dem Technikraum und dem Pool. Er darf eckig oder rund sein, oder ein Aufstellpool in einer üblichen Größe. Skimmer, Einläufe und Bodenabläufe gehören dazu.",
+        "by": "Du fangst mit'm Technikraum und mit'm Pool o. Er derf eckig oda rund sei, oda a Aufstellpool in ana üblichn Größ. Skimmer, Einläufe und Bodenabläufe ghern dazua."
+      }
+    },
+    {
+      "title": "Geräte aufstellen",
+      "clip": "device",
+      "then": {
+        "clip": "turned",
+        "at": 0.72
+      },
+      "text": {
+        "de": "Dann stellst du Pumpe, Filter und weitere Geräte auf und trägst die Maße aus dem Datenblatt ein. Du siehst alles in 3D und als Zeichnung. Geräte verschiebst du mit der Maus und drehst sie frei. Die Leitungen folgen.",
+        "by": "Nacha stellst Pumpe, Filter und andane Geräte auf und tragst de Maße aus'm Datenblatt ei. Du siehgst ois in 3D und ois Zeichnung. Geräte verschiabst mit da Maus und drahst as frei. De Leitungen genga mit."
+      }
+    },
+    {
+      "title": "Automatisch verlegen",
+      "clip": "variants",
+      "click": "accept",
+      "marks": [
+        {
+          "point": "m-variants",
+          "from": 0.3,
+          "to": 0.9
+        }
+      ],
+      "pause": 1.5,
+      "text": {
+        "de": "Auf Wunsch verlegt das Programm alle Leitungen selbst. Es vergleicht mehrere Varianten nach Preis, Klebestellen und Durchfluss. Du übernimmst die, die dir gefällt.",
+        "by": "Wennst mogst, verlegt as Programm olle Leitungen selba. Es vergleicht mehrane Varianten nach Preis, Klebestellen und Durchfluss. Du nimmst de, de da gfoit."
+      }
+    },
+    {
+      "title": "Anschlüsse verbinden",
+      "clip": "two",
+      "marks": [
+        {
+          "point": "m-align",
+          "from": 0.5
+        }
+      ],
+      "pause": 1,
+      "text": {
+        "de": "Oder du baust selbst. Wähle zwei Anschlüsse. Liegen sie auf einer Linie, setzt das Programm sofort ein gerades Rohr ein. Sonst zeigt es dir, was sich verschieben müsste, oder schlägt Wege mit Winkeln vor.",
+        "by": "Oda du baust selba. Suach da zwoa Anschlüsse aus. Lieng de auf oana Linie, setzt as Programm glei a grods Rohr ei. Sonst zoagt's da, wos ma verschiam miassad, oda schlogt Weg mit Winkeln vor."
+      }
+    },
+    {
+      "title": "Teil für Teil bauen",
+      "clip": "attach",
+      "click": "elbow",
+      "text": {
+        "de": "An jedem offenen Ende siehst du nur die Teile, die dort passen. So wächst die Leitung Stück für Stück.",
+        "by": "An jedem offana End siehgst bloß de Teile, de wo do passn. So wachst de Leitung Stückl für Stückl."
+      }
+    },
+    {
+      "title": "Schräg bauen",
+      "clip": "slant",
+      "text": {
+        "de": "Winkel und T-Stücke drehst du beliebig um das Rohr. Auch schräge Rohre bekommen eine genaue Schnittlänge.",
+        "by": "Winkel und T-Stücke drahst um as Rohr, wia'st mogst. Aa schräge Rohre kriang a genaue Schnittläng."
+      }
+    },
+    {
+      "title": "Rohrschellen",
+      "clip": "clip",
+      "marks": [
+        {
+          "point": "m-clip"
+        }
+      ],
+      "text": {
+        "de": "Rohrschellen befestigst du an Wand, Boden oder Decke. Das Rohr rückt dann auf den passenden Abstand.",
+        "by": "Rohrschellen machst an da Wand, am Bodn oda an da Deckn fest. As Rohr ruckt nacha auf'n passendn Abstand."
+      }
+    },
+    {
+      "title": "Strömung",
+      "clip": "flow",
+      "marks": [
+        {
+          "point": "m-flow"
+        }
+      ],
+      "text": {
+        "de": "Unter „Strömung“ schätzt das Programm, wie viel Wasser fließt, wie schnell es ist und wie viel Druck verloren geht, auch bei verschmutztem Filter.",
+        "by": "Unter „Strömung“ schätzt as Programm, wia vui Wassa fliaßt, wia schnell's is und wia vui Druck valorn geht, aa bei am dreckatn Filter."
+      }
+    },
+    {
+      "title": "Prüfungen",
+      "clip": "plain",
+      "click": "purchase",
+      "marks": [
+        {
+          "point": "m-problems",
+          "to": 0.85
+        }
+      ],
+      "text": {
+        "de": "Die Liste „Probleme“ warnt dich vor fehlenden Ventilen, vor Kollisionen und vor zu wenig Platz für die Wartung.",
+        "by": "De Listn „Probleme“ warnt di vor fehlende Ventile, vor Kollisionen und vor z'weng Plotz für de Wartung."
+      }
+    },
+    {
+      "title": "Einkaufsliste",
+      "clip": "shopping",
+      "click": "cutting",
+      "text": {
+        "de": "Unter „Zuschnitt und Einkauf“ stehen alle Teile mit Menge, Artikelnummer und Preis. Du siehst auch gleich, was alles zusammen kostet.",
+        "by": "Unter „Zuschnitt und Einkauf“ stehn olle Teile mit Menge, Artikelnumma und Preis. Du siehgst aa glei, wos ois zamm kost."
+      }
+    },
+    {
+      "title": "Zuschnittliste",
+      "clip": "cutting",
+      "click": "drawings",
+      "then": {
+        "clip": "split",
+        "at": 0.4
+      },
+      "text": {
+        "de": "Die Zuschnittliste nennt dir die Länge von jedem Rohrstück. Das Programm verteilt die Stücke so auf die Rohre, dass es am wenigsten kostet. Alle Listen speicherst du als PDF, Excel oder CSV.",
+        "by": "De Zuschnittliste sogt da de Läng vo jedm Rohrstückl. As Programm vateilt de Stückl a so auf de Rohre, dass am wenigstn kost. Olle Listn speicherst ois PDF, Excel oda CSV."
+      }
+    },
+    {
+      "title": "Zeichnungen",
+      "clip": "drawings",
+      "click": "library",
+      "text": {
+        "de": "Zum Bauen bekommst du Zeichnungen mit Maßen und zu jeder Leitung eine Explosionszeichnung. Dafür brauchst du zusätzlich das Programm SolidCraft.",
+        "by": "Zum Baun kriagst Zeichnungen mit Maßen und zu jeda Leitung a Explosionszeichnung. Dafür brauchst no as Programm SolidCraft dazua."
+      }
+    },
+    {
+      "title": "Bibliothek",
+      "clip": "heat",
+      "then": {
+        "clip": "part",
+        "at": 0.3
+      },
+      "marks": [
+        {
+          "point": "m-dimensions",
+          "from": 0.4
+        }
+      ],
+      "text": {
+        "de": "In der Bibliothek findest du Geräte und Teile in 3D. Zu jedem Maß steht, woher es stammt. Was nur geschätzt ist, erkennst du sofort.",
+        "by": "In da Bibliothek findst Geräte und Teile in 3D. Zu jedm Maß steht, wo's herkimmt. Wos bloß gschätzt is, siehgst glei."
+      }
+    },
+    {
+      "title": "Eigene Teile und Preise",
+      "clip": "part",
+      "marks": [
+        {
+          "point": "measure",
+          "to": 0.35
+        },
+        {
+          "point": "new",
+          "from": 0.35,
+          "to": 0.72
+        },
+        {
+          "point": "prices",
+          "from": 0.72
+        }
+      ],
+      "text": {
+        "de": "Hast du ein Teil selbst gemessen, trägst du deine Werte ein. Neue Teile und Geräte kann dir eine KI aus dem Datenblatt vorbereiten. Und die Preise aktualisierst du, wann du möchtest.",
+        "by": "Host a Teil selba gmessn, tragst deine Werte ei. Neie Teile und Geräte ko da a KI aus'm Datenblatt vorbereitn. Und de Preise aktualisierst, wannst mogst."
+      }
+    },
+    {
+      "title": "Planen mit Claude",
+      "clip": "laid",
+      "text": {
+        "de": "Wenn du möchtest, plant Claude mit. Die Änderungen siehst du sofort in deinem Plan, und du kannst sie wieder zurücknehmen.",
+        "by": "Wennst mogst, plant da Claude mit. De Änderungen siehgst glei in deim Plan, und du konnst as wieda zrucknehma."
+      }
+    },
+    {
+      "title": "Deine Daten",
+      "card": true,
+      "text": {
+        "de": "Deine Pläne bleiben auf deinem Rechner. Ins Internet geht das Programm nur, wenn du die Preise aktualisierst. Nutzt du eine KI, gehen die Angaben dafür an deren Anbieter.",
+        "by": "Deine Pläne bleim auf deim Rechner. Ins Internet geht as Programm bloß, wennst de Preise aktualisierst. Nimmst a KI dazua, genga de Angaben dafür an dera ihrn Anbieter."
+      }
+    },
+    {
+      "title": "Gut zu wissen",
+      "card": true,
+      "text": {
+        "de": "Geplant wird mit Rohr und Schlauch in fünfzig Millimetern. Einige Maße sind Annahmen. Miss die markierten Teile nach, bevor du sägst, und frag im Zweifel eine Fachkraft. Viel Spaß beim Planen!",
+        "by": "Plant werd mit Rohr und Schlauch in fuchzig Millimeta. Oa Maße san Annahmen. Miss de markiertn Teile noch, bevor'st sägst, und frog im Zweifi a Fachkraft. Vui Spaß beim Plana, und pfiat di!"
+      }
+    }
+  ]
+}

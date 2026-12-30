@@ -1,0 +1,213 @@
+{
+  "product": "AnWa-Pipe",
+  "version": "1.4.2",
+  "maxSeconds": 300,
+  "languages": [
+    {
+      "id": "en",
+      "track": "English",
+      "iso": "eng",
+      "voice": "Gfpl8Yo74Is0W6cPUWWT",
+      "voiceName": "Max - eLearning, Documentary, Friendly"
+    }
+  ],
+  "scenes": [
+    {
+      "title": "Pipes for your pool",
+      "clip": "laid",
+      "card": true,
+      "text": {
+        "en": "Which pipes and fittings does your pool need, and how long do you cut each piece? AnWa-Pipe plans the pipework with you and works it all out."
+      }
+    },
+    {
+      "title": "Room and pool",
+      "clip": "pool",
+      "text": {
+        "en": "You start with the technical room and the pool. It can be rectangular or round, or a frame pool in a common size. Skimmers, inlets and floor drains are part of it."
+      }
+    },
+    {
+      "title": "Placing devices",
+      "clip": "device",
+      "then": {
+        "clip": "turned",
+        "at": 0.72
+      },
+      "text": {
+        "en": "Then you place the pump, the filter and other devices, and enter the dimensions from the data sheet. You see everything in 3D and as a drawing. You move devices with the mouse and turn them freely. The pipe runs follow."
+      }
+    },
+    {
+      "title": "Automatic laying",
+      "clip": "variants",
+      "click": "accept",
+      "marks": [
+        {
+          "point": "m-variants",
+          "from": 0.3,
+          "to": 0.9
+        }
+      ],
+      "pause": 1.5,
+      "text": {
+        "en": "If you like, the program lays all pipes by itself. It compares several variants by price, glued joints and flow. You take the one you prefer."
+      }
+    },
+    {
+      "title": "Joining connections",
+      "clip": "two",
+      "marks": [
+        {
+          "point": "m-align",
+          "from": 0.5
+        }
+      ],
+      "pause": 1,
+      "text": {
+        "en": "Or you build by hand. Choose two connections. If they are in one line, the program places a straight pipe at once. Otherwise it shows you what would have to move, or proposes courses with elbows."
+      }
+    },
+    {
+      "title": "Building part by part",
+      "clip": "attach",
+      "click": "elbow",
+      "text": {
+        "en": "At every open end you see only the parts that fit there. The pipe run grows piece by piece."
+      }
+    },
+    {
+      "title": "Building at a slant",
+      "clip": "slant",
+      "text": {
+        "en": "You turn elbows and tees around the pipe to any angle. Slanted pipes get an exact cut length, too."
+      }
+    },
+    {
+      "title": "Pipe clips",
+      "clip": "clip",
+      "marks": [
+        {
+          "point": "m-clip"
+        }
+      ],
+      "text": {
+        "en": "You fix pipe clips to a wall, the floor or the ceiling. The pipe then moves to the right distance."
+      }
+    },
+    {
+      "title": "Flow",
+      "clip": "flow",
+      "marks": [
+        {
+          "point": "m-flow"
+        }
+      ],
+      "text": {
+        "en": "Under “Flow”, the program estimates how much water flows, how fast it is and how much pressure is lost, even with a dirty filter."
+      }
+    },
+    {
+      "title": "Checks",
+      "clip": "plain",
+      "click": "purchase",
+      "marks": [
+        {
+          "point": "m-problems",
+          "to": 0.85
+        }
+      ],
+      "text": {
+        "en": "The list “Problems” warns you about missing valves, collisions and too little space for maintenance."
+      }
+    },
+    {
+      "title": "Shopping list",
+      "clip": "shopping",
+      "click": "cutting",
+      "text": {
+        "en": "Under “Cutting and shopping” you find all parts with quantity, article number and price. You also see what it costs in total."
+      }
+    },
+    {
+      "title": "Cutting list",
+      "clip": "cutting",
+      "click": "drawings",
+      "then": {
+        "clip": "split",
+        "at": 0.4
+      },
+      "text": {
+        "en": "The cutting list gives you the length of every piece of pipe. The program distributes the pieces over the pipes at the lowest cost. You save all lists as PDF, Excel or CSV."
+      }
+    },
+    {
+      "title": "Drawings",
+      "clip": "drawings",
+      "click": "library",
+      "text": {
+        "en": "For the building work you get drawings with dimensions, and an exploded view of every pipe run. This needs the separate program SolidCraft."
+      }
+    },
+    {
+      "title": "Library",
+      "clip": "heat",
+      "then": {
+        "clip": "part",
+        "at": 0.3
+      },
+      "marks": [
+        {
+          "point": "m-dimensions",
+          "from": 0.4
+        }
+      ],
+      "text": {
+        "en": "In the library you find devices and parts in 3D. Every dimension says where it comes from. You see at once what is only estimated."
+      }
+    },
+    {
+      "title": "Own parts and prices",
+      "clip": "part",
+      "marks": [
+        {
+          "point": "measure",
+          "to": 0.35
+        },
+        {
+          "point": "new",
+          "from": 0.35,
+          "to": 0.72
+        },
+        {
+          "point": "prices",
+          "from": 0.72
+        }
+      ],
+      "text": {
+        "en": "If you have measured a part yourself, you enter your own values. An AI can prepare new parts and devices from a data sheet. And you update the prices whenever you like."
+      }
+    },
+    {
+      "title": "Planning with Claude",
+      "clip": "laid",
+      "text": {
+        "en": "If you like, Claude joins the planning. You see its changes in your plan at once, and you can undo them."
+      }
+    },
+    {
+      "title": "Your data",
+      "card": true,
+      "text": {
+        "en": "Your plans stay on your computer. The program only goes online when you update the prices. If you use an AI, the details you share with it go to its provider."
+      }
+    },
+    {
+      "title": "Good to know",
+      "card": true,
+      "text": {
+        "en": "Plans use pipe and hose of fifty millimetres. Some dimensions are assumptions. Measure the marked parts before you cut, and ask a specialist when in doubt. Enjoy planning!"
+      }
+    }
+  ]
+}
