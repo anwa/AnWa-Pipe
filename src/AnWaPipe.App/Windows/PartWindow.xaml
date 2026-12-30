@@ -32,7 +32,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="Supplier" materialDesign:HintAssist.Hint="{w:Text 'Supplier'}" materialDesign:HintAssist.IsFloating="True" AutomationProperties.Name="{w:Text 'Supplier'}" />
-          <ComboBox x:Name="PartColors" Grid.Column="2" DisplayMemberPath="Value" SelectedValuePath="Key" materialDesign:HintAssist.Hint="{w:Text 'Colour'}" materialDesign:HintAssist.IsFloating="True" AutomationProperties.Name="{w:Text 'Colour'}" />
+          <ComboBox x:Name="PartColors" Grid.Column="2" DisplayMemberPath="Value" ItemContainerStyle="{StaticResource ComboBoxRow.Value}" SelectedValuePath="Key" materialDesign:HintAssist.Hint="{w:Text 'Colour'}" materialDesign:HintAssist.IsFloating="True" AutomationProperties.Name="{w:Text 'Colour'}" />
         </Grid>
         <TextBox x:Name="Link" Margin="0,10,0,0" materialDesign:HintAssist.Hint="{w:Text 'Link to the page of the shop (optional)'}" materialDesign:HintAssist.IsFloating="True" AutomationProperties.Name="{w:Text 'Link to the page of the shop (optional)'}" />
         <CheckBox x:Name="Standard" Margin="0,16,0,0" AutomationProperties.AutomationId="Standard">

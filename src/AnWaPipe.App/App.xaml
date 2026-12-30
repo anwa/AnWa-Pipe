@@ -15,6 +15,17 @@
         <ResourceDictionary Source="pack://application:,,,/AnWaSoft.Design.Wpf;component/Themes/Styles.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <Style TargetType="ScrollBar" BasedOn="{StaticResource AnWaSoft.ScrollBar}" />
+
+      <!-- Rows of a ComboBox with DisplayMemberPath: without a name, a screen reader announces the type of the item. -->
+      <Style x:Key="ComboBoxRow.Name" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      </Style>
+      <Style x:Key="ComboBoxRow.Text" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
+      </Style>
+      <Style x:Key="ComboBoxRow.Value" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Value}" />
+      </Style>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

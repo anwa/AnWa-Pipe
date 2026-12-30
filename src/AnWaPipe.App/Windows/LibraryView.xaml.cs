@@ -121,7 +121,12 @@ public partial class LibraryView : UserControl
         UpdateCount();
     }
 
-    private void UpdateCount() => Count.Text = _view!.Count == 0 ? L.T("Nothing matches the search.") : L.F($"{_view.Count} entries");
+    private void UpdateCount() => Count.Text = _view!.Count switch
+    {
+        0 => L.T("Nothing matches the search."),
+        1 => L.T("1 entry"),
+        _ => L.F($"{_view.Count} entries")
+    };
 
     private void OnPartSelected(object sender, SelectionChangedEventArgs e)
     {

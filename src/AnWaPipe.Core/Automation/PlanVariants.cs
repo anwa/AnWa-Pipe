@@ -119,9 +119,9 @@ public static class PlanVariants
             PlanFigures b = balanced.Figures;
             string difference = string.Join(", ", new[]
             {
-                a.Price == b.Price ? null : $"{a.Price - b.Price:+0.00;-0.00} €",
+                a.Price == b.Price ? null : string.Create(L.Culture, $"{a.Price - b.Price:+0.00;-0.00} €"),
                 a.Joints == b.Joints ? null : L.F($"joints {a.Joints - b.Joints:+0;-0}"),
-                a.Flow is not { } flow || b.Flow is not { } other || Math.Abs(flow - other) < 0.05 ? null : $"{flow - other:+0.0;-0.0} m³/h"
+                a.Flow is not { } flow || b.Flow is not { } other || Math.Abs(flow - other) < 0.05 ? null : string.Create(L.Culture, $"{flow - other:+0.0;-0.0} m³/h")
             }.OfType<string>());
             texts.Add(difference.Length == 0 ? L.T("Nearly the same figures as the recommended variant.") : L.F($"Compared with the recommended variant: {difference}"));
         }

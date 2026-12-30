@@ -10,7 +10,7 @@ namespace AnWaPipe.Core.Localization;
 /// Texts in the language of the application. English is the source language: every text in the code is English and
 /// is looked up in the German table <c>Localization/de.json</c> (English text → German text) when the language is
 /// German; a text without translation stays English. Interpolated texts are looked up by their template, for example
-/// <c>L.F($"{count} parts")</c> by <c>"{0} parts"</c>, and formatted with the current culture.
+/// <c>L.F($"{count} parts")</c> by <c>"{0} parts"</c>, and formatted with the culture of that language.
 /// </summary>
 public static class L
 {
@@ -58,7 +58,7 @@ public static class L
         return false;
     }
 
-    /// <summary>An interpolated text in the current language, formatted with the current culture.</summary>
+    /// <summary>An interpolated text in the current language, formatted with the culture of that language.</summary>
     public static string F(ref TextHandler handler) => handler.ToStringAndClear();
 
     private static IReadOnlyDictionary<string, string> LoadGerman()
@@ -116,5 +116,5 @@ public ref struct TextHandler
     /// <summary>The template as it appears in the translation table.</summary>
     public readonly string Template => _template.ToString();
 
-    public readonly string ToStringAndClear() => string.Format(CultureInfo.CurrentCulture, L.T(_template.ToString()), [.. _values]);
+    public readonly string ToStringAndClear() => string.Format(L.Culture, L.T(_template.ToString()), [.. _values]);
 }

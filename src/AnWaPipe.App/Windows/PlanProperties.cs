@@ -844,7 +844,7 @@ public sealed class PlanProperties : StackPanel
             }
         }
 
-        var choice = new ComboBox { ItemsSource = PlanParts.Insertable(_session!.Library), DisplayMemberPath = "Name", Margin = new Thickness(0, 12, 0, 0) };
+        var choice = new ComboBox { ItemsSource = PlanParts.Insertable(_session!.Library), DisplayMemberPath = "Name", ItemContainerStyle = (Style)FindResource("ComboBoxRow.Name"), Margin = new Thickness(0, 12, 0, 0) };
         HintAssist.SetHint(choice, L.T("Insert a part"));
         AutomationProperties.SetName(choice, L.T("Insert a part"));
         AutomationProperties.SetAutomationId(choice, "insert");
@@ -1008,7 +1008,7 @@ public sealed class PlanProperties : StackPanel
         {
             ShowPart(route, index);
             IReadOnlyList<Part> others = PlanBuilder.Alternatives(session.Library, route.Parts[index]);
-            var swap = new ComboBox { ItemsSource = others, DisplayMemberPath = "Name", Margin = new Thickness(0, 12, 0, 0) };
+            var swap = new ComboBox { ItemsSource = others, DisplayMemberPath = "Name", ItemContainerStyle = (Style)FindResource("ComboBoxRow.Name"), Margin = new Thickness(0, 12, 0, 0) };
             HintAssist.SetHint(swap, L.T("Exchange for another part"));
             AutomationProperties.SetName(swap, L.T("Exchange for another part"));
             AutomationProperties.SetAutomationId(swap, "swap");
