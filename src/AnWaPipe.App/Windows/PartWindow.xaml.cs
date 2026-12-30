@@ -128,7 +128,7 @@ public partial class PartWindow : ChromeWindow
 
                 // The dimensions of another product are only a guess for this one.
                 bool isKnown = _part.IsOwn || name is "angle" or "pipeDiameter" or "hoseDiameter";
-                var source = new ComboBox { ItemsSource = sources, DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedValue = isKnown ? dimension.Source : DimensionSource.Estimated, VerticalAlignment = VerticalAlignment.Bottom };
+                var source = new ComboBox { ItemsSource = sources, DisplayMemberPath = "Value", ItemContainerStyle = (Style)FindResource("ComboBoxRow.Value"), SelectedValuePath = "Key", SelectedValue = isKnown ? dimension.Source : DimensionSource.Estimated, VerticalAlignment = VerticalAlignment.Bottom };
                 AutomationProperties.SetName(source, $"{L.T("Source")}: {DimensionTexts.Name(name)}");
                 Grid.SetColumn(source, 1);
                 row.Children.Add(box);

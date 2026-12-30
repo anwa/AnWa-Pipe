@@ -2,6 +2,12 @@
 
 All user-visible changes of AnWa-Pipe.
 
+## v1.4.3 (2026-12-30)
+
+- Fixed: Numbers follow the language of the program, not the settings of Windows. With English texts the window "Lay pipes automatically" showed decimal commas.
+- Fixed: Screen readers announce the entries of the selection boxes by their name.
+- Fixed: The library shows "1 entry" for a single part.
+
 ## v1.4.2 (2026-12-29)
 
 Turning devices freely:

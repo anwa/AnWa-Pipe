@@ -22,6 +22,7 @@
                 DockPanel.Dock="Top"
                 Margin="0,8,0,12"
                 DisplayMemberPath="Text"
+                ItemContainerStyle="{StaticResource ComboBoxRow.Text}"
                 SelectionChanged="OnFilterChanged"
                 AutomationProperties.Name="{w:Text 'Category'}" />
       <Border x:Name="Problems" DockPanel.Dock="Top" Style="{StaticResource AnWaSoft.StatusBanner}" aw:StatusAssist.Kind="Error" Margin="0,0,0,12" Visibility="Collapsed">

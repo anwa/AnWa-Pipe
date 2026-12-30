@@ -17,9 +17,9 @@
     </Border>
     <StackPanel Margin="24,22,24,20">
       <TextBlock Text="{w:Text 'Language'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
-      <ComboBox x:Name="LanguageBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Language'}" />
+      <ComboBox x:Name="LanguageBox" DisplayMemberPath="Value" ItemContainerStyle="{StaticResource ComboBoxRow.Value}" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Language'}" />
       <TextBlock Text="{w:Text 'Theme'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
-      <ComboBox x:Name="ThemeBox" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Theme'}" />
+      <ComboBox x:Name="ThemeBox" DisplayMemberPath="Value" ItemContainerStyle="{StaticResource ComboBoxRow.Value}" SelectedValuePath="Key" Margin="0,4,0,20" AutomationProperties.Name="{w:Text 'Theme'}" />
       <TextBlock Text="{w:Text 'Planning with Claude'}" Style="{StaticResource AnWaSoft.Text.SectionLabel}" />
       <TextBlock Text="{w:Text 'Run this command once in a terminal. Claude Code can then read and change saved plans, and an open plan shows the changes at once.'}" Style="{StaticResource AnWaSoft.Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,4" />
       <DockPanel>
